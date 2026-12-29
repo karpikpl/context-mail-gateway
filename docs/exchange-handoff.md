@@ -10,7 +10,7 @@ What a test deployment made with `azd up` hands to the Exchange administrator, a
 | Smart host (outbound connector) | `<gateway-host>`: the name on the certificate below, an accepted domain in the tenant. A CNAME from `<gateway-host>` to the Azure name is needed before Exchange connects |
 | **NAT egress IP** (loop guard and inbound connector) | `GATEWAY_EGRESS_IP` |
 | Certificate | A public CA certificate for `<gateway-host>` in your own Key Vault (PEM or PKCS#12 secret), read through a private endpoint in the gateway's VNet. The gateway's identity has Key Vault Secrets User on that one secret |
-| Return leg | The gateway relays checked mail to the tenant's MX host (`RELAY_HOST` in the azd environment) on 25, with STARTTLS, presenting the same certificate |
+| Return leg | The gateway relays checked mail and SMTP notices to the tenant's MX host (`RELAY_HOST` in the azd environment) on 25, with STARTTLS, presenting the same certificate. Needs an inbound connector Exchange recognises; without one Exchange refuses the Azure IP (`550 5.7.1 ... blocked using Spamhaus` in the test tenant) |
 | Tenant check | On. The gateway answers `550 5.7.1 Not accepted for this organisation` to mail without the tenant's `X-MS-Exchange-CrossTenant-Id` |
 | Pack | `pharma` (Fernhill Pharma). Switch with `azd env set PACK finance` and `azd provision` |
 | Held mail | Blob `holds/<id>.eml` and table `holds` in the gateway's storage account, private endpoint only |

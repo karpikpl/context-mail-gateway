@@ -9,7 +9,7 @@ A returned email is the gateway's most visible output. It reaches the sender wit
 | `notice` (default) | Stores the original and a pending notice, then `250`. The original is never delivered | An email from the compliance address (`NOTICE_FROM`): "Your email was not sent", with Flagged, Why and Fix, links, a reference and the original attached |
 | `ndr` | `550 5.7.1 <text>` during the SMTP session | Exchange's non-delivery report, with the gateway's line in its details and the original attached |
 
-Notices go out one of two ways (`NOTICE_TRANSPORT`). **`smtp`, the default,** sends them over the gateway's return leg to Exchange, the path approved mail takes, and needs no extra permission; no copy is kept. **`graph`** sends them with Graph `sendMail` as a shared mailbox, which keeps every notice in that mailbox's Sent Items for Compliance, but needs `Application Mail.Send` scoped to that one mailbox ([setup](exchange-setup.md#return-notices-over-the-relay-or-graph-with-mailsend-for-one-mailbox)); until it works, the gateway returns by `ndr` and logs why.
+Notices go out one of two ways (`NOTICE_TRANSPORT`). **`smtp`, the default,** sends them over the gateway's return leg to Exchange, the path approved mail takes, and needs no extra permission, only the inbound connector that leg already needs ([why](exchange-setup.md#common-pitfalls)); no copy is kept. **`graph`** sends them with Graph `sendMail` as a shared mailbox, which keeps every notice in that mailbox's Sent Items for Compliance, but needs `Application Mail.Send` scoped to that one mailbox ([setup](exchange-setup.md#return-notices-over-the-relay-or-graph-with-mailsend-for-one-mailbox)); until it works, the gateway returns by `ndr` and logs why.
 
 ## The notice
 
@@ -41,7 +41,7 @@ The whole messages, original attached: [pharma-notice.eml](notices/pharma-notice
 1. The check decides `return`.
 2. The gateway writes the original (`notices/<id>.eml` in the holds container) and a pending row (table `holds`, partition `notice`) to the same storage as holds, then answers `250`. If the write fails it answers `451`, and Exchange keeps the message and retries.
 3. A worker thread in the gateway takes pending notices with a two-minute lease (an ETag-conditional update, so two replicas don't send the same one), sends each from `NOTICE_FROM` to the rep, over the relay (`250` from Exchange) or through Graph `POST /users/<notice-mailbox>/sendMail` (`202`), and then marks it sent.
-4. A failed send is retried after 30 s, 1 min, 2 min, and so on up to an hour between tries. A notice still unsent after 24 hours is marked `failed` and logged as an error for an operator. State is in storage, so a restart loses nothing.
+4. A failed send is retried after 30 s, 1 min, 2 min, and so on up to an hour between tries. A permanent refusal from Exchange (`5xx`, for example an IP blocklist while the inbound connector isn't recognised) is logged as `blocked` with the code and still retried, because the block can be lifted; a `4xx` is logged as a temporary failure. A notice still unsent after 24 hours is marked `failed` and logged as an error for an operator. State is in storage, so a restart loses nothing.
 5. The notice comes from an internal mailbox to an internal rep, so the transport rule that routes field mail to the gateway (outside recipients only) doesn't route it again.
 
 Limits:

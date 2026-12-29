@@ -53,9 +53,10 @@ class NoticeWriteError(Exception):
 class NoticeSendError(Exception):
     """Graph didn't accept the notice. `permanent` means the permission is missing."""
 
-    def __init__(self, msg: str, permanent: bool = False):
+    def __init__(self, msg: str, permanent: bool = False, blocked_code: int | None = None):
         super().__init__(msg)
-        self.permanent = permanent
+        self.permanent = permanent          # the Graph permission is missing
+        self.blocked_code = blocked_code    # the relay refused it with a 5xx
 
 
 @dataclass
@@ -430,7 +431,10 @@ class SmtpSender:
         try:
             self.delivery.deliver(self.mailbox, [to], mime)
         except DeliveryError as e:
-            raise NoticeSendError(str(e)) from e
+            # A 5xx (for example an IP blocklist while Exchange doesn't recognise
+            # the gateway's connector) can be lifted, so it is retried too, but
+            # logged as blocked.
+            raise NoticeSendError(str(e), blocked_code=e.code if e.permanent else None) from e
 
     @property
     def last_reply(self) -> str:
@@ -488,7 +492,12 @@ class NoticeService:
                     log.error("notice %s failed after %d attempts: %s", n.id, n.attempts, n.last_error)
                 else:
                     n.next_attempt = now + backoff(n.attempts)
-                    log.warning("notice %s not sent (attempt %d): %s", n.id, n.attempts, n.last_error)
+                    if e.blocked_code:
+                        n.last_error = f"blocked {e.blocked_code}: {n.last_error}"[:300]
+                        log.warning("notice %s blocked by the relay with %d (attempt %d), retrying: %s",
+                                    n.id, e.blocked_code, n.attempts, e)
+                    else:
+                        log.warning("notice %s not sent (attempt %d): %s", n.id, n.attempts, n.last_error)
                 self.store.save(n)
                 continue
             n.state, n.lease_until = "sent", 0.0

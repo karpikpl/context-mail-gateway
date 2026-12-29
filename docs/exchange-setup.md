@@ -28,7 +28,7 @@ Both connectors trust the gateway by its certificate, so it has to be one Exchan
 4. **Transport rule**: from members of `<field-group>`, sent to outside recipients, route to the outbound connector, except when the sender IP is `<gateway-ip>`. Fails closed with `-RuleErrorAction Defer`. Script: `infra/exchange/3-transport-rule.ps1`.
 5. **Notice mailbox, optional**: with `NOTICE_TRANSPORT=graph`, a shared mailbox and `Application Mail.Send` scoped to it ([below](#return-notices-over-the-relay-or-graph-with-mailsend-for-one-mailbox)). Script: `infra/exchange/4-notice-mailbox.ps1`. The default, `smtp`, sends notices over the return leg and needs nothing more.
 
-The gateway sends checked mail back to `<tenant-domain-prefix>.mail.protection.outlook.com` on port 25, presenting the same certificate as its client certificate.
+The gateway sends checked mail back to `<tenant-domain-prefix>.mail.protection.outlook.com` on port 25, presenting the same certificate as its client certificate. That return leg, for relayed mail and for SMTP notices alike, works only through an inbound connector that Exchange recognises. Without one, Exchange treats the gateway as an anonymous internet sender and checks its Azure IP against reputation lists; in the test tenant it answered `550 5.7.1 ... blocked using Spamhaus`. The documented pattern is the certificate-based connector in step 3, which may need Microsoft Support to enable; until then, the test tenant used an IP-based OnPremises inbound connector for `<GATEWAY_EGRESS_IP>`.
 
 ```powershell
 New-OutboundConnector -Name "To compliance gateway" -ConnectorType OnPremises `
@@ -148,6 +148,7 @@ The loop guard only works if the gateway's own mail always comes from the same a
 | Expecting a friendly top section in the NDR | Exchange writes its own generic text for a 5.7.1; the gateway's reason is in the error line | Put what, why and how to fix in the 550 line itself (`checker/notice.py`) |
 | A self-signed certificate on the gateway | The outbound connector's domain validation fails, and the inbound connector has no accepted-domain name to trust | A public CA certificate for a name that is an accepted domain (`CERT_VAULT_ID`, `CERT_SECRET_NAME`) |
 | `-SenderIPAddresses` on the inbound connector | Not the documented pattern for an add-on service; Microsoft allows only a unique certificate domain there | Certificate only; keep the IP for the transport rule's loop guard |
+| No inbound connector Exchange recognises on the return leg | Exchange treats the gateway as an anonymous sender and checks the Azure IP's reputation. In the test tenant, relayed mail and SMTP notices got `550 5.7.1 Service unavailable, Client host [<GATEWAY_EGRESS_IP>] blocked using Spamhaus ... AS(1440)` | The certificate-based inbound connector (may need Microsoft Support to enable). Until then, the test tenant used an IP-based OnPremises inbound connector for `<GATEWAY_EGRESS_IP>` |
 | Expecting the inbound connector to work as soon as it's created | An OnPremises inbound connector can be created disabled | Plan for a Microsoft Support request with a business justification |
 | A first Container Apps environment that won't provision a TCP listener | `Failed to provision revision` with no detail, three times | Try a fresh environment with Azure Monitor logs before debugging the app |
 

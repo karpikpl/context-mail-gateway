@@ -11,7 +11,17 @@ import ssl
 
 
 class DeliveryError(Exception):
-    pass
+    """The relay didn't take the message. `code` is the SMTP reply code when
+    there is one: 5xx is a permanent refusal (for example an IP blocklist),
+    4xx temporary. Either way the gateway answers 451 for the mail it holds."""
+
+    def __init__(self, msg: str, code: int | None = None):
+        super().__init__(msg)
+        self.code = code
+
+    @property
+    def permanent(self) -> bool:
+        return self.code is not None and 500 <= self.code < 600
 
 
 class MockDelivery:
@@ -51,7 +61,12 @@ class SmtpRelay:
                 # The server's answer to the data, kept for the log (queue ID).
                 self.last_reply = f"{s.last_data_reply[0]} {s.last_data_reply[1].decode(errors='replace')}" \
                     if hasattr(s, "last_data_reply") else ""
+        except smtplib.SMTPRecipientsRefused as e:
+            codes = [c for c, _ in e.recipients.values()]
+            raise DeliveryError(str(e.recipients), code=max(codes) if codes else None) from e
+        except smtplib.SMTPResponseException as e:
+            raise DeliveryError(str(e), code=e.smtp_code) from e
         except (smtplib.SMTPException, OSError) as e:
             raise DeliveryError(str(e)) from e
         if refused:
-            raise DeliveryError(f"refused: {sorted(refused)}")
+            raise DeliveryError(f"refused: {sorted(refused)}", code=max(c for c, _ in refused.values()))

@@ -211,3 +211,70 @@ def test_smtp_relay_failure_is_retried():
     assert svc.run_once() == 0
     [n] = svc.store.items.values()
     assert n.state == "pending" and n.attempts == 1 and "451" in n.last_error and svc.active
+
+
+class Refusing(MockDelivery):
+    def __init__(self, code):
+        super().__init__()
+        self.code = code
+
+    def deliver(self, *a):
+        from gateway.delivery import DeliveryError
+        raise DeliveryError(f"{self.code} 5.7.1 blocked", code=self.code)
+
+
+def test_a_5xx_from_the_relay_marks_the_notice_blocked_and_keeps_retrying(caplog):
+    from gateway.notices import SmtpSender
+    svc = service(sender=SmtpSender(Refusing(550), "compliance@fernhill.example"))
+    smtp(handler(svc))
+    with caplog.at_level("WARNING"):
+        assert svc.run_once() == 0
+    [n] = svc.store.items.values()
+    assert n.state == "pending" and n.next_attempt > 0 and n.last_error.startswith("blocked 550")
+    assert "blocked by the relay with 550" in caplog.text and svc.active
+
+
+def test_a_4xx_from_the_relay_is_a_temporary_failure(caplog):
+    from gateway.notices import SmtpSender
+    svc = service(sender=SmtpSender(Refusing(451), "compliance@fernhill.example"))
+    smtp(handler(svc))
+    with caplog.at_level("WARNING"):
+        svc.run_once()
+    [n] = svc.store.items.values()
+    assert n.state == "pending" and not n.last_error.startswith("blocked") and "not sent" in caplog.text
+
+
+@pytest.mark.parametrize("code", [550, 451])
+def test_approved_mail_refused_by_the_relay_gets_451_either_way(code):
+    h = GatewayHandler(Checker(client=MockDecisionClient()), Refusing(code))
+    body = b"From: " + REP.encode() + b"\r\nSubject: Thursday\r\n\r\nThursday at 3 still works for me.\r\n"
+    assert smtp(h, body).startswith("451 ")
+
+
+def test_smtp_relay_keeps_the_reply_code():
+    import smtplib
+
+    from gateway.delivery import DeliveryError, SmtpRelay
+
+    class FakeSMTP:
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def sendmail(self, *a):
+            raise smtplib.SMTPRecipientsRefused({"rep@x.example": (550, b"5.7.1 blocked using Spamhaus")})
+
+    import gateway.delivery as d
+    real = d._ReplySMTP
+    d._ReplySMTP = FakeSMTP
+    try:
+        with pytest.raises(DeliveryError) as e:
+            SmtpRelay("mx.example", starttls=False).deliver("a@x.example", ["rep@x.example"], b"x")
+    finally:
+        d._ReplySMTP = real
+    assert e.value.code == 550 and e.value.permanent
