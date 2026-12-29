@@ -72,6 +72,9 @@ param noticeFrom string = ''
 @description('How notices are sent: smtp (the gateway relay to Exchange, no extra permission) or graph (sendMail as NOTICE_FROM, needs Mail.Send scoped to that mailbox)')
 @allowed([ 'smtp', 'graph' ])
 param noticeTransport string = 'smtp'
+@description('How approved mail goes back to Exchange: smtp (the relay on 25 with the certificate, the documented add-on pattern) or graph (sendMail as the original sender with the X-CMG-Approved header; needs Mail.Send scoped to the senders and the secret cmg-approved-token in the gateway Key Vault)')
+@allowed([ 'smtp', 'graph' ])
+param relayTransport string = 'smtp'
 
 var tags = { 'azd-env-name': environmentName, app: 'context-mail-gateway' }
 
@@ -104,6 +107,7 @@ module gateway 'modules/gateway.bicep' = {
     returnMode: returnMode
     noticeFrom: noticeFrom
     noticeTransport: noticeTransport
+    relayTransport: relayTransport
     allowedSmtpSourceRanges: allowedSmtpSourceRanges
     exoClientCert: exoClientCert
   }

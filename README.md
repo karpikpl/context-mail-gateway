@@ -54,7 +54,7 @@ Side effect reports are out of scope: they arrive by inbound mail and calls, and
 | A Foundry resource with a Microsoft-Decision-1.1 deployment | The gateway's identity gets Cognitive Services User on it |
 | Quota for one Dedicated D4 Container Apps node in the region | The fixed egress IP needs a Dedicated profile |
 | A subscription type that allows outbound TCP 25 | The return leg sends to Exchange Online on 25. Most subscription types block it ([docs/exchange-setup.md](docs/exchange-setup.md#port-25)) |
-| An Exchange admin, later | Connectors and the transport rule are set separately, never by `azd` (and, only for Graph notices, `Mail.Send` scoped to one mailbox) |
+| An Exchange admin, later | Connectors and the transport rule are set separately, never by `azd` (and, only for Graph notices, `Mail.Send` scoped to one mailbox; only for the Graph relay, `Mail.Send` scoped to the field group and a header exception on the rule) |
 
 ### Deploy
 
@@ -73,6 +73,7 @@ azd env set CERT_SECRET_NAME <secret-name>                    # PEM or PKCS#12
 azd env set SMTP_HOSTNAME <gateway-host>
 azd env set NOTICE_FROM compliance@<your-domain>             # sender of return notices; empty: NDR
 azd env set NOTICE_TRANSPORT graph                            # recommended until the relay IP is recognised
+azd env set RELAY_TRANSPORT smtp                              # graph: approved mail through Graph until then
 azd up
 ```
 
@@ -90,7 +91,7 @@ azd env get-value GATEWAY_EGRESS_IP   # the transport rule's only exception (the
 | --- | --- |
 | VNet with a Standard NAT gateway and static IP on the app subnet, created before the environment | Every message back to Exchange comes from one IP. In tests, Consumption and an environment that got its NAT gateway later both gave changing source IPs |
 | Container Apps environment with a Dedicated D4 profile, and the gateway app with TCP ingress on 25 | The SMTP front |
-| User-assigned identity | Pulls the image, reads the certificate, writes holds and notices, calls Foundry, and with `NOTICE_TRANSPORT=graph` sends notices as one mailbox. No keys anywhere |
+| User-assigned identity | Pulls the image, reads the certificate, writes holds and notices, calls Foundry, with `NOTICE_TRANSPORT=graph` sends notices as one mailbox, and with `RELAY_TRANSPORT=graph` submits approved mail as its sender. No keys anywhere |
 | Key Vault and storage (blob and table for held mail and pending notices), public network access off, private endpoints; with your own certificate, a private endpoint to its vault and read access to that secret only | The certificate and held mail never cross the internet |
 | Container registry, Log Analytics with a diagnostic setting | Image and logs |
 | Role on the existing Foundry resource | Cognitive Services User, for the decision model |
@@ -105,7 +106,7 @@ Set the accepted domain for `<gateway-host>`, the outbound connector (domain val
 
 ```bash
 uv sync
-uv run pytest                                   # 123 tests, mock model, no Azure (7 TLS session tests run only where Python links OpenSSL as a shared library, as in the image)
+uv run pytest                                   # 149 tests, mock model, no Azure (7 TLS session tests run only where Python links OpenSSL as a shared library, as in the image)
 MODEL=mock uv run python -m gateway             # SMTP on 2525, mock delivery, holds in memory
 docker compose up --build                       # gateway plus a catch-all mailbox at http://localhost:8025
 ```
@@ -204,6 +205,7 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 - **Who can connect.** Three checks, outermost first: an ingress allow-list of Exchange Online's published SMTP ranges (`allowedSmtpSourceRanges`, public Microsoft data; `infra/exo-smtp-ranges.sh` prints the current list), the tenant header (`ALLOWED_TENANT_ID`), and Exchange Online's TLS client certificate (`EXO_CLIENT_CERT`: `log` by default; switch to `require` once the log shows it valid, as the reference deployment did). In our test a client outside the ranges saw the banner and was cut off at its first command; apps in the same Container Apps environment reach the gateway by name unfiltered, which the certificate check covers ([docs/exchange-setup.md](docs/exchange-setup.md#who-can-connect-to-the-gateway)).
 - **The certificate check runs after the handshake.** Exchange's certificate has the serverAuth key usage only, which OpenSSL refuses for a client, so the gateway accepts it at the TLS layer and validates the chain and the name in Python. This needs Python's OpenSSL as a shared library (the container image has it); `require` refuses to start without it.
 - **Notices: Graph while the relay IP has no reputation.** Until Exchange recognises the gateway on the return leg, it checks the egress IP's reputation, and a new cloud IP is refused (`550 5.7.1 ... Spamhaus` in the test tenant). `NOTICE_TRANSPORT=graph` sends notices from the compliance mailbox instead, with `Mail.Send` scoped to that mailbox.
+- **Approved mail: Graph as a stopgap.** The same refusal hits approved mail relayed on 25. `RELAY_TRANSPORT=graph` submits it through Graph `sendMail` as the sender, with an `X-CMG-Approved` header whose value, a Key Vault secret, the routing rule excepts. It is re-submitted rather than relayed, leaves a copy in the sender's Sent Items, needs `Mail.Send` scoped to the field group, and its header is a shared secret to rotate; switch back to `smtp` when the certificate connector is enabled ([docs/exchange-setup.md](docs/exchange-setup.md#approved-mail-over-graph-relay_transportgraph)).
 - **No keys.** The managed identity reads the certificate, writes holds and calls the model; Key Vault and storage have public network access off.
 
 ## Limits

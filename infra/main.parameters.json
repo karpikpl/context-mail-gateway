@@ -19,6 +19,7 @@
     "returnMode": { "value": "${RETURN_MODE=notice}" },
     "noticeFrom": { "value": "${NOTICE_FROM=}" },
     "noticeTransport": { "value": "${NOTICE_TRANSPORT=smtp}" },
+    "relayTransport": { "value": "${RELAY_TRANSPORT=smtp}" },
     "exoClientCert": { "value": "${EXO_CLIENT_CERT=log}" }
   }
 }

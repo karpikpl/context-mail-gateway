@@ -13,6 +13,7 @@ param smtpHostname string = ''
 param returnMode string = 'notice'
 param noticeFrom string = ''
 param noticeTransport string = 'smtp'
+param relayTransport string = 'smtp'
 param allowedSmtpSourceRanges array = []
 param exoClientCert string = 'log'
 
@@ -325,6 +326,10 @@ var settings = concat([
   { name: 'RETURN_MODE', value: returnMode }
   { name: 'NOTICE_FROM', value: noticeFrom }
   { name: 'NOTICE_TRANSPORT', value: noticeTransport }
+  { name: 'RELAY_TRANSPORT', value: relayTransport }
+  // Graph relay only: the X-CMG-Approved value, read with the app's identity
+  // (Key Vault Secrets User on this vault), never in the app's settings.
+  { name: 'APPROVED_TOKEN_SECRET_URI', value: '${vault.properties.vaultUri}secrets/cmg-approved-token' }
   { name: 'EXO_CLIENT_CERT', value: exoClientCert }
 ], empty(allowedTenantId) ? [] : [
   { name: 'ALLOWED_TENANT_ID', value: allowedTenantId }

@@ -35,7 +35,7 @@ from checker.model import ModelUnavailable
 from checker.notice import reject_line
 
 from . import exo_cert
-from .delivery import DeliveryError, MockDelivery, SmtpRelay
+from .delivery import DeliveryError, GraphRelay, MockDelivery, SecretToken, SmtpRelay
 from .holds import HoldStore, HoldWriteError, MemoryHoldStore, store_from_env
 from .loopguard import AUDIT_HEADER
 from .notices import NoticeWriteError, service_from_env
@@ -262,6 +262,17 @@ def _tls_context(cert: str | None, key: str | None, exo_cert_mode: str = "off") 
 def build_delivery(cert: str | None, key: str | None):
     if os.environ.get("DELIVERY", "mock") == "mock":
         return MockDelivery()
+    transport = os.environ.get("RELAY_TRANSPORT", "smtp").lower()
+    if transport == "graph":
+        # Approved mail through Graph as the original sender, with the approval
+        # header the transport rule excepts. The header's value is a Key Vault
+        # secret, read with the managed identity and never logged.
+        uri = os.environ.get("APPROVED_TOKEN_SECRET_URI")
+        if not uri:
+            raise SystemExit("RELAY_TRANSPORT=graph needs APPROVED_TOKEN_SECRET_URI")
+        return GraphRelay(SecretToken(uri, ttl=float(os.environ.get("APPROVED_TOKEN_TTL", "300"))))
+    if transport != "smtp":
+        raise SystemExit(f"RELAY_TRANSPORT must be smtp or graph, not {transport!r}")
     # The same certificate goes out as the client certificate on the return
     # leg. That is what the inbound connector in Exchange checks.
     return SmtpRelay(os.environ["RELAY_HOST"], int(os.environ.get("RELAY_PORT", "25")),

@@ -12,7 +12,10 @@ logged action that needs a reason. Redaction is pattern based: names without
 a title, and identifiers in other formats, get through.
 
 Uses the same settings as the gateway (HOLD_STORE, HOLD_BLOB_URL, and for
-release DELIVERY, RELAY_HOST and the certificate). In Azure the hold store is
+release DELIVERY with RELAY_HOST and the certificate, or with
+RELAY_TRANSPORT=graph and APPROVED_TOKEN_SECRET_URI). Release refuses to run
+without DELIVERY: unset, it would hand the message to the mock and mark the
+hold released with nothing sent. In Azure the hold store is
 reachable only from inside the VNet, so run it as a Container Apps job in the
 gateway's environment (docs/exchange-handoff.md). There is no officer UI in
 this repo; this is the stand-in.
@@ -20,6 +23,8 @@ this repo; this is the stand-in.
 from __future__ import annotations
 
 import json
+import logging
+import os
 import sys
 from pathlib import Path
 
@@ -39,6 +44,11 @@ def review_view(h) -> dict:
 
 
 def main(argv: list[str]) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("azure").setLevel(logging.WARNING)
+    if argv[:1] == ["release"] and not os.environ.get("DELIVERY"):
+        print("release needs DELIVERY (smtp, or mock to test); copy the gateway's settings", file=sys.stderr)
+        return 2
     store = store_from_env()
     if not argv or argv[0] == "list":
         for h in store.pending():
@@ -50,9 +60,12 @@ def main(argv: list[str]) -> int:
     if argv[0] in ("release", "reject") and len(argv) == 3:
         if argv[0] == "release":
             cert, key, _ = _cert_files()
-            h = store.release(argv[1], argv[2], build_delivery(cert, key))
-        else:
-            h = store.reject(argv[1], argv[2])
+            delivery = build_delivery(cert, key)
+            h = store.release(argv[1], argv[2], delivery)
+            print(json.dumps({"id": h.id, "decision": h.decision, "by": h.decided_by,
+                              "delivery": type(delivery).__name__, "reply": getattr(delivery, "last_reply", "")}))
+            return 0
+        h = store.reject(argv[1], argv[2])
         print(json.dumps({"id": h.id, "decision": h.decision, "by": h.decided_by}))
         return 0
     print(__doc__)
