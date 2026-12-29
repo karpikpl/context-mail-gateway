@@ -248,6 +248,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     # aiosmtpd logs every connection, including the platform's TCP probes.
     logging.getLogger("mail.log").setLevel(logging.WARNING)
+    # The Azure SDKs log every HTTP request at INFO; the notice worker polls storage.
+    logging.getLogger("azure").setLevel(logging.WARNING)
     cert, key, version = _cert_files()
     if os.environ.get("TLS_CERT_SECRET_URI"):
         _watch_certificate(os.environ["TLS_CERT_SECRET_URI"], version,
