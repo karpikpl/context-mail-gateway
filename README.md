@@ -72,6 +72,7 @@ azd env set CERT_VAULT_ID <key-vault-resource-id>
 azd env set CERT_SECRET_NAME <secret-name>                    # PEM or PKCS#12
 azd env set SMTP_HOSTNAME <gateway-host>
 azd env set NOTICE_FROM compliance@<your-domain>             # sender of return notices; empty: NDR
+azd env set NOTICE_TRANSPORT graph                            # recommended until the relay IP is recognised
 azd up
 ```
 
@@ -104,7 +105,7 @@ Set the accepted domain for `<gateway-host>`, the outbound connector (domain val
 
 ```bash
 uv sync
-uv run pytest                                   # 75 tests, mock model, no Azure
+uv run pytest                                   # 123 tests, mock model, no Azure (7 TLS session tests run only where Python links OpenSSL as a shared library, as in the image)
 MODEL=mock uv run python -m gateway             # SMTP on 2525, mock delivery, holds in memory
 docker compose up --build                       # gateway plus a catch-all mailbox at http://localhost:8025
 ```
@@ -197,6 +198,13 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 | `eval/` | Eval, tuning (`tune.py`), the 0.2 packs before tuning (`baselines/`), adversarial set, sensitivity test, report, notice and NDR samples, in-Azure runners; results in `eval/results/` |
 | `infra/` | `azd` Bicep, the postprovision hook, Exchange scripts |
 | `tests/` | Routing, approved text, defences, holds, notices, gateway, loop guard |
+
+## Security notes
+
+- **Who can connect.** Three checks, outermost first: an ingress allow-list of Exchange Online's published SMTP ranges (`allowedSmtpSourceRanges`, public Microsoft data; `infra/exo-smtp-ranges.sh` prints the current list), the tenant header (`ALLOWED_TENANT_ID`), and Exchange Online's TLS client certificate (`EXO_CLIENT_CERT`: `log` by default; switch to `require` once the log shows it valid, as the reference deployment did). In our test a client outside the ranges saw the banner and was cut off at its first command; apps in the same Container Apps environment reach the gateway by name unfiltered, which the certificate check covers ([docs/exchange-setup.md](docs/exchange-setup.md#who-can-connect-to-the-gateway)).
+- **The certificate check runs after the handshake.** Exchange's certificate has the serverAuth key usage only, which OpenSSL refuses for a client, so the gateway accepts it at the TLS layer and validates the chain and the name in Python. This needs Python's OpenSSL as a shared library (the container image has it); `require` refuses to start without it.
+- **Notices: Graph while the relay IP has no reputation.** Until Exchange recognises the gateway on the return leg, it checks the egress IP's reputation, and a new cloud IP is refused (`550 5.7.1 ... Spamhaus` in the test tenant). `NOTICE_TRANSPORT=graph` sends notices from the compliance mailbox instead, with `Mail.Send` scoped to that mailbox.
+- **No keys.** The managed identity reads the certificate, writes holds and calls the model; Key Vault and storage have public network access off.
 
 ## Limits
 

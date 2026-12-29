@@ -49,6 +49,21 @@ param certificateSecretName string = ''
 @description('The name on that certificate, for example <gateway-host>. Used in EHLO and as the TLS server name')
 param smtpHostname string = ''
 
+// Who may connect on TCP 25. Exchange Online's published SMTP ranges: service
+// area Exchange, id 10, in https://endpoints.office.com (read 29 Dec 2026).
+// infra/exo-smtp-ranges.sh prints the current list. Empty: open to the internet.
+@description('Source ranges allowed to reach the gateway on port 25. Default: Exchange Online')
+param allowedSmtpSourceRanges array = [
+  '40.92.0.0/15'
+  '40.107.0.0/16'
+  '52.100.0.0/14'
+  '104.47.0.0/17'
+]
+
+@description('Ask the connecting client for its TLS certificate and check it is Exchange Online: off, log (accept and log) or require')
+@allowed([ 'off', 'log', 'require' ])
+param exoClientCert string = 'log'
+
 @description('How a returned email reaches the rep: notice (a branded email from NOTICE_FROM) or ndr (550 and an Exchange bounce)')
 @allowed([ 'notice', 'ndr' ])
 param returnMode string = 'notice'
@@ -89,6 +104,8 @@ module gateway 'modules/gateway.bicep' = {
     returnMode: returnMode
     noticeFrom: noticeFrom
     noticeTransport: noticeTransport
+    allowedSmtpSourceRanges: allowedSmtpSourceRanges
+    exoClientCert: exoClientCert
   }
 }
 

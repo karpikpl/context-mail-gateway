@@ -11,10 +11,12 @@ What a test deployment made with `azd up` hands to the Exchange administrator, a
 | **NAT egress IP** (loop guard and inbound connector) | `GATEWAY_EGRESS_IP` |
 | Certificate | A public CA certificate for `<gateway-host>` in your own Key Vault (PEM or PKCS#12 secret), read through a private endpoint in the gateway's VNet. The gateway's identity has Key Vault Secrets User on that one secret |
 | Return leg | The gateway relays checked mail and SMTP notices to the tenant's MX host (`RELAY_HOST` in the azd environment) on 25, with STARTTLS, presenting the same certificate. Needs an inbound connector Exchange recognises; without one Exchange refuses the Azure IP (`550 5.7.1 ... blocked using Spamhaus` in the test tenant) |
+| Ingress allow-list | `allowedSmtpSourceRanges`: Exchange Online's published SMTP ranges `40.92.0.0/15`, `40.107.0.0/16`, `52.100.0.0/14`, `104.47.0.0/17`, kept by `azd provision`. A client outside them gets the banner, then is cut off at its first command ([below](#who-can-connect)) |
+| Exchange client certificate | `EXO_CLIENT_CERT=require`: the gateway asks for the client's certificate during STARTTLS, validates it and refuses every later command with `554` unless it is Exchange Online's. Each result is logged (`starttls {...}`) ([below](#who-can-connect)) |
 | Tenant check | On. The gateway answers `550 5.7.1 Not accepted for this organisation` to mail without the tenant's `X-MS-Exchange-CrossTenant-Id` |
 | Pack | `pharma` (Fernhill Pharma). Switch with `azd env set PACK finance` and `azd provision` |
 | Held mail | Blob `holds/<id>.eml` and table `holds` in the gateway's storage account, private endpoint only |
-| Returned mail | `RETURN_MODE=notice`: the original and a pending notice in the same container (`notices/<id>.eml`) and table (partition `notice`); the rep gets a branded notice from `NOTICE_FROM`, sent over the relay to `RELAY_HOST` (`NOTICE_TRANSPORT=smtp`) |
+| Returned mail | `RETURN_MODE=notice`: the original and a pending notice in the same container (`notices/<id>.eml`) and table (partition `notice`); the rep gets a branded notice from `NOTICE_FROM`, sent with Graph `sendMail` as that mailbox (`NOTICE_TRANSPORT=graph`, `Mail.Send` scoped to that mailbox). Over the relay, Exchange refused the egress IP (Spamhaus) |
 | Gateway identity, for Exchange | `GATEWAY_IDENTITY_CLIENT_ID` (application ID) and `GATEWAY_IDENTITY_PRINCIPAL_ID` (service principal object ID) |
 
 ## What to set in Exchange
@@ -43,6 +45,32 @@ Scripts with placeholders: `infra/exchange/1-outbound-connector.ps1`, `2-inbound
 | Clean scheduling note | Check said send (model call 0.54 s). The gateway reached the tenant's MX on 25, and Exchange refused the test recipient: `501 5.1.4 Recipient address reserved by RFC 2606`. The gateway answered `451 4.3.0`, as designed for a failed relay. Use a real outside mailbox in the next test |
 | Edited approved claim | `550 5.7.1 Not sent: the compliance check returned this email to you. Flagged: Approved text PA-IND-01 was changed; ... Fix: Paste PA-IND-01 from the content library in the CRM without edits. Then send it again. Ref ...` |
 | Dinner offer | `250 2.0.0 Held for review id=...` after the check (0.10 s) and the write to blob and table; the job read the hold back from the table |
+
+## Who can connect
+
+Tests on 29 Dec 2026 against the deployed gateway, with the four allow rules in place.
+
+| From | Result |
+| --- | --- |
+| A Container Apps job in another environment in the same region (egress IP outside the Exchange ranges), to the public IP and the Azure name on 25 | The `220` banner arrives, then **the connection is closed as soon as the client sends `EHLO`**. Nothing reaches the gateway's SMTP handler. Seen in four runs between 17:18 and 18:28 UTC |
+| A job in the gateway's own environment, by app name (`cmg-gateway:25`) | **Not filtered**: banner and a `250` reply to `EHLO`. Traffic inside the environment bypasses the allow-list |
+| The same job, to the public IP or the Azure name | Banner, then closed at `EHLO`, as from outside |
+| Exchange Online (outbound connector) | Connects and delivers as before |
+
+The ingress proxy applies the rules when the client first sends data, and SMTP is server-first, so the proxy has already opened the connection to the gateway and its banner goes out. The gateway sees only the proxy's address, so it can't filter by IP itself.
+
+**Client certificate.** In `log` mode, Exchange Online presented a client certificate on all four connections between 17:49 and 18:11 UTC: `CN=mail.protection.outlook.com`, issued by DigiCert SHA2 Secure Server CA, with `mail.protection.outlook.com` and `*.mail.protection.outlook.com` among its names; status `valid`. The gateway then moved to `require` (18:13 UTC), and Exchange's next connection was accepted as `valid`. A job inside the environment, by app name, without a certificate: STARTTLS completed, then `EHLO` and `MAIL` got `554 Command refused due to lack of security` (18:37 UTC). So `require` closes the gap the allow-list leaves inside the environment.
+
+Behind both: the tenant header check on every message.
+
+To look for the results yourself:
+
+```bash
+az monitor log-analytics query -w <workspace-id> --analytics-query \
+  "ContainerAppConsoleLogs | where Log has 'starttls' | project TimeGenerated, Log"
+```
+
+Refresh the ranges with `infra/exo-smtp-ranges.sh`; Microsoft publishes them through the Microsoft 365 IP address and URL web service.
 
 ## Certificate: renewal
 

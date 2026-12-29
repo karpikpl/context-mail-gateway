@@ -28,11 +28,13 @@ import uuid
 from email import message_from_bytes, policy
 
 from aiosmtpd.controller import Controller
+from aiosmtpd.smtp import TLSSetupException
 
 from checker.check import Checker
 from checker.model import ModelUnavailable
 from checker.notice import reject_line
 
+from . import exo_cert
 from .delivery import DeliveryError, MockDelivery, SmtpRelay
 from .holds import HoldStore, HoldWriteError, MemoryHoldStore, store_from_env
 from .loopguard import AUDIT_HEADER
@@ -45,14 +47,38 @@ TEMPFAIL = "451 4.3.0 Compliance check unavailable, try again later"
 
 class GatewayHandler:
     def __init__(self, checker: Checker, delivery, holds: HoldStore | None = None,
-                 check_timeout: float = 30.0, allowed_tenant: str | None = None, notices=None):
+                 check_timeout: float = 30.0, allowed_tenant: str | None = None, notices=None,
+                 exo_cert_mode: str = "off"):
         self.checker = checker
+        self.exo_cert_mode = exo_cert_mode
         self.notices = notices
         self.delivery = delivery
         self.holds = holds if holds is not None else MemoryHoldStore()
         self.check_timeout = check_timeout
         self.allowed_tenant = allowed_tenant
         self.records: list[dict] = []
+
+    def handle_STARTTLS(self, server, session, envelope) -> bool:
+        """After the handshake: did the client present Exchange Online's certificate?
+        False makes aiosmtpd refuse every later command with 554."""
+        if self.exo_cert_mode == "off":
+            return True
+        sslobj = (session.ssl or {}).get("ssl_object")
+        asked = sslobj is not None and sslobj.context.verify_mode != ssl.CERT_NONE
+        result = exo_cert.evaluate(sslobj, asked=asked)
+        log.info("starttls %s", json.dumps({"peer": (session.peer or [None])[0], "exo_client_cert": self.exo_cert_mode,
+                                            **result}))
+        return self.exo_cert_mode != "require" or result["status"] == "valid"
+
+    async def handle_exception(self, error: Exception) -> str:
+        # A failed STARTTLS handshake (no shared cipher, an old TLS version, a
+        # scanner) arrives here as TLSSetupException.
+        if isinstance(error, TLSSetupException):
+            cause = error.__cause__ or error
+            log.warning("starttls failed: %s: %s", type(cause).__name__, str(cause)[:200])
+        else:
+            log.exception("smtp session error")
+        return f"500 Error: ({type(error).__name__}) {error}"
 
     async def handle_DATA(self, server, session, envelope) -> str:
         msg = message_from_bytes(envelope.content, policy=policy.default)
@@ -224,11 +250,12 @@ def _watch_certificate(uri: str, version: str | None, every: float) -> None:
     threading.Thread(target=loop, daemon=True).start()
 
 
-def _tls_context(cert: str | None, key: str | None) -> ssl.SSLContext | None:
+def _tls_context(cert: str | None, key: str | None, exo_cert_mode: str = "off") -> ssl.SSLContext | None:
     if not cert:
         return None
     ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
     ctx.load_cert_chain(cert, key)
+    exo_cert.request_client_cert(ctx, exo_cert_mode)
     return ctx
 
 
@@ -259,16 +286,18 @@ def main() -> None:
     notices = service_from_env(checker.pack, delivery)
     if notices is not None:
         notices.start(float(os.environ.get("NOTICE_POLL_SECONDS", "10")))
+    exo_mode = exo_cert.mode_from_env()
     handler = GatewayHandler(checker, delivery, store_from_env(),
                              check_timeout=float(os.environ.get("CHECK_TIMEOUT", "30")),
-                             allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None, notices=notices)
-    tls = _tls_context(cert, key)
+                             allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None, notices=notices,
+                             exo_cert_mode=exo_mode)
+    tls = _tls_context(cert, key, exo_mode)
     ctl = Controller(handler, hostname="0.0.0.0", port=int(os.environ.get("LISTEN_PORT", "2525")),
                      server_hostname=os.environ.get("GATEWAY_HOSTNAME"),
                      tls_context=tls, require_starttls=tls is not None)
     ctl.start()
-    log.info("listening on %s:%s, STARTTLS %s, delivery %s, holds %s, model %s, pack %s, return %s", ctl.hostname,
-             ctl.port, "on" if tls else "off", type(handler.delivery).__name__, type(handler.holds).__name__,
+    log.info("listening on %s:%s, STARTTLS %s, Exchange client certificate %s, delivery %s, holds %s, model %s, pack %s, return %s", ctl.hostname,
+             ctl.port, "on" if tls else "off", exo_mode if tls else "off", type(handler.delivery).__name__, type(handler.holds).__name__,
              handler.checker.client.name, handler.checker.pack.get("pack"),
              f"notice by {type(notices.sender).__name__}" if notices else "ndr")
     try:

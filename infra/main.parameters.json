@@ -18,6 +18,7 @@
     "smtpHostname": { "value": "${SMTP_HOSTNAME=}" },
     "returnMode": { "value": "${RETURN_MODE=notice}" },
     "noticeFrom": { "value": "${NOTICE_FROM=}" },
-    "noticeTransport": { "value": "${NOTICE_TRANSPORT=smtp}" }
+    "noticeTransport": { "value": "${NOTICE_TRANSPORT=smtp}" },
+    "exoClientCert": { "value": "${EXO_CLIENT_CERT=log}" }
   }
 }

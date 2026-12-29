@@ -50,8 +50,8 @@ New-TransportRule -Name "Field mail to compliance gateway" -Priority 0 `
 
 A returned email reaches the rep as a branded notice ("Your email was not sent") from `NOTICE_FROM`, an address on an accepted domain such as `compliance@<your-domain>`. `NOTICE_TRANSPORT` picks how it is sent:
 
-- **`smtp` (default).** The gateway sends the notice over its return leg, the relay to `<tenant-domain-prefix>.mail.protection.outlook.com` on 25 with STARTTLS and its certificate, the same path approved mail takes. Nothing to grant. The notice is an ordinary inbound message to the rep; no copy is kept in a mailbox.
-- **`graph`.** The gateway calls Graph `sendMail` as the `NOTICE_FROM` mailbox with its managed identity, so a copy lands in that mailbox's Sent Items, where Compliance can see every notice. It needs the permission below. Until the permission works, the gateway returns by `550 5.7.1` and logs `notice mailbox: not ready, returning by NDR`.
+- **`smtp` (default).** The gateway sends the notice over its return leg, the relay to `<tenant-domain-prefix>.mail.protection.outlook.com` on 25 with STARTTLS and its certificate, the same path approved mail takes. Nothing to grant. The notice is an ordinary inbound message to the rep; no copy is kept in a mailbox. It only works when Exchange recognises the gateway on the return leg. Until it does, Exchange checks the egress IP's reputation, and a cloud IP with none is refused (`550 5.7.1 ... blocked using Spamhaus` in the test tenant).
+- **`graph` (recommended while the relay IP has no reputation).** The gateway calls Graph `sendMail` as the `NOTICE_FROM` mailbox with its managed identity, so a copy lands in that mailbox's Sent Items, where Compliance can see every notice. It needs the permission below. Until the permission works, the gateway returns by `550 5.7.1` and logs `notice mailbox: not ready, returning by NDR`.
 
 The rest of this section is for `graph` only.
 
@@ -126,6 +126,14 @@ The loop guard only works if the gateway's own mail always comes from the same a
 
 `infra/modules/gateway.bicep` builds the last one. Container Apps supports the Standard NAT SKU only, which is zonal. Azure Functions with VNet integration also reached Exchange Online on 25 through a StandardV2 NAT gateway, with the expected fixed IP (24 Dec 2026). That is the zone-redundant option for the return leg ([high-availability.md](high-availability.md)).
 
+## Who can connect to the gateway
+
+The outbound connector is the only intended client, and three checks stand between the internet and the model, outermost first:
+
+1. **Ingress allow-list.** `allowedSmtpSourceRanges` in `infra/main.bicep` (default: Exchange Online's four IPv4 ranges for SMTP) becomes the app's `ipSecurityRestrictions`. The ranges are public Microsoft data: endpoint set 10 (`*.mail.protection.outlook.com`, TCP 25) of service area Exchange in the [Microsoft 365 IP address and URL web service](https://learn.microsoft.com/microsoft-365/enterprise/microsoft-365-ip-web-service). `infra/exo-smtp-ranges.sh` prints the current list (`--bicep` prints it as the array body); compare it with the parameter when Microsoft publishes a change, then `azd provision`. In our test (29 Dec 2026, [exchange-handoff.md](exchange-handoff.md#who-can-connect)) a client outside the ranges still received the gateway's `220` banner, because SMTP is server-first and the ingress proxy applies the rules when the client first sends data; at `EHLO` the connection was closed. A job inside the gateway's environment that connects by app name is not filtered at all. The gateway can't filter by IP itself: it sees the ingress proxy's address, not the client's.
+2. **Tenant header.** Every Microsoft 365 tenant sends from the same Exchange ranges, so even a working allow-list admits other tenants. The gateway refuses mail without your `X-MS-Exchange-CrossTenant-Id` (`ALLOWED_TENANT_ID`).
+3. **Exchange Online's client certificate.** During STARTTLS the gateway asks the client for its certificate (`EXO_CLIENT_CERT`), the way hybrid Exchange receive connectors identify Exchange Online. It validates the chain against public roots and checks for `mail.protection.outlook.com` or `*.mail.protection.outlook.com`. `log` (the default) accepts the session and logs what was presented; `require` refuses every command after STARTTLS (`554`) unless the certificate is valid, which also covers clients inside the environment that the allow-list doesn't see. `off` doesn't ask. In the test tenant Exchange Online presented a valid certificate on every connection. Exchange's certificate carries the serverAuth key usage only, which OpenSSL rejects for a client certificate, so the gateway takes the certificate at the TLS layer and validates it itself afterwards (`gateway/exo_cert.py`). Switch to `require` only after the log shows `"status": "valid"` for your tenant's mail.
+
 ## Port 25
 
 - Azure blocks outbound TCP 25 on most subscription types. Enterprise Agreement and MCA-E are the exceptions ([Learn](https://learn.microsoft.com/azure/virtual-network/troubleshoot-outbound-smtp-connectivity)). Receiving on 25 is not blocked.
@@ -144,6 +152,9 @@ The loop guard only works if the gateway's own mail always comes from the same a
 | Legacy Log Analytics destination on the environment | Queries return no app logs | Azure Monitor destination plus a diagnostic setting |
 | Answering 250 before the held message is stored | A crash loses the message; Exchange has already forgotten it | Store first, then 250; 451 if the write fails |
 | Trusting an IP allow-list on the gateway | Every Microsoft 365 tenant sends from the same Exchange ranges, so another tenant can point a connector at your gateway | Check `X-MS-Exchange-CrossTenant-Id` (`ALLOWED_TENANT_ID`) |
+| Reading the SMTP banner as proof the allow-list is off | On TCP ingress the proxy lets the server's banner out and closes the connection at the client's first command | Test with `EHLO`, not a bare connect |
+| Assuming the allow-list covers the environment | Another app or job in the same Container Apps environment reaches the gateway by app name, unfiltered | `EXO_CLIENT_CERT=require`, and keep untrusted workloads out of the environment |
+| Verifying Exchange's client certificate with OpenSSL's default client check | Exchange's certificate has serverAuth only; OpenSSL aborts the handshake and Exchange queues the mail | Accept it at the TLS layer and validate it as a server certificate for `mail.protection.outlook.com` (what `gateway/exo_cert.py` does) |
 | `example.com` as a test recipient | Exchange rejects it at submit and no rule runs | A real outside mailbox you control |
 | Expecting a friendly top section in the NDR | Exchange writes its own generic text for a 5.7.1; the gateway's reason is in the error line | Put what, why and how to fix in the 550 line itself (`checker/notice.py`) |
 | A self-signed certificate on the gateway | The outbound connector's domain validation fails, and the inbound connector has no accepted-domain name to trust | A public CA certificate for a name that is an accepted domain (`CERT_VAULT_ID`, `CERT_SECRET_NAME`) |

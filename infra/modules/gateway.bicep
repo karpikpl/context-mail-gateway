@@ -13,6 +13,8 @@ param smtpHostname string = ''
 param returnMode string = 'notice'
 param noticeFrom string = ''
 param noticeTransport string = 'smtp'
+param allowedSmtpSourceRanges array = []
+param exoClientCert string = 'log'
 
 param vnetPrefix string = '10.40.0.0/16'
 param appSubnetPrefix string = '10.40.0.0/23'
@@ -323,6 +325,7 @@ var settings = concat([
   { name: 'RETURN_MODE', value: returnMode }
   { name: 'NOTICE_FROM', value: noticeFrom }
   { name: 'NOTICE_TRANSPORT', value: noticeTransport }
+  { name: 'EXO_CLIENT_CERT', value: exoClientCert }
 ], empty(allowedTenantId) ? [] : [
   { name: 'ALLOWED_TENANT_ID', value: allowedTenantId }
 ], usePlaceholder ? [
@@ -347,6 +350,14 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
         transport: 'tcp'
         exposedPort: 25
         targetPort: 2525
+        // Only Exchange Online may connect. The tenant header check and the
+        // client certificate check (EXO_CLIENT_CERT) sit behind this.
+        ipSecurityRestrictions: [for (r, i) in allowedSmtpSourceRanges: {
+          name: 'exo-${i + 1}'
+          description: 'Exchange Online SMTP (endpoints.office.com id 10)'
+          ipAddressRange: r
+          action: 'Allow'
+        }]
       }
       registries: [ { server: registry.properties.loginServer, identity: identity.id } ]
     }
