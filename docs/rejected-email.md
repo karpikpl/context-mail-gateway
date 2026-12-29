@@ -6,10 +6,10 @@ A returned email is the gateway's most visible output. It reaches the sender wit
 
 | `RETURN_MODE` | What the gateway answers Exchange | What the rep gets |
 | --- | --- | --- |
-| `notice` (default) | Stores the original and a pending notice, then `250`. The original is never delivered | An email from a shared compliance mailbox: "Your email was not sent", with Flagged, Why and Fix, links, a reference and the original attached |
+| `notice` (default) | Stores the original and a pending notice, then `250`. The original is never delivered | An email from the compliance address (`NOTICE_FROM`): "Your email was not sent", with Flagged, Why and Fix, links, a reference and the original attached |
 | `ndr` | `550 5.7.1 <text>` during the SMTP session | Exchange's non-delivery report, with the gateway's line in its details and the original attached |
 
-`notice` needs one permission: `Application Mail.Send` for the gateway's identity, scoped by Exchange to the notice mailbox only ([setup](exchange-setup.md#the-notice-mailbox-mailsend-for-one-mailbox-only)). Until it exists, and whenever it goes missing, the gateway uses `ndr` and logs why. The mail is never failed for it.
+Notices go out one of two ways (`NOTICE_TRANSPORT`). **`smtp`, the default,** sends them over the gateway's return leg to Exchange, the path approved mail takes, and needs no extra permission; no copy is kept. **`graph`** sends them with Graph `sendMail` as a shared mailbox, which keeps every notice in that mailbox's Sent Items for Compliance, but needs `Application Mail.Send` scoped to that one mailbox ([setup](exchange-setup.md#return-notices-over-the-relay-or-graph-with-mailsend-for-one-mailbox)); until it works, the gateway returns by `ndr` and logs why.
 
 ## The notice
 
@@ -24,7 +24,7 @@ A returned email is the gateway's most visible output. It reaches the sender wit
 | Reference | 1a2b3c4d | First 8 characters of the check ID, to find the check record |
 | Footer | Compliance, Fernhill Pharma. Questions about this notice go to the Compliance team. | The pack's `notice` section |
 
-It is real text in HTML with a plain-text alternative, both in one MIME message that Graph `sendMail` takes as is. Header text is white on the pack's brand colour (9.1:1 for Fernhill Pharma, 12.0:1 for Quillfield Securities); body text is 15.8:1, the footer 7.7:1. The template is in `gateway/notices.py`; each pack sets the company name, colours, links, next step and footer.
+It is real text in HTML with a plain-text alternative, both in one MIME message, sent as is over SMTP or through Graph `sendMail`. Header text is white on the pack's brand colour (9.1:1 for Fernhill Pharma, 12.0:1 for Quillfield Securities); body text is 15.8:1, the footer 7.7:1. The template is in `gateway/notices.py`; each pack sets the company name, colours, links, next step and footer.
 
 ### Samples
 
@@ -40,16 +40,16 @@ The whole messages, original attached: [pharma-notice.eml](notices/pharma-notice
 
 1. The check decides `return`.
 2. The gateway writes the original (`notices/<id>.eml` in the holds container) and a pending row (table `holds`, partition `notice`) to the same storage as holds, then answers `250`. If the write fails it answers `451`, and Exchange keeps the message and retries.
-3. A worker thread in the gateway takes pending notices with a two-minute lease (an ETag-conditional update, so two replicas don't send the same one), sends each through Graph `POST /users/<notice-mailbox>/sendMail` with the managed identity, and marks it sent when Graph answers `202`.
+3. A worker thread in the gateway takes pending notices with a two-minute lease (an ETag-conditional update, so two replicas don't send the same one), sends each from `NOTICE_FROM` to the rep, over the relay (`250` from Exchange) or through Graph `POST /users/<notice-mailbox>/sendMail` (`202`), and then marks it sent.
 4. A failed send is retried after 30 s, 1 min, 2 min, and so on up to an hour between tries. A notice still unsent after 24 hours is marked `failed` and logged as an error for an operator. State is in storage, so a restart loses nothing.
 5. The notice comes from an internal mailbox to an internal rep, so the transport rule that routes field mail to the gateway (outside recipients only) doesn't route it again.
 
 Limits:
 
-- **A notice can arrive twice.** If the gateway stops after Graph accepts a notice and before it marks it sent, the lease runs out and the notice is sent again.
-- **Graph `202` means accepted, not delivered.**
+- **A notice can arrive twice.** If the gateway stops after Exchange or Graph accepts a notice and before it marks it sent, the lease runs out and the notice is sent again.
+- **Accepted is not delivered.** A `250` from Exchange or a `202` from Graph means the notice was taken, not that it reached the inbox.
 - **Exchange's message trace shows the original as delivered to the gateway.** The notice is a separate message from the notice mailbox.
-- **The permission check is a send with no recipients.** Graph refuses it with `403` without the permission and, with it, refuses the empty message instead; nothing is sent either way. The gateway repeats it every 5 minutes. The `403` answer is verified in a tenant; the answer with the permission in place is not yet.
+- **With `graph`, the permission check is a send with no recipients.** Graph refuses it with `403` without the permission and, with it, refuses the empty message instead; nothing is sent either way. The gateway repeats it every 5 minutes. Neither answer has been checked in a tenant yet.
 
 ## The NDR line
 

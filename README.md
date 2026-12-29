@@ -30,7 +30,7 @@ This repo is a reference for doing it before delivery, and for measuring whether
 2. **The gateway reads what the recipient would see**: visible HTML text, readable attachments. Hidden text, files and images it can't read, encoding tricks and text addressed to a model are held for a person without a model call.
 3. **Approved text is checked word for word.** A pasted block that was changed, or a claim without its safety or risk text, goes back to the sender.
 4. **Names and identifiers are replaced by tokens**, then a decision model answers the pack's questions with a probability per option.
-5. **Code applies the cut-offs; an email goes back only when the check is sure.** Each check that can return an email has a `return_at` (sure) and a `hold_at` (possible) cut-off: sure means return, possible means hold for a person, below both means nothing from that check. Send relays to Exchange (`250`). Return stores the email and answers `250`, and the rep gets a branded notice from a compliance mailbox with what was flagged, why, how to fix it and the original attached; without the mailbox permission it falls back to `550 5.7.1` and Exchange's bounce. Hold writes the message to durable storage first, then answers `250`; the reviewer sees the redacted text and the reasons, and the original only through a logged reveal. If anything fails, the gateway answers `451` and Exchange keeps the message queued, so nothing goes out unchecked.
+5. **Code applies the cut-offs; an email goes back only when the check is sure.** Each check that can return an email has a `return_at` (sure) and a `hold_at` (possible) cut-off: sure means return, possible means hold for a person, below both means nothing from that check. Send relays to Exchange (`250`). Return stores the email and answers `250`, and the rep gets a branded notice from a compliance address with what was flagged, why, how to fix it and the original attached, sent over the same relay to Exchange; `RETURN_MODE=ndr` answers `550 5.7.1` instead and Exchange bounces it. Hold writes the message to durable storage first, then answers `250`; the reviewer sees the redacted text and the reasons, and the original only through a logged reveal. If anything fails, the gateway answers `451` and Exchange keeps the message queued, so nothing goes out unchecked.
 
 A pack is one folder: the questions, cut-offs, routes, approved text and the words the rep reads. Two are included, each with a labelled synthetic tuning set and a separate test set:
 
@@ -54,7 +54,7 @@ Side effect reports are out of scope: they arrive by inbound mail and calls, and
 | A Foundry resource with a Microsoft-Decision-1.1 deployment | The gateway's identity gets Cognitive Services User on it |
 | Quota for one Dedicated D4 Container Apps node in the region | The fixed egress IP needs a Dedicated profile |
 | A subscription type that allows outbound TCP 25 | The return leg sends to Exchange Online on 25. Most subscription types block it ([docs/exchange-setup.md](docs/exchange-setup.md#port-25)) |
-| An Exchange admin, later | Connectors, the transport rule and the notice mailbox's scoped `Mail.Send` are set separately, never by `azd` |
+| An Exchange admin, later | Connectors and the transport rule are set separately, never by `azd` (and, only for Graph notices, `Mail.Send` scoped to one mailbox) |
 
 ### Deploy
 
@@ -71,7 +71,7 @@ azd env set PACK pharma                                       # or finance
 azd env set CERT_VAULT_ID <key-vault-resource-id>
 azd env set CERT_SECRET_NAME <secret-name>                    # PEM or PKCS#12
 azd env set SMTP_HOSTNAME <gateway-host>
-azd env set NOTICE_MAILBOX <notice-mailbox>                 # shared mailbox for return notices; empty: NDR
+azd env set NOTICE_FROM compliance@<your-domain>             # sender of return notices; empty: NDR
 azd up
 ```
 
@@ -89,7 +89,7 @@ azd env get-value GATEWAY_EGRESS_IP   # the transport rule's only exception (the
 | --- | --- |
 | VNet with a Standard NAT gateway and static IP on the app subnet, created before the environment | Every message back to Exchange comes from one IP. In tests, Consumption and an environment that got its NAT gateway later both gave changing source IPs |
 | Container Apps environment with a Dedicated D4 profile, and the gateway app with TCP ingress on 25 | The SMTP front |
-| User-assigned identity | Pulls the image, reads the certificate, writes holds and notices, calls Foundry, sends notices through Graph once Exchange scopes `Mail.Send` to the notice mailbox. No keys anywhere |
+| User-assigned identity | Pulls the image, reads the certificate, writes holds and notices, calls Foundry, and with `NOTICE_TRANSPORT=graph` sends notices as one mailbox. No keys anywhere |
 | Key Vault and storage (blob and table for held mail and pending notices), public network access off, private endpoints; with your own certificate, a private endpoint to its vault and read access to that secret only | The certificate and held mail never cross the internet |
 | Container registry, Log Analytics with a diagnostic setting | Image and logs |
 | Role on the existing Foundry resource | Cognitive Services User, for the decision model |
@@ -98,7 +98,7 @@ Estimated cost from Azure list prices (East US 2, 28 Dec 2026): about **$12.45 a
 
 ### Hand over to Exchange
 
-Set the accepted domain for `<gateway-host>`, the outbound connector (domain validation), the certificate-based inbound connector (no sender IPs), the transport rule (with `-RuleErrorAction Defer` and the egress IP as its only exception), and `Application Mail.Send` for the gateway's identity scoped to the notice mailbox with Exchange RBAC for Applications, never a tenant-wide Graph grant. Scripts with placeholders are in `infra/exchange/`; the reasons and the pitfalls are in [docs/exchange-setup.md](docs/exchange-setup.md). The current deployment's values and test status: [docs/exchange-handoff.md](docs/exchange-handoff.md).
+Set the accepted domain for `<gateway-host>`, the outbound connector (domain validation), the certificate-based inbound connector (no sender IPs), the transport rule (with `-RuleErrorAction Defer` and the egress IP as its only exception) Only for Graph notices: `Application Mail.Send` for the gateway's identity, scoped to one mailbox with Exchange RBAC for Applications, never a tenant-wide Graph grant. Scripts with placeholders are in `infra/exchange/`; the reasons and the pitfalls are in [docs/exchange-setup.md](docs/exchange-setup.md). The current deployment's values and test status: [docs/exchange-handoff.md](docs/exchange-handoff.md).
 
 ### Run it locally
 
@@ -168,7 +168,7 @@ Rewording every question and option of the frozen packs (same meaning) kept reca
 
 ### Rejected email
 
-A return reaches the rep as a short email from the compliance mailbox, not an Exchange bounce: what was flagged, why, how to fix it, links to the approved content and to a case, a reference, and the original attached as an `.eml`. The original is stored before the gateway answers `250` and is never delivered. Without the mailbox permission, the gateway answers `550 5.7.1` with the same reason, which Exchange puts in its bounce.
+A return reaches the rep as a short email from the compliance mailbox, not an Exchange bounce: what was flagged, why, how to fix it, links to the approved content and to a case, a reference, and the original attached as an `.eml`. The original is stored before the gateway answers `250` and is never delivered. The notice goes back over the gateway's relay to Exchange, so it needs no extra permission. With `RETURN_MODE=ndr`, the gateway answers `550 5.7.1` with the same reason, which Exchange puts in its bounce.
 
 ![A notice from Quillfield Securities, an invented broker-dealer: Your email was not sent. Flagged, why and fix for an implied guarantee, the original attached, links to the approved communications library and to Supervision](docs/notices/finance-notice.png)
 

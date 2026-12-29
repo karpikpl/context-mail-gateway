@@ -14,7 +14,7 @@ What a test deployment made with `azd up` hands to the Exchange administrator, a
 | Tenant check | On. The gateway answers `550 5.7.1 Not accepted for this organisation` to mail without the tenant's `X-MS-Exchange-CrossTenant-Id` |
 | Pack | `pharma` (Fernhill Pharma). Switch with `azd env set PACK finance` and `azd provision` |
 | Held mail | Blob `holds/<id>.eml` and table `holds` in the gateway's storage account, private endpoint only |
-| Returned mail | `RETURN_MODE=notice`: the original and a pending notice in the same container (`notices/<id>.eml`) and table (partition `notice`); the rep gets a branded notice from `NOTICE_MAILBOX`. Until Exchange scopes `Mail.Send` to that mailbox, the gateway returns by `550 5.7.1` and logs `notice mailbox: not ready` |
+| Returned mail | `RETURN_MODE=notice`: the original and a pending notice in the same container (`notices/<id>.eml`) and table (partition `notice`); the rep gets a branded notice from `NOTICE_FROM`, sent over the relay to `RELAY_HOST` (`NOTICE_TRANSPORT=smtp`) |
 | Gateway identity, for Exchange | `GATEWAY_IDENTITY_CLIENT_ID` (application ID) and `GATEWAY_IDENTITY_PRINCIPAL_ID` (service principal object ID) |
 
 ## What to set in Exchange
@@ -28,7 +28,7 @@ The documented add-on pattern ([Learn, integrate an email add-on service](https:
 | Outbound connector | `-SmartHosts <gateway-host> -TlsSettings DomainValidation -TlsDomain <gateway-host> -IsTransportRuleScoped $true -UseMxRecord $false` |
 | Transport rule | `-RouteMessageOutboundConnector <connector>`, `-ExceptIfSenderIpRanges <GATEWAY_EGRESS_IP>` (the loop guard), **`-RuleErrorAction Defer`**, `-StopRuleProcessing $true`, scoped to the test mailbox or group |
 | Inbound connector (return leg) | `-ConnectorType OnPremises -SenderDomains * -RequireTls $true -RestrictDomainsToCertificate $true -TlsSenderCertificateName <gateway-host>`. **No `-SenderIPAddresses`**: Microsoft's inbound connector FAQ allows only a unique certificate domain for this scenario. The connector may be created disabled; enabling it can need Microsoft Support with a business justification (same FAQ) |
-| Notice mailbox | A shared mailbox `<notice-mailbox>`; `New-ServicePrincipal` for the gateway identity; `New-ManagementScope` holding only that mailbox; `New-ManagementRoleAssignment -Role "Application Mail.Send" -App <client-id> -CustomResourceScope <scope>`. No Graph permission in Entra ID ([commands](exchange-setup.md#the-notice-mailbox-mailsend-for-one-mailbox-only)) |
+| Notice mailbox, only for `NOTICE_TRANSPORT=graph` | A shared mailbox `<notice-mailbox>`; `New-ServicePrincipal` for the gateway identity; `New-ManagementScope` holding only that mailbox; `New-ManagementRoleAssignment -Role "Application Mail.Send" -App <client-id> -CustomResourceScope <scope>`. No Graph permission in Entra ID ([commands](exchange-setup.md#return-notices-over-the-relay-or-graph-with-mailsend-for-one-mailbox)) |
 
 Scripts with placeholders: `infra/exchange/1-outbound-connector.ps1`, `2-inbound-connector.ps1`, `3-transport-rule.ps1`, `4-notice-mailbox.ps1`.
 

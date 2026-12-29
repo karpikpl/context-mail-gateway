@@ -20,13 +20,13 @@ Both connectors trust the gateway by its certificate, so it has to be one Exchan
 
 `azd up` creates a self-signed certificate when none is given. That is for local and dev use only. For Exchange, point the deployment at a CA certificate in your own Key Vault: `azd env set CERT_VAULT_ID <key-vault-resource-id>`, `azd env set CERT_SECRET_NAME <secret>`, `azd env set SMTP_HOSTNAME <gateway-host>`, then `azd up`. The deployment grants the gateway's identity read access to that secret only, and adds a private endpoint to that vault in the gateway's VNet. PEM and PKCS#12 secrets both work.
 
-## Four pieces in Exchange, and a fifth for notices
+## Four pieces in Exchange, and an optional fifth for notices
 
 1. **Accepted domain** for `<gateway-host>`, verified with a DNS TXT record.
 2. **Outbound connector** to `<gateway-host>`, rule-scoped (`-IsTransportRuleScoped $true`), `-TlsSettings DomainValidation -TlsDomain <gateway-host>`. It carries nothing until a rule points at it. Script: `infra/exchange/1-outbound-connector.ps1`.
 3. **Inbound connector** for the return leg, certificate-based: `-ConnectorType OnPremises -RequireTls $true -RestrictDomainsToCertificate $true -TlsSenderCertificateName <gateway-host>`, with **no `-SenderIPAddresses`**. Microsoft's FAQ for this scenario: "don't use the SenderIPAddresses parameter ... Only a unique certificate domain from the third party service is allowed and the domain must be an accepted domain in your organization" ([Learn, inbound connector FAQ](https://learn.microsoft.com/exchange/mail-flow-best-practices/use-connectors-to-configure-mail-flow/inbound-connector-faq)). The same FAQ says an OnPremises inbound connector can be created disabled, and enabling it then needs Microsoft Support with a business justification. Script: `infra/exchange/2-inbound-connector.ps1`.
 4. **Transport rule**: from members of `<field-group>`, sent to outside recipients, route to the outbound connector, except when the sender IP is `<gateway-ip>`. Fails closed with `-RuleErrorAction Defer`. Script: `infra/exchange/3-transport-rule.ps1`.
-5. **Notice mailbox**: a shared mailbox and `Application Mail.Send` scoped to it, so returned email reaches the rep as a branded notice ([below](#the-notice-mailbox-mailsend-for-one-mailbox-only)). Script: `infra/exchange/4-notice-mailbox.ps1`. Without it, returns go back as Exchange bounces.
+5. **Notice mailbox, optional**: with `NOTICE_TRANSPORT=graph`, a shared mailbox and `Application Mail.Send` scoped to it ([below](#return-notices-over-the-relay-or-graph-with-mailsend-for-one-mailbox)). Script: `infra/exchange/4-notice-mailbox.ps1`. The default, `smtp`, sends notices over the return leg and needs nothing more.
 
 The gateway sends checked mail back to `<tenant-domain-prefix>.mail.protection.outlook.com` on port 25, presenting the same certificate as its client certificate.
 
@@ -46,7 +46,14 @@ New-TransportRule -Name "Field mail to compliance gateway" -Priority 0 `
   -RuleErrorAction Defer -Mode Audit
 ```
 
-## The notice mailbox: Mail.Send for one mailbox only
+## Return notices: over the relay, or Graph with Mail.Send for one mailbox
+
+A returned email reaches the rep as a branded notice ("Your email was not sent") from `NOTICE_FROM`, an address on an accepted domain such as `compliance@<your-domain>`. `NOTICE_TRANSPORT` picks how it is sent:
+
+- **`smtp` (default).** The gateway sends the notice over its return leg, the relay to `<tenant-domain-prefix>.mail.protection.outlook.com` on 25 with STARTTLS and its certificate, the same path approved mail takes. Nothing to grant. The notice is an ordinary inbound message to the rep; no copy is kept in a mailbox.
+- **`graph`.** The gateway calls Graph `sendMail` as the `NOTICE_FROM` mailbox with its managed identity, so a copy lands in that mailbox's Sent Items, where Compliance can see every notice. It needs the permission below. Until the permission works, the gateway returns by `550 5.7.1` and logs `notice mailbox: not ready, returning by NDR`.
+
+The rest of this section is for `graph` only.
 
 A returned email reaches the rep as a branded notice ("Your email was not sent") from a shared mailbox, sent through Microsoft Graph `sendMail` with the gateway's managed identity. The identity gets `Application Mail.Send` through Exchange RBAC for Applications, scoped to that one mailbox. Grant nothing in Entra ID: an Entra `Mail.Send` app role lets the identity send as every mailbox in the tenant, and Exchange permissions add to Entra grants rather than narrowing them ([Learn, RBAC for Applications](https://learn.microsoft.com/exchange/permissions-exo/application-rbac)).
 
@@ -81,7 +88,7 @@ az rest --method get --url "https://graph.microsoft.com/v1.0/servicePrincipals/<
 # expect: "value": []
 ```
 
-Then point the gateway at the mailbox: `azd env set NOTICE_MAILBOX <notice-mailbox>` and `azd provision`. Changes to application permissions reach Graph after 30 minutes to 2 hours. Until then, and whenever the permission is missing, the gateway returns mail the old way, `550 5.7.1` with the reason in Exchange's bounce, and logs `notice mailbox: not ready, returning by NDR`. It checks the permission every 5 minutes with a send that has no recipients, which Graph refuses after checking the permission, so nothing is sent. `RETURN_MODE=ndr` turns notices off.
+Then point the gateway at the mailbox: `azd env set NOTICE_FROM <notice-mailbox>`, `azd env set NOTICE_TRANSPORT graph` and `azd provision`. Changes to application permissions reach Graph after 30 minutes to 2 hours. Until then, and whenever the permission is missing, the gateway returns mail the old way, `550 5.7.1` with the reason in Exchange's bounce, and logs `notice mailbox: not ready, returning by NDR`. It checks the permission every 5 minutes with a send that has no recipients, which Graph refuses after checking the permission, so nothing is sent. `RETURN_MODE=ndr` turns notices off.
 
 ## Fail closed at the rule: `-RuleErrorAction Defer`
 

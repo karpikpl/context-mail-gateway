@@ -1,3 +1,6 @@
+# Only for NOTICE_TRANSPORT=graph. The default, smtp, sends notices over the
+# gateway's relay and needs none of this.
+#
 # Let the gateway send its "Your email was not sent" notices as ONE shared
 # mailbox, and nothing else. Exchange RBAC for Applications scopes the
 # gateway identity's Application Mail.Send to that mailbox. No Microsoft Graph
@@ -8,7 +11,7 @@
 # Organization Management. Values come from `azd env get-values`:
 #   -AppId    GATEWAY_IDENTITY_CLIENT_ID     (the managed identity's application/client ID)
 #   -ObjectId GATEWAY_IDENTITY_PRINCIPAL_ID  (its service principal object ID)
-# Then: azd env set NOTICE_MAILBOX <mailbox>; azd provision. Until the
+# Then: azd env set NOTICE_FROM <mailbox>; azd env set NOTICE_TRANSPORT graph; azd provision. Until the
 # permission works, the gateway keeps returning mail by NDR (550) and logs why.
 [CmdletBinding(SupportsShouldProcess)]
 param(
