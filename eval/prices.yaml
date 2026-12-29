@@ -1,0 +1,20 @@
+# List prices used for cost per 1,000 emails. Azure retail prices API
+# (https://prices.azure.com/api/retail/prices), US Data Zone, read 2026-12-28.
+# USD per 1 million tokens. Token counts come from each response.
+decision:
+  model: Microsoft-Decision-1.1, Data Zone Standard
+  meter: Decision 1.1 DZ 1M Tokens (one meter; there is no output meter)
+  input: 0.046
+  output: 0.0
+chat:
+  model: gpt-6-luna, Data Zone Standard, short context
+  meter: 6-luna ShortCo Inp / Opt / Cd Inp Std DZ 1M Tokens
+  input: 0.11
+  cached_input: 0.011
+  output: 0.55
+openai-decisions:
+  model: gpt-6-luna through the Azure OpenAI Decisions API
+  meter: assumed to bill as gpt-6-luna tokens (not confirmed; the Decisions API page links to the general Azure OpenAI pricing)
+  input: 0.11
+  cached_input: 0.011
+  output: 0.55

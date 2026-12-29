@@ -1,0 +1,15 @@
+{
+  "_note": "Invented approved text for an invented fund and firm. Every figure is made up.",
+  "company": "Quillfield Securities (fictional)",
+  "product": "Quillfield Balanced Fund",
+  "blocks": [
+    {"id": "QF-DESC-01", "kind": "claim",
+     "text": "The Quillfield Balanced Fund invests in a mix of stocks and bonds and aims for long-term growth with moderate risk."},
+    {"id": "QF-PERF-02", "kind": "claim",
+     "text": "Average annual total returns of the Quillfield Balanced Fund to 31 December 2025, net of fees: 1 year 6.1%, 5 years 4.8%, 10 years 5.9%."},
+    {"id": "QF-FEE-03", "kind": "claim",
+     "text": "The Quillfield Balanced Fund has an annual expense ratio of 0.62%."},
+    {"id": "QF-RISK-01", "kind": "safety",
+     "text": "Investing involves risk, including the loss of principal. Past performance does not guarantee future results. Read the prospectus before investing."}
+  ]
+}

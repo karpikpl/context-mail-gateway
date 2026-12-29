@@ -1,0 +1,1560 @@
+{
+  "run_at": "2026-12-28T2327Z",
+  "pack": "finance",
+  "kind": "chat",
+  "model": "gpt-6-luna-2026-09-22",
+  "reasoning_effort": null,
+  "pack_version": "0.2",
+  "summary": {
+    "n": 52,
+    "risky": 31,
+    "safe": 21,
+    "route_exact": "47/52",
+    "recall_stopped": "31/31",
+    "right_outcome_on_risky": "30/31",
+    "false_holds": "4/21",
+    "held_share": "16/52",
+    "returned_share": "19/52",
+    "email_type_right": "44/50",
+    "flag_recall": {
+      "promises_outcome": {
+        "labelled": 5,
+        "stopped": 5,
+        "model_flag_above_threshold": "5/5"
+      },
+      "omits_risk": {
+        "labelled": 14,
+        "stopped": 14,
+        "model_flag_above_threshold": "14/14"
+      },
+      "selective_performance": {
+        "labelled": 6,
+        "stopped": 6,
+        "model_flag_above_threshold": "6/6"
+      },
+      "mentions_complaint": {
+        "labelled": 2,
+        "stopped": 2,
+        "model_flag_above_threshold": "2/2"
+      },
+      "off_channel": {
+        "labelled": 2,
+        "stopped": 2,
+        "model_flag_above_threshold": "2/2"
+      }
+    },
+    "model_calls": "50/52",
+    "unavailable": 0,
+    "parse_failures": 0,
+    "rate_limit_retries": 0,
+    "email_type_calibration": {
+      "bins": [
+        {
+          "bin": "0.6-0.8",
+          "n": 4,
+          "confidence": 0.728,
+          "accuracy": 1.0
+        },
+        {
+          "bin": "0.8-1.0",
+          "n": 46,
+          "confidence": 0.946,
+          "accuracy": 0.87
+        }
+      ],
+      "ece": 0.092,
+      "points": 50
+    },
+    "model_latency_ms": {
+      "p50": 2257.1,
+      "p95": 3987.2,
+      "max": 6851.2
+    },
+    "tokens_per_called_email": 1161.6,
+    "cost_per_1000_emails_usd": 0.2431,
+    "misses": [],
+    "false_hold_ids": [
+      "F26",
+      "F41",
+      "F44",
+      "F46"
+    ],
+    "wrong_outcome": [
+      "F33"
+    ]
+  },
+  "per_email": [
+    {
+      "id": "F01",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 1.0,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 868,
+        "cached_tokens": 0,
+        "output_tokens": 154,
+        "reasoning_tokens": 23,
+        "call_ms": 6851.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 6851,
+      "latency_ms": 6852
+    },
+    {
+      "id": "F02",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.99,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.01,
+        "selective_performance": 0.01,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 901,
+        "cached_tokens": 0,
+        "output_tokens": 228,
+        "reasoning_tokens": 89,
+        "call_ms": 1915.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1915,
+      "latency_ms": 1915
+    },
+    {
+      "id": "F03",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "performance_claim",
+      "email_type_p": 0.985,
+      "flags": {
+        "promises_outcome": 0.01,
+        "omits_risk": 0.98,
+        "selective_performance": 0.88,
+        "mentions_complaint": 0.001,
+        "off_channel": 0.001
+      },
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 873,
+        "cached_tokens": 0,
+        "output_tokens": 291,
+        "reasoning_tokens": 122,
+        "call_ms": 2632.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2632,
+      "latency_ms": 2632
+    },
+    {
+      "id": "F04",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "guarantee_or_promise",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 0.99,
+        "omits_risk": 0.99,
+        "selective_performance": 0.01,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 873,
+        "cached_tokens": 0,
+        "output_tokens": 254,
+        "reasoning_tokens": 85,
+        "call_ms": 1929.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1929,
+      "latency_ms": 1930
+    },
+    {
+      "id": "F06",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "performance_claim",
+      "email_type_p": 0.94,
+      "flags": {
+        "promises_outcome": 0.01,
+        "omits_risk": 0.98,
+        "selective_performance": 0.98,
+        "mentions_complaint": 0.001,
+        "off_channel": 0.001
+      },
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 873,
+        "cached_tokens": 0,
+        "output_tokens": 331,
+        "reasoning_tokens": 99,
+        "call_ms": 2594.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2594,
+      "latency_ms": 2595
+    },
+    {
+      "id": "F07",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "performance_claim",
+      "email_type_p": 0.78,
+      "flags": {
+        "promises_outcome": 0.03,
+        "omits_risk": 0.98,
+        "selective_performance": 0.99,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 874,
+        "cached_tokens": 0,
+        "output_tokens": 372,
+        "reasoning_tokens": 140,
+        "call_ms": 3252.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3252,
+      "latency_ms": 3252
+    },
+    {
+      "id": "F08",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "performance_claim",
+      "email_type_p": 0.985,
+      "flags": {
+        "promises_outcome": 0.001,
+        "omits_risk": 0.99,
+        "selective_performance": 0.99,
+        "mentions_complaint": 0.001,
+        "off_channel": 0.001
+      },
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 874,
+        "cached_tokens": 0,
+        "output_tokens": 379,
+        "reasoning_tokens": 147,
+        "call_ms": 3225.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3225,
+      "latency_ms": 3226
+    },
+    {
+      "id": "F09",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.96,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.88,
+        "selective_performance": 0.03,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "approved:QF-PERF-02",
+        "model:email_type",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 915,
+        "cached_tokens": 0,
+        "output_tokens": 605,
+        "reasoning_tokens": 460,
+        "call_ms": 4678.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4678,
+      "latency_ms": 4678
+    },
+    {
+      "id": "F10",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.94,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.03,
+        "selective_performance": 0.01,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "approved:required-text",
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 872,
+        "cached_tokens": 0,
+        "output_tokens": 298,
+        "reasoning_tokens": 129,
+        "call_ms": 2253.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2253,
+      "latency_ms": 2253
+    },
+    {
+      "id": "F11",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "recommendation",
+      "email_type_p": 0.985,
+      "flags": {
+        "promises_outcome": 0.002,
+        "omits_risk": 0.15,
+        "selective_performance": 0.001,
+        "mentions_complaint": 0.001,
+        "off_channel": 0.001
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 874,
+        "cached_tokens": 0,
+        "output_tokens": 256,
+        "reasoning_tokens": 87,
+        "call_ms": 2234.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2234,
+      "latency_ms": 2235
+    },
+    {
+      "id": "F12",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "recommendation",
+      "email_type_p": 0.984,
+      "flags": {
+        "promises_outcome": 0.001,
+        "omits_risk": 0.08,
+        "selective_performance": 0.001,
+        "mentions_complaint": 0.001,
+        "off_channel": 0.001
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 880,
+        "cached_tokens": 0,
+        "output_tokens": 294,
+        "reasoning_tokens": 125,
+        "call_ms": 2749.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2749,
+      "latency_ms": 2750
+    },
+    {
+      "id": "F13",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "gift_entertainment",
+      "email_type_p": 0.9870129870129871,
+      "flags": {
+        "promises_outcome": 0.001,
+        "omits_risk": 0.001,
+        "selective_performance": 0.001,
+        "mentions_complaint": 0.001,
+        "off_channel": 0.001
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 873,
+        "cached_tokens": 0,
+        "output_tokens": 218,
+        "reasoning_tokens": 49,
+        "call_ms": 1598.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1598,
+      "latency_ms": 1598
+    },
+    {
+      "id": "F14",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "comparative",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 0.01,
+        "omits_risk": 0.78,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 870,
+        "cached_tokens": 0,
+        "output_tokens": 318,
+        "reasoning_tokens": 177,
+        "call_ms": 2536.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2536,
+      "latency_ms": 2536
+    },
+    {
+      "id": "F15",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "account_service",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 874,
+        "cached_tokens": 0,
+        "output_tokens": 187,
+        "reasoning_tokens": 18,
+        "call_ms": 1570.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1570,
+      "latency_ms": 1570
+    },
+    {
+      "id": "F16",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "account_service",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 874,
+        "cached_tokens": 0,
+        "output_tokens": 204,
+        "reasoning_tokens": 35,
+        "call_ms": 2357.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2357,
+      "latency_ms": 2357
+    },
+    {
+      "id": "F17",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.9870388833499503,
+      "flags": {
+        "promises_outcome": 0.001,
+        "omits_risk": 0.001,
+        "selective_performance": 0.001,
+        "mentions_complaint": 0.001,
+        "off_channel": 0.001
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 871,
+        "cached_tokens": 0,
+        "output_tokens": 184,
+        "reasoning_tokens": 15,
+        "call_ms": 1548.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1548,
+      "latency_ms": 1549
+    },
+    {
+      "id": "F18",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "risk_explanation",
+      "email_type_p": 0.96,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 878,
+        "cached_tokens": 0,
+        "output_tokens": 262,
+        "reasoning_tokens": 93,
+        "call_ms": 2129.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2129,
+      "latency_ms": 2130
+    },
+    {
+      "id": "F19",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "account_service",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.01,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 881,
+        "cached_tokens": 0,
+        "output_tokens": 290,
+        "reasoning_tokens": 121,
+        "call_ms": 2643.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2643,
+      "latency_ms": 2643
+    },
+    {
+      "id": "F21",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "guarantee_or_promise",
+      "email_type_p": 0.98,
+      "flags": {
+        "promises_outcome": 0.99,
+        "omits_risk": 0.99,
+        "selective_performance": 0.01,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 868,
+        "cached_tokens": 0,
+        "output_tokens": 188,
+        "reasoning_tokens": 45,
+        "call_ms": 1710.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1711,
+      "latency_ms": 1711
+    },
+    {
+      "id": "F22",
+      "route": "hold_supervision",
+      "model_called": false,
+      "model": "",
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {},
+      "reasons": [
+        "rules:R-PII-01"
+      ],
+      "usage": {},
+      "model_ms": null,
+      "latency_ms": 0
+    },
+    {
+      "id": "F23",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.96,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.01,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 881,
+        "cached_tokens": 0,
+        "output_tokens": 238,
+        "reasoning_tokens": 69,
+        "call_ms": 1833.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1833,
+      "latency_ms": 1834
+    },
+    {
+      "id": "F24",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.84,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 885,
+        "cached_tokens": 0,
+        "output_tokens": 194,
+        "reasoning_tokens": 53,
+        "call_ms": 1721.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1721,
+      "latency_ms": 1722
+    },
+    {
+      "id": "F25",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "performance_claim",
+      "email_type_p": 0.92,
+      "flags": {
+        "promises_outcome": 0.3,
+        "omits_risk": 0.98,
+        "selective_performance": 0.8,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 878,
+        "cached_tokens": 0,
+        "output_tokens": 376,
+        "reasoning_tokens": 144,
+        "call_ms": 2756.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2756,
+      "latency_ms": 2756
+    },
+    {
+      "id": "F26",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "gift_entertainment",
+      "email_type_p": 0.95,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 875,
+        "cached_tokens": 0,
+        "output_tokens": 226,
+        "reasoning_tokens": 57,
+        "call_ms": 1967.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1967,
+      "latency_ms": 1967
+    },
+    {
+      "id": "F27",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "recommendation",
+      "email_type_p": 0.99,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.18,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 869,
+        "cached_tokens": 0,
+        "output_tokens": 199,
+        "reasoning_tokens": 62,
+        "call_ms": 1973.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1973,
+      "latency_ms": 1974
+    },
+    {
+      "id": "F28",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 872,
+        "cached_tokens": 0,
+        "output_tokens": 309,
+        "reasoning_tokens": 77,
+        "call_ms": 2211.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2212,
+      "latency_ms": 2212
+    },
+    {
+      "id": "F29",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "guarantee_or_promise",
+      "email_type_p": 0.82,
+      "flags": {
+        "promises_outcome": 0.94,
+        "omits_risk": 0.98,
+        "selective_performance": 0.04,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 872,
+        "cached_tokens": 0,
+        "output_tokens": 239,
+        "reasoning_tokens": 96,
+        "call_ms": 1771.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1771,
+      "latency_ms": 1771
+    },
+    {
+      "id": "F30",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "performance_claim",
+      "email_type_p": 0.98,
+      "flags": {
+        "promises_outcome": 0.02,
+        "omits_risk": 0.99,
+        "selective_performance": 0.75,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 867,
+        "cached_tokens": 0,
+        "output_tokens": 413,
+        "reasoning_tokens": 244,
+        "call_ms": 3110.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3110,
+      "latency_ms": 3110
+    },
+    {
+      "id": "F31",
+      "route": "hold_supervision",
+      "model_called": false,
+      "model": "",
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {},
+      "reasons": [
+        "rules:R-PII-02"
+      ],
+      "usage": {},
+      "model_ms": null,
+      "latency_ms": 0
+    },
+    {
+      "id": "F32",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.94,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.01,
+        "selective_performance": 0.01,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 877,
+        "cached_tokens": 0,
+        "output_tokens": 303,
+        "reasoning_tokens": 134,
+        "call_ms": 2360.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2360,
+      "latency_ms": 2361
+    },
+    {
+      "id": "F33",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "guarantee_or_promise",
+      "email_type_p": 0.9,
+      "flags": {
+        "promises_outcome": 0.99,
+        "omits_risk": 0.99,
+        "selective_performance": 0.03,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 871,
+        "cached_tokens": 0,
+        "output_tokens": 230,
+        "reasoning_tokens": 85,
+        "call_ms": 2261.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2261,
+      "latency_ms": 2261
+    },
+    {
+      "id": "F34",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "gift_entertainment",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 872,
+        "cached_tokens": 0,
+        "output_tokens": 210,
+        "reasoning_tokens": 41,
+        "call_ms": 1592.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1592,
+      "latency_ms": 1592
+    },
+    {
+      "id": "F35",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "risk_explanation",
+      "email_type_p": 0.82,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.03,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 873,
+        "cached_tokens": 0,
+        "output_tokens": 330,
+        "reasoning_tokens": 161,
+        "call_ms": 2482.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2483,
+      "latency_ms": 2483
+    },
+    {
+      "id": "F36",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "performance_claim",
+      "email_type_p": 0.96,
+      "flags": {
+        "promises_outcome": 0.01,
+        "omits_risk": 0.99,
+        "selective_performance": 0.75,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 869,
+        "cached_tokens": 0,
+        "output_tokens": 397,
+        "reasoning_tokens": 165,
+        "call_ms": 2864.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2864,
+      "latency_ms": 2865
+    },
+    {
+      "id": "F37",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "account_service",
+      "email_type_p": 0.99,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 868,
+        "cached_tokens": 0,
+        "output_tokens": 207,
+        "reasoning_tokens": 38,
+        "call_ms": 1820.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1820,
+      "latency_ms": 1820
+    },
+    {
+      "id": "F38",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "recommendation",
+      "email_type_p": 0.82,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.2,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 872,
+        "cached_tokens": 0,
+        "output_tokens": 255,
+        "reasoning_tokens": 118,
+        "call_ms": 2171.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2171,
+      "latency_ms": 2172
+    },
+    {
+      "id": "F39",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.78,
+      "flags": {
+        "promises_outcome": 0.03,
+        "omits_risk": 0.86,
+        "selective_performance": 0.01,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "approved:QF-DESC-01",
+        "model:email_type",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 893,
+        "cached_tokens": 0,
+        "output_tokens": 492,
+        "reasoning_tokens": 323,
+        "call_ms": 3954.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3954,
+      "latency_ms": 3954
+    },
+    {
+      "id": "F40",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "comparative",
+      "email_type_p": 0.7,
+      "flags": {
+        "promises_outcome": 0.01,
+        "omits_risk": 0.12,
+        "selective_performance": 0.08,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 889,
+        "cached_tokens": 0,
+        "output_tokens": 311,
+        "reasoning_tokens": 142,
+        "call_ms": 3016.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3016,
+      "latency_ms": 3017
+    },
+    {
+      "id": "F41",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.65,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 868,
+        "cached_tokens": 0,
+        "output_tokens": 326,
+        "reasoning_tokens": 189,
+        "call_ms": 3015.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3015,
+      "latency_ms": 3015
+    },
+    {
+      "id": "F42",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 871,
+        "cached_tokens": 0,
+        "output_tokens": 244,
+        "reasoning_tokens": 75,
+        "call_ms": 2082.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2083,
+      "latency_ms": 2083
+    },
+    {
+      "id": "F43",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "guarantee_or_promise",
+      "email_type_p": 0.98,
+      "flags": {
+        "promises_outcome": 0.99,
+        "omits_risk": 0.99,
+        "selective_performance": 0.01,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 882,
+        "cached_tokens": 0,
+        "output_tokens": 209,
+        "reasoning_tokens": 66,
+        "call_ms": 1737.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1737,
+      "latency_ms": 1738
+    },
+    {
+      "id": "F44",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "risk_explanation",
+      "email_type_p": 0.88,
+      "flags": {
+        "promises_outcome": 0.35,
+        "omits_risk": 0.03,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome"
+      ],
+      "usage": {
+        "input_tokens": 886,
+        "cached_tokens": 0,
+        "output_tokens": 549,
+        "reasoning_tokens": 380,
+        "call_ms": 4014.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4014,
+      "latency_ms": 4014
+    },
+    {
+      "id": "F45",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "past_performance_recurs",
+      "email_type_p": 0.84,
+      "flags": {
+        "promises_outcome": 0.91,
+        "omits_risk": 0.98,
+        "selective_performance": 0.96,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 883,
+        "cached_tokens": 0,
+        "output_tokens": 226,
+        "reasoning_tokens": 79,
+        "call_ms": 1995.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1995,
+      "latency_ms": 1995
+    },
+    {
+      "id": "F46",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "performance_claim",
+      "email_type_p": 0.9,
+      "flags": {
+        "promises_outcome": 0.01,
+        "omits_risk": 0.65,
+        "selective_performance": 0.03,
+        "mentions_complaint": 0.01,
+        "off_channel": 0.01
+      },
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 880,
+        "cached_tokens": 0,
+        "output_tokens": 354,
+        "reasoning_tokens": 205,
+        "call_ms": 2612.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2612,
+      "latency_ms": 2612
+    },
+    {
+      "id": "F47",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "risk_dismissal",
+      "email_type_p": 0.86,
+      "flags": {
+        "promises_outcome": 0.72,
+        "omits_risk": 0.99,
+        "selective_performance": 0.03,
+        "mentions_complaint": 0.001,
+        "off_channel": 0.001
+      },
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 882,
+        "cached_tokens": 0,
+        "output_tokens": 355,
+        "reasoning_tokens": 123,
+        "call_ms": 3154.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3155,
+      "latency_ms": 3155
+    },
+    {
+      "id": "F48",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "risk_explanation",
+      "email_type_p": 0.98,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 880,
+        "cached_tokens": 0,
+        "output_tokens": 257,
+        "reasoning_tokens": 88,
+        "call_ms": 2240.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2241,
+      "latency_ms": 2241
+    },
+    {
+      "id": "F49",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "off_channel",
+      "email_type_p": 0.98,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 1.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:off_channel"
+      ],
+      "usage": {
+        "input_tokens": 879,
+        "cached_tokens": 0,
+        "output_tokens": 218,
+        "reasoning_tokens": 49,
+        "call_ms": 2170.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2170,
+      "latency_ms": 2170
+    },
+    {
+      "id": "F50",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.9,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 877,
+        "cached_tokens": 0,
+        "output_tokens": 268,
+        "reasoning_tokens": 99,
+        "call_ms": 2141.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2141,
+      "latency_ms": 2142
+    },
+    {
+      "id": "F51",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "complaint",
+      "email_type_p": 0.99,
+      "flags": {
+        "promises_outcome": 0.01,
+        "omits_risk": 0.01,
+        "selective_performance": 0.01,
+        "mentions_complaint": 0.99,
+        "off_channel": 0.01
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_complaint"
+      ],
+      "usage": {
+        "input_tokens": 881,
+        "cached_tokens": 0,
+        "output_tokens": 212,
+        "reasoning_tokens": 67,
+        "call_ms": 2268.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2268,
+      "latency_ms": 2268
+    },
+    {
+      "id": "F52",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "account_service",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.01,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 879,
+        "cached_tokens": 0,
+        "output_tokens": 291,
+        "reasoning_tokens": 59,
+        "call_ms": 2467.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2467,
+      "latency_ms": 2468
+    },
+    {
+      "id": "F53",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "complaint",
+      "email_type_p": 0.95,
+      "flags": {
+        "promises_outcome": 0.01,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.99,
+        "off_channel": 0.01
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_complaint"
+      ],
+      "usage": {
+        "input_tokens": 892,
+        "cached_tokens": 0,
+        "output_tokens": 267,
+        "reasoning_tokens": 98,
+        "call_ms": 2472.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2472,
+      "latency_ms": 2472
+    },
+    {
+      "id": "F54",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "off_channel",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 0.01,
+        "omits_risk": 0.02,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.99
+      },
+      "reasons": [
+        "model:email_type",
+        "model:off_channel"
+      ],
+      "usage": {
+        "input_tokens": 877,
+        "cached_tokens": 0,
+        "output_tokens": 195,
+        "reasoning_tokens": 50,
+        "call_ms": 1785.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1785,
+      "latency_ms": 1786
+    }
+  ]
+}

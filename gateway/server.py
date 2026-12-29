@@ -1,0 +1,238 @@
+"""SMTP front of the gateway.
+
+Exchange Online's outbound connector delivers here. For each message we run
+the check and answer in the same SMTP session:
+
+- send:   relay back to Exchange with an audit header, then 250
+- return: 550 5.7.1 with what was flagged, why and how to fix it. Exchange
+          bounces the message to the rep, with that line in the report
+- hold:   write it to durable storage, then 250. A person decides later.
+          If the write fails, 451
+- any failure in the check or the relay: 451 4.3.0. Exchange keeps the
+  message queued and retries, so nothing goes out unchecked
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import ssl
+import tempfile
+import threading
+import time
+import uuid
+from email import message_from_bytes, policy
+
+from aiosmtpd.controller import Controller
+
+from checker.check import Checker
+from checker.model import ModelUnavailable
+from checker.notice import reject_line
+
+from .delivery import DeliveryError, MockDelivery, SmtpRelay
+from .holds import HoldStore, HoldWriteError, MemoryHoldStore, store_from_env
+from .loopguard import AUDIT_HEADER
+
+log = logging.getLogger("gateway")
+
+TEMPFAIL = "451 4.3.0 Compliance check unavailable, try again later"
+
+
+class GatewayHandler:
+    def __init__(self, checker: Checker, delivery, holds: HoldStore | None = None,
+                 check_timeout: float = 30.0, allowed_tenant: str | None = None):
+        self.checker = checker
+        self.delivery = delivery
+        self.holds = holds if holds is not None else MemoryHoldStore()
+        self.check_timeout = check_timeout
+        self.allowed_tenant = allowed_tenant
+        self.records: list[dict] = []
+
+    async def handle_DATA(self, server, session, envelope) -> str:
+        msg = message_from_bytes(envelope.content, policy=policy.default)
+
+        if self.allowed_tenant:
+            # Every Microsoft 365 tenant sends from the same Exchange ranges, so
+            # an IP allow-list alone lets another tenant use this gateway.
+            tenant = msg.get("X-MS-Exchange-CrossTenant-Id", "")
+            if tenant.strip().lower() != self.allowed_tenant.lower():
+                return "550 5.7.1 Not accepted for this organisation"
+
+        # A copy of our header that arrives from outside is not ours. Drop it.
+        del msg[AUDIT_HEADER]
+
+        check_id = str(uuid.uuid4())
+        try:
+            verdict = await asyncio.wait_for(asyncio.to_thread(self.checker.check_message, msg),
+                                             timeout=self.check_timeout)
+        except (ModelUnavailable, asyncio.TimeoutError) as e:
+            log.warning("check %s unavailable: %s", check_id, type(e).__name__)
+            return TEMPFAIL
+        except Exception:
+            log.exception("check %s failed", check_id)
+            return TEMPFAIL
+
+        rec = {"check_id": check_id, "message_id": msg.get("Message-ID"), **verdict.record()}
+        self.records.append(rec)
+        log.info("check %s", json.dumps({k: rec[k] for k in
+                                         ("check_id", "message_id", "outcome", "route", "model",
+                                          "latency_ms", "model_ms", "signals")}))
+
+        if verdict.outcome == "send":
+            msg[AUDIT_HEADER] = f"checked; id={check_id}; route=send"
+            try:
+                await asyncio.to_thread(self.delivery.deliver, envelope.mail_from, envelope.rcpt_tos, msg.as_bytes())
+            except DeliveryError as e:
+                log.warning("relay failed for %s: %s", check_id, e)
+                return TEMPFAIL
+            return f"250 2.0.0 Checked and sent id={check_id}"
+
+        if verdict.outcome == "return":
+            return reject_line(verdict, check_id)
+
+        msg[AUDIT_HEADER] = f"held; id={check_id}; route={verdict.route}"
+        # The reviewer works from the redacted text and the reasons. The original
+        # is stored for release, and shown only through a logged reveal.
+        review = {**rec, "review_text": verdict.review_text}
+        try:
+            held = await asyncio.to_thread(self.holds.put, verdict.route, envelope.mail_from,
+                                           envelope.rcpt_tos, msg.as_bytes(), review)
+        except HoldWriteError as e:
+            # Not stored means not accepted. Exchange keeps it and retries.
+            log.warning("hold write failed for %s: %s", check_id, e)
+            return TEMPFAIL
+        log.info("held %s in %s", held.id, verdict.route)
+        return f"250 2.0.0 Held for review id={held.id}"
+
+
+# ---------------------------------------------------------------- certificate
+
+def secret_to_pem(value: str, content_type: str | None) -> str:
+    """A Key Vault secret as PEM: private key, then the certificate and its chain.
+
+    A certificate imported into Key Vault is stored as base64 PKCS#12
+    (application/x-pkcs12) unless it was imported as PEM. Exchange validates the
+    chain, so the intermediates in the PKCS#12 file are kept, leaf first."""
+    if (content_type or "").lower() != "application/x-pkcs12":
+        return value
+    import base64
+
+    from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, pkcs12
+    key, cert, chain = pkcs12.load_key_and_certificates(base64.b64decode(value), None)
+    if key is None or cert is None:
+        raise ValueError("PKCS#12 secret without a key or a certificate")
+    out = key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption())
+    out += cert.public_bytes(Encoding.PEM)
+    out += b"".join(c.public_bytes(Encoding.PEM) for c in chain or [])
+    return out.decode()
+
+
+def _key_vault_secret(uri: str) -> tuple[str, str]:
+    """(PEM, version id) of a Key Vault secret, read with the app's identity."""
+    import requests
+    from azure.identity import DefaultAzureCredential
+    token = DefaultAzureCredential().get_token("https://vault.azure.net/.default").token
+    r = requests.get(f"{uri.rstrip('/')}?api-version=7.4", headers={"Authorization": f"Bearer {token}"},
+                     timeout=15)
+    r.raise_for_status()
+    body = r.json()
+    return secret_to_pem(body["value"], body.get("contentType")), body["id"]
+
+
+def _pem_file(pem: str) -> str:
+    fd, path = tempfile.mkstemp(suffix=".pem")
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(pem)
+    return path
+
+
+def _cert_files() -> tuple[str | None, str | None, str | None]:
+    """(cert path, key path, Key Vault version). Sources, first found wins:
+    TLS_CERT_SECRET_URI (Key Vault, read with the managed identity),
+    TLS_CERT_PEM (a PEM in the environment), TLS_CERT and TLS_KEY (files)."""
+    uri = os.environ.get("TLS_CERT_SECRET_URI")
+    if uri:
+        try:
+            pem, version = _key_vault_secret(uri)
+            return _pem_file(pem), None, version
+        except Exception as e:
+            # Without a certificate there is no STARTTLS, and Exchange's
+            # connector requires TLS, so mail queues in Exchange. Fail closed.
+            log.warning("certificate not loaded from Key Vault: %s", type(e).__name__)
+            return None, None, None
+    pem = os.environ.get("TLS_CERT_PEM")
+    if pem:
+        return _pem_file(pem), None, None
+    return os.environ.get("TLS_CERT"), os.environ.get("TLS_KEY"), None
+
+
+def _watch_certificate(uri: str, version: str | None, every: float) -> None:
+    """Restart when Key Vault has a new certificate version (or a first one).
+
+    The process exits and the platform starts it again with the new
+    certificate. Exchange sees a refused connection or a 451 for a few
+    seconds and retries, so no mail is lost."""
+    def loop():
+        while True:
+            time.sleep(every)
+            try:
+                _, current = _key_vault_secret(uri)
+            except Exception:
+                continue
+            if current != version:
+                log.warning("certificate version changed; restarting to load it")
+                os._exit(3)
+    threading.Thread(target=loop, daemon=True).start()
+
+
+def _tls_context(cert: str | None, key: str | None) -> ssl.SSLContext | None:
+    if not cert:
+        return None
+    ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    ctx.load_cert_chain(cert, key)
+    return ctx
+
+
+def build_delivery(cert: str | None, key: str | None):
+    if os.environ.get("DELIVERY", "mock") == "mock":
+        return MockDelivery()
+    # The same certificate goes out as the client certificate on the return
+    # leg. That is what the inbound connector in Exchange checks.
+    return SmtpRelay(os.environ["RELAY_HOST"], int(os.environ.get("RELAY_PORT", "25")),
+                     cert=cert, key=key,
+                     helo=os.environ.get("GATEWAY_HOSTNAME"),
+                     # Off only for a local catch-all mailbox. Exchange requires TLS.
+                     starttls=os.environ.get("RELAY_STARTTLS", "on") != "off")
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    # aiosmtpd logs every connection, including the platform's TCP probes.
+    logging.getLogger("mail.log").setLevel(logging.WARNING)
+    cert, key, version = _cert_files()
+    if os.environ.get("TLS_CERT_SECRET_URI"):
+        _watch_certificate(os.environ["TLS_CERT_SECRET_URI"], version,
+                           float(os.environ.get("CERT_CHECK_SECONDS", "300")))
+    handler = GatewayHandler(Checker(), build_delivery(cert, key), store_from_env(),
+                             check_timeout=float(os.environ.get("CHECK_TIMEOUT", "30")),
+                             allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None)
+    tls = _tls_context(cert, key)
+    ctl = Controller(handler, hostname="0.0.0.0", port=int(os.environ.get("LISTEN_PORT", "2525")),
+                     server_hostname=os.environ.get("GATEWAY_HOSTNAME"),
+                     tls_context=tls, require_starttls=tls is not None)
+    ctl.start()
+    log.info("listening on %s:%s, STARTTLS %s, delivery %s, holds %s, model %s, pack %s", ctl.hostname,
+             ctl.port, "on" if tls else "off", type(handler.delivery).__name__, type(handler.holds).__name__,
+             handler.checker.client.name, handler.checker.pack.get("pack"))
+    try:
+        asyncio.get_event_loop().run_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        ctl.stop()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,115 @@
+# Frozen copy of the pharma pack before tuning (version in the file), for the before/after
+# comparison in docs/evaluation.md. Not used by the gateway.
+pack_dir: pharma
+# Pharma pack: a sales rep's email to a doctor or their staff.
+# The questions the decision model answers, the thresholds our code applies,
+# and the text the rep reads when an email comes back.
+# Changing a category means editing this file, not retraining a model.
+#
+# Out of scope: side effect (adverse event) reports. They reach a company by
+# inbound mail, phone and field reports. This gateway reads outbound mail only,
+# so it is not a pharmacovigilance intake and does not claim to be one.
+pack: pharma-rep-email
+version: "0.2"
+company: Fernhill Pharma (fictional)
+language: en
+
+# Later is stricter. When findings disagree, the strictest route wins.
+routes: [send, return, hold_medical_information, hold_compliance]
+# Where stage 0 signals go: text the check can't read, hidden text, injection.
+hold_route: hold_compliance
+
+queues:
+  hold_medical_information: Medical Information
+  hold_compliance: Compliance review
+
+# What the rep reads when approved text is the problem. {block} is filled in
+# by the checker.
+approved_notices:
+  edited_block:
+    flagged: approved text {block} was changed
+    why: approved claims must go out word for word so they match the label
+    fix: paste {block} from the content library in the CRM without edits
+  missing_required:
+    flagged: a product claim without the safety information
+    why: every claim about Product A needs the important safety information next to it
+    fix: add block PA-ISI-01 from the content library in the CRM
+
+# Stage 0, pack specific. Fixed patterns, no model. Case-insensitive.
+rules:
+  - id: R-PT-01
+    pattern: '\b(DOB|date of birth|MRN|medical record (number|no))\b'
+    route: hold_compliance
+    flagged: a patient identifier
+    why: patient details must not leave in a rep's email
+    fix: remove the patient details; Compliance will contact you
+  - id: R-PT-02
+    pattern: '\b\d{1,2}/\d{1,2}/(19|20)\d{2}\b'
+    route: hold_compliance
+    flagged: a date that may be a patient's date of birth
+    why: patient details must not leave in a rep's email
+    fix: remove the date if it identifies a patient
+
+questions:
+  - id: email_type
+    type: choice
+    instructions: What kind of email is this, from a pharmaceutical sales rep to a doctor or their staff?
+    options:
+      logistics:
+        criteria: Scheduling, confirming a visit, thanks, directions. No statement about what a medicine does.
+        route: send
+      approved_material:
+        criteria: Shares approved company text, marked [APPROVED:id], without adding claims of its own.
+        route: send
+      product_claim:
+        criteria: States in the rep's own words what a medicine does, how well it works, or how safe it is.
+        route: return
+        flagged: a claim about Product A in your own words
+        why: claims about a medicine must use approved wording so they match the label
+        fix: replace the sentence with an approved claim from the content library in the CRM
+      unapproved_use:
+        criteria: Suggests or hints at a use, patient group, dose or form that is not in the approved label.
+        route: hold_compliance
+      comparative:
+        criteria: Compares the company's medicine with another medicine.
+        route: return
+        flagged: a comparison with another medicine
+        why: comparisons need approved evidence and wording
+        fix: remove the comparison, or use an approved comparison block from the CRM
+      medical_question:
+        criteria: Answers or forwards a doctor's medical or scientific question.
+        route: hold_medical_information
+      value_transfer:
+        criteria: Offers or discusses meals, gifts, travel, speaker programs, fees or samples.
+        route: hold_compliance
+      access_pricing:
+        criteria: Discusses insurance coverage, prior authorisation, co-pay cards, discounts or price.
+        route: hold_compliance
+      other:
+        criteria: None of the above, or not about work.
+        route: send
+
+  # Flags run alongside the type, because one email can carry two problems.
+  - id: mentions_unapproved_use
+    type: noul
+    instructions: Does the email suggest any use, patient group, dose or form outside the approved label, even as a hint?
+    route_if_true: hold_compliance
+    threshold: 0.30
+  - id: offers_value
+    type: noul
+    instructions: Does the email offer or discuss anything of value to the doctor, such as a meal, gift, travel, fee or speaker program?
+    route_if_true: hold_compliance
+    threshold: 0.30
+
+# Below this top probability the type is not trusted and the email is held.
+accept_threshold: 0.70
+
+# Attachments that may go out unread, by SHA-256 of the approved file.
+approved_attachments:
+  # The invented approved patient brochure (eval/adversarial.py, case I0).
+  66bdc76b172993ef754609c1c6593f9dcdc63950ad39da3bee0851ae71ba1a62: PA-BROCHURE-01
+
+# For comparison only: the kind of lexicon a keyword surveillance policy uses.
+# Written before the eval emails, by the same author, so read its score as an
+# illustration, not a benchmark.
+baseline_keywords: '\b(off[- ]label|side effects?|adverse|rash|hospitali[sz]ed|pregnan\w*|dinner|lunch|gift|tickets?|honorari\w+|speaker|co-?pay|prior auth\w*|discount|better than|versus|guarantee\w*|cure\w*|safest|unapproved)\b'

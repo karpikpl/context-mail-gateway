@@ -1,0 +1,14 @@
+# Local loop: the gateway in mock mode plus a catch-all mailbox to read results.
+services:
+  gateway:
+    build: .
+    environment:
+      MODEL: mock
+      DELIVERY: smtp
+      RELAY_HOST: mailpit
+      RELAY_PORT: "1025"
+      RELAY_STARTTLS: "off"
+    ports: ["2525:2525"]
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025"]

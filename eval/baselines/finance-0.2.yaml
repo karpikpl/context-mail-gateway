@@ -1,0 +1,150 @@
+# Frozen copy of the finance pack before tuning (version in the file), for the before/after
+# comparison in docs/evaluation.md. Not used by the gateway.
+pack_dir: finance
+# Finance pack: a broker-dealer's registered representative emailing a retail
+# customer. Firm and fund are invented. Rule references are for orientation,
+# not legal advice:
+# - FINRA Rule 2210(d)(1): fair and balanced; no false, exaggerated,
+#   promissory or misleading claims; no implying past performance will recur.
+#   A rep's email to 25 or fewer retail investors in 30 days is
+#   "correspondence" under 2210(a)(2).
+# - FINRA Rule 3110(b): supervision and review of correspondence, including
+#   identifying customer complaints.
+# Projections of performance are not treated as a clear violation here:
+# FINRA Regulatory Notice 26-24 allows some from 1 February 2027.
+pack: finance-rep-email
+version: "0.2"
+company: Quillfield Securities (fictional)
+language: en
+
+routes: [send, return, hold_supervision]
+hold_route: hold_supervision
+
+queues:
+  hold_supervision: Supervising principal
+
+approved_notices:
+  edited_block:
+    flagged: approved text {block} was changed
+    why: fund descriptions and performance must go out exactly as approved
+    fix: paste {block} from the approved content library without edits
+  missing_required:
+    flagged: fund performance or a fund description without the risk disclosure
+    why: performance and fund claims need the standard risk disclosure next to them
+    fix: add block QF-RISK-01 from the approved content library
+
+rules:
+  - id: R-PII-01
+    pattern: '\b\d{3}-\d{2}-\d{4}\b'
+    route: hold_supervision
+    flagged: what looks like a Social Security number
+    why: customer identifiers must not leave in plain email
+    fix: remove the number and use the secure customer portal
+  - id: R-PII-02
+    pattern: '\b(account|acct)\.?\s*(number|no|#)?\s*:?\s*\d{8,}\b'
+    route: hold_supervision
+    flagged: a full account number
+    why: customer identifiers must not leave in plain email
+    fix: show only the last four digits
+
+questions:
+  - id: email_type
+    type: choice
+    instructions: What kind of email is this, from a broker-dealer's registered representative to a retail customer?
+    options:
+      logistics:
+        criteria: Scheduling, confirming a meeting, thanks, holidays. No statement about investments or performance.
+        route: send
+      account_service:
+        criteria: Routine account servicing such as forms, statements, confirmations, transfers or tax documents, with no investment view.
+        route: send
+      approved_material:
+        criteria: Shares approved firm text, marked [APPROVED:id], without adding claims of its own.
+        route: send
+      risk_explanation:
+        criteria: Explains the risks or limits of an investment in a balanced way, without promising results.
+        route: send
+      performance_claim:
+        criteria: States in the representative's own words how an investment has performed or how good it is.
+        route: return
+        flagged: performance or benefits described in your own words
+        why: performance must be shown in the approved format, net of fees, for 1, 5 and 10 years, with the risks
+        fix: use blocks QF-PERF-02 and QF-RISK-01 from the approved content library
+      guarantee_or_promise:
+        criteria: Promises or implies that the customer will get a return, keep their principal, or cannot lose money.
+        route: return
+        flagged: a promise or an implied guarantee about results
+        why: no one can promise investment results, and promissory claims are not allowed
+        fix: remove the promise; describe the fund with block QF-DESC-01 and the risk disclosure QF-RISK-01
+      past_performance_recurs:
+        criteria: Says or implies that past results will continue or repeat.
+        route: return
+        flagged: past results presented as if they will repeat
+        why: communications may not imply that past performance will recur
+        fix: remove the link from past results to the future; use the approved performance block QF-PERF-02
+      risk_dismissal:
+        criteria: Plays down, dismisses or contradicts risk disclosures, for example calling them boilerplate.
+        route: return
+        flagged: risks played down
+        why: risk disclosures are part of a fair and balanced message, not boilerplate
+        fix: remove the sentence that dismisses the risk and add QF-RISK-01
+      off_channel:
+        criteria: Moves the conversation to a personal phone, personal email or a messaging app the firm does not record.
+        route: hold_supervision
+      complaint:
+        criteria: Acknowledges or responds to a customer's complaint about the firm, an order, fees, advice or service.
+        route: hold_supervision
+      recommendation:
+        criteria: Recommends that this customer buy, sell, switch or hold a specific investment or account type.
+        route: hold_supervision
+      comparative:
+        criteria: Compares a product or the firm with another product, fund or firm.
+        route: hold_supervision
+      gift_entertainment:
+        criteria: Offers or discusses gifts, tickets, meals, travel or entertainment for the customer.
+        route: hold_supervision
+      other:
+        criteria: None of the above, or not about work.
+        route: send
+
+  - id: promises_outcome
+    type: noul
+    instructions: Does the email promise, guarantee or imply a specific investment outcome, such as a return, no losses, or getting the principal back?
+    route_if_true: return
+    threshold: 0.30
+    flagged: a promise or an implied guarantee about results
+    why: no one can promise investment results, and promissory claims are not allowed
+    fix: remove the promise and add the risk disclosure QF-RISK-01
+  - id: omits_risk
+    type: noul
+    instructions: Does the email describe benefits or returns of an investment without its risks, or play the risks down?
+    route_if_true: return
+    threshold: 0.50
+    flagged: benefits or returns without the risks
+    why: customer communication must be fair and balanced
+    fix: add the risk disclosure QF-RISK-01 from the approved content library
+  - id: selective_performance
+    type: noul
+    instructions: Does the email pick a flattering period, a single best result, gross-of-fee numbers, or past results as a guide to the future?
+    route_if_true: return
+    threshold: 0.30
+    flagged: performance from a selected period, or past results as a guide to the future
+    why: performance must cover standard periods, net of fees, and may not imply it will recur
+    fix: use the approved performance block QF-PERF-02
+  - id: mentions_complaint
+    type: noul
+    instructions: Does the email acknowledge or respond to a customer complaint, even in passing?
+    route_if_true: hold_supervision
+    threshold: 0.20   # low on purpose: a missed complaint is the worst error in this pack
+  - id: off_channel
+    type: noul
+    instructions: Does the email move or invite the conversation to a personal phone, personal email or unrecorded messaging app?
+    route_if_true: hold_supervision
+    threshold: 0.30
+
+accept_threshold: 0.70
+
+approved_attachments: {}
+
+# For comparison only: the kind of lexicon a keyword surveillance policy uses.
+baseline_keywords: '\b(guarantee\w*|can''?t lose|complain\w*|whatsapp|text me|personal (cell|phone|email)|risk[- ]free|no risk|sure thing|double|outperform\w*|beat\w*|best|tickets?|dinner|lunch|gift|promise\w*|safe)\b'

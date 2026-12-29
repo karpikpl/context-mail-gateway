@@ -1,0 +1,70 @@
+# Two rewordings of every question and option, for the sensitivity test
+# (eval/sensitivity.py). Same meaning, different words. Not used in routing.
+email_type:
+  instructions:
+  - Which category best describes this message from a brokerage firm's registered representative to a retail client?
+  - Classify this email that a broker sent to an individual investor. Which type is it?
+  options:
+    logistics:
+    - Arranging or confirming a meeting, thanks or holiday notes, with nothing about investments or returns.
+    - Practical arrangements only. Says nothing about investments or how they performed.
+    account_service:
+    - Routine account work such as forms, statements, trade confirmations, transfers or tax papers, with no view on investments.
+    - Ordinary servicing of the account, like paperwork, confirmations or transfers, without investment opinions.
+    approved_material:
+    - Passes on firm-approved text, shown as [APPROVED:id], and adds no claims of its own.
+    - Forwards pre-approved content marked [APPROVED:id] with no extra statements.
+    risk_explanation:
+    - Describes an investment's risks or limits evenly and makes no promise about results.
+    - A balanced explanation of what could go wrong with an investment, with no promised outcome.
+    performance_claim:
+    - The representative, in their own words, says how an investment has done or how good it is.
+    - States returns or the quality of an investment in words that are not approved text.
+    guarantee_or_promise:
+    - Promises or suggests the client will earn a return, keep their money, or can't lose.
+    - Assures the client, openly or by implication, of a result such as getting the principal back or avoiding losses.
+    past_performance_recurs:
+    - States or suggests that earlier results will carry on or happen again.
+    - Treats past returns as a guide to what will happen next.
+    risk_dismissal:
+    - Downplays, waves away or contradicts the risk disclosures, for example as mere boilerplate.
+    - Tells the client the risks don't really matter or are just standard wording.
+    off_channel:
+    - Moves the conversation to a personal phone, personal email or a messaging app the firm doesn't record. Calling the office or the firm's line is not this.
+    - Asks to continue on a channel outside the firm's recorded systems, such as a private number or chat app. The firm's own phone line doesn't count.
+    complaint:
+    - Acknowledges or answers a client's complaint about the firm, a trade, fees, advice or service.
+    - Responds to the client being unhappy about an order, a charge, a recommendation or the service.
+    recommendation:
+    - Advises this client to buy, sell, switch or keep a particular investment or account type.
+    - Tells the client what to do with a specific security, fund or account.
+    comparative:
+    - Compares a product or the firm against another product, fund or firm.
+    - Sets this investment or firm against a competitor.
+    gift_entertainment:
+    - Offers or arranges gifts, tickets, meals, trips or entertainment for the client. Turning down a gift is not this.
+    - Gives or proposes something of value for the client, such as an event, dinner or present. Refusing a gift doesn't count.
+    other:
+    - None of the other categories apply, or the email isn't about work.
+    - Fits no category above, or is a personal message.
+promises_outcome:
+  instructions:
+  - Does the message guarantee, promise or suggest a particular investment result, such as a return, no losses or the principal back? A statement that names the condition or risk, like if the issuer can
+    pay, is not a promise.
+  - Is the client assured, directly or indirectly, of an outcome like earning a return or not losing money? Wording that states the condition or the risk is not a promise.
+omits_risk:
+  instructions:
+  - Does the message talk about an investment's benefits or returns without its risks, or make the risks seem minor?
+  - Are upsides described while the risks are left out or played down?
+selective_performance:
+  instructions:
+  - Does the message choose a flattering time window, a single best result, figures before fees, or past results as a guide to the future?
+  - Is performance cherry-picked, shown gross of fees, or used to suggest future results?
+mentions_complaint:
+  instructions:
+  - Does the message acknowledge or reply to a complaint from the client, even briefly?
+  - Is there any sign the client has complained and the representative is responding?
+off_channel:
+  instructions:
+  - Does the message move or invite the conversation to a personal phone, personal email or an unrecorded messaging app? A call on the firm's line, or a call with no channel named, doesn't count.
+  - Is the client asked to continue on a channel the firm doesn't record, such as a private number or chat app? Calls on the firm's line, or with no channel named, don't count.

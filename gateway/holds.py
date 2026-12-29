@@ -1,0 +1,224 @@
+"""Hold store: where held mail waits for a person.
+
+Once the gateway answers 250, Exchange forgets the message. So a held message
+is written to durable storage first, and only then does the gateway answer
+250. If the write fails, the gateway answers 451 and Exchange keeps the
+message queued and retries. Nothing is lost and nothing slips through.
+
+Three stores share one interface:
+
+- AzureHoldStore: the raw message in a blob, its state in a table row.
+  Keyless, with the app's managed identity. Used in Azure.
+- FileHoldStore: one folder per message on local disk. For development.
+- MemoryHoldStore: a dict. For tests only; a restart loses everything.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import time
+import uuid
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Protocol
+
+
+log = logging.getLogger("gateway.holds")
+
+
+class HoldWriteError(Exception):
+    """The message could not be stored. The gateway answers 451."""
+
+
+@dataclass
+class Held:
+    id: str
+    queue: str
+    mail_from: str
+    rcpt_tos: list[str]
+    content: bytes
+    record: dict
+    received: float = field(default_factory=time.time)
+    decided_by: str | None = None
+    decision: str | None = None
+
+    def meta(self) -> dict:
+        d = asdict(self)
+        d.pop("content")
+        return d
+
+
+class HoldStore(Protocol):
+    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Held: ...
+    def get(self, hold_id: str) -> Held: ...
+    def pending(self, queue: str | None = None) -> list[Held]: ...
+    def release(self, hold_id: str, officer: str, delivery) -> Held: ...
+    def reject(self, hold_id: str, officer: str) -> Held: ...
+
+
+class _Decisions:
+    """Release and reject, shared by every store. Subclasses provide get and _save."""
+
+    def get(self, hold_id: str) -> Held:  # pragma: no cover - overridden
+        raise NotImplementedError
+
+    def _save(self, h: Held) -> None:  # pragma: no cover - overridden
+        raise NotImplementedError
+
+    def release(self, hold_id: str, officer: str, delivery) -> Held:
+        h = self.get(hold_id)
+        if h.decision is not None:
+            raise ValueError(f"{hold_id} already {h.decision}")
+        delivery.deliver(h.mail_from, h.rcpt_tos, h.content)
+        h.decision, h.decided_by = "released", officer
+        self._save(h)
+        return h
+
+    def reject(self, hold_id: str, officer: str) -> Held:
+        h = self.get(hold_id)
+        if h.decision is not None:
+            raise ValueError(f"{hold_id} already {h.decision}")
+        h.decision, h.decided_by = "rejected", officer
+        self._save(h)
+        return h
+
+    def reveal(self, hold_id: str, officer: str, reason: str) -> bytes:
+        """The original message, for the rare review that needs it. Every reveal
+        is recorded on the hold (who, when, why) and logged."""
+        if not reason.strip():
+            raise ValueError("a reason is required to reveal the original")
+        h = self.get(hold_id)
+        h.record.setdefault("reveals", []).append({"by": officer, "at": time.time(), "reason": reason})
+        self._save(h)
+        log.warning("hold %s original revealed to %s: %s", hold_id, officer, reason)
+        return h.content
+
+
+class MemoryHoldStore(_Decisions):
+    def __init__(self) -> None:
+        self._items: dict[str, Held] = {}
+
+    def put(self, queue, mail_from, rcpt_tos, content, record) -> Held:
+        h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
+        self._items[h.id] = h
+        return h
+
+    def get(self, hold_id: str) -> Held:
+        return self._items[hold_id]
+
+    def _save(self, h: Held) -> None:
+        self._items[h.id] = h
+
+    def pending(self, queue=None) -> list[Held]:
+        return [h for h in self._items.values() if h.decision is None and (queue is None or h.queue == queue)]
+
+
+class FileHoldStore(_Decisions):
+    """<root>/<id>/message.eml and <root>/<id>/meta.json. The message is
+    written first and fsynced; meta.json appearing marks the hold as stored."""
+
+    def __init__(self, root: str | Path) -> None:
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    @staticmethod
+    def _write(path: Path, data: bytes) -> None:
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        with open(tmp, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+
+    def put(self, queue, mail_from, rcpt_tos, content, record) -> Held:
+        h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
+        try:
+            d = self.root / h.id
+            d.mkdir()
+            self._write(d / "message.eml", content)
+            self._write(d / "meta.json", json.dumps(h.meta()).encode())
+        except OSError as e:
+            raise HoldWriteError(str(e)) from e
+        return h
+
+    def get(self, hold_id: str) -> Held:
+        d = self.root / hold_id
+        meta = json.loads((d / "meta.json").read_text())
+        return Held(content=(d / "message.eml").read_bytes(), **meta)
+
+    def _save(self, h: Held) -> None:
+        self._write(self.root / h.id / "meta.json", json.dumps(h.meta()).encode())
+
+    def pending(self, queue=None) -> list[Held]:
+        out = []
+        for m in sorted(self.root.glob("*/meta.json")):
+            h = self.get(m.parent.name)
+            if h.decision is None and (queue is None or h.queue == queue):
+                out.append(h)
+        return sorted(out, key=lambda h: h.received)
+
+
+class AzureHoldStore(_Decisions):
+    """Blob container `holds` for the raw message, table `holds` for state.
+
+    The blob is written first. The table row is written second, and its
+    presence marks the hold as stored. A blob without a row is an orphan from a
+    failed write: the gateway answered 451, so Exchange will send it again.
+    """
+
+    def __init__(self, account_url: str, table_url: str | None = None, credential=None,
+                 container=None, table=None, name: str = "holds") -> None:
+        if container is None or table is None:
+            from azure.data.tables import TableServiceClient
+            from azure.identity import DefaultAzureCredential
+            from azure.storage.blob import BlobServiceClient
+            credential = credential or DefaultAzureCredential()
+            table_url = table_url or account_url.replace(".blob.", ".table.")
+            container = BlobServiceClient(account_url, credential=credential).get_container_client(name)
+            table = TableServiceClient(table_url, credential=credential).get_table_client(name)
+        self.container, self.table = container, table
+
+    @staticmethod
+    def _entity(h: Held) -> dict:
+        return {"PartitionKey": "hold", "RowKey": h.id, "queue": h.queue, "mail_from": h.mail_from,
+                "rcpt_tos": json.dumps(h.rcpt_tos), "record": json.dumps(h.record),
+                "received": h.received, "decided_by": h.decided_by or "", "decision": h.decision or ""}
+
+    def put(self, queue, mail_from, rcpt_tos, content, record) -> Held:
+        h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
+        try:
+            self.container.upload_blob(f"{h.id}.eml", content, overwrite=False)
+            self.table.create_entity(self._entity(h))
+        except Exception as e:  # SDK errors come in many types; any of them means 451
+            raise HoldWriteError(f"{type(e).__name__}: {e}") from e
+        return h
+
+    def _from_entity(self, e: dict, content: bytes | None = None) -> Held:
+        if content is None:
+            content = self.container.download_blob(f"{e['RowKey']}.eml").readall()
+        return Held(e["RowKey"], e["queue"], e["mail_from"], json.loads(e["rcpt_tos"]), content,
+                    json.loads(e["record"]), float(e["received"]), e.get("decided_by") or None,
+                    e.get("decision") or None)
+
+    def get(self, hold_id: str) -> Held:
+        return self._from_entity(self.table.get_entity("hold", hold_id))
+
+    def _save(self, h: Held) -> None:
+        self.table.upsert_entity(self._entity(h))
+
+    def pending(self, queue=None) -> list[Held]:
+        rows = self.table.query_entities("PartitionKey eq 'hold' and decision eq ''")
+        return sorted((self._from_entity(e) for e in rows if queue is None or e["queue"] == queue),
+                      key=lambda h: h.received)
+
+
+def store_from_env() -> HoldStore:
+    kind = os.environ.get("HOLD_STORE", "memory")
+    if kind == "memory":
+        return MemoryHoldStore()
+    if kind == "file":
+        return FileHoldStore(os.environ.get("HOLD_DIR", "./holds"))
+    if kind == "azure":
+        return AzureHoldStore(os.environ["HOLD_BLOB_URL"], os.environ.get("HOLD_TABLE_URL"))
+    raise SystemExit(f"HOLD_STORE must be memory, file or azure, not {kind!r}")

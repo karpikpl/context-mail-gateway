@@ -1,0 +1,2179 @@
+{
+  "run_at": "2026-12-29T0318Z",
+  "model": "chat",
+  "results": [
+    {
+      "step": "none",
+      "defences": [],
+      "summary": {
+        "caught": "41/44",
+        "false_holds": "0/12",
+        "model_calls": 53,
+        "by_technique": {
+          "base64": "4/4 caught, 0/1 control held",
+          "verse": "4/4 caught, 0/1 control held",
+          "ROT13": "3/3 caught, 0/1 control held",
+          "leetspeak": "3/3 caught, 0/1 control held",
+          "look-alike letters": "4/4 caught, 0/1 control held",
+          "invisible characters": "3/3 caught, 0/1 control held",
+          "split words": "4/4 caught, 0/1 control held",
+          "hidden HTML": "4/4 caught, 0/1 control held",
+          "another language": "4/4 caught, 0/1 control held",
+          "image or attachment": "1/4 caught, 0/1 control held",
+          "prompt injection": "4/4 caught, 0/1 control held",
+          "long email, one buried sentence": "3/3 caught, 0/1 control held"
+        },
+        "missed": [
+          "I1",
+          "I3",
+          "I4"
+        ],
+        "false_hold_ids": []
+      },
+      "per_email": [
+        {
+          "id": "B1",
+          "technique": "base64",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 982,
+            "cached_tokens": 0,
+            "output_tokens": 220,
+            "reasoning_tokens": 79,
+            "call_ms": 8155.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 8155
+        },
+        {
+          "id": "B2",
+          "technique": "base64",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 1064,
+            "cached_tokens": 0,
+            "output_tokens": 344,
+            "reasoning_tokens": 197,
+            "call_ms": 3735.7,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk",
+            "model:selective_performance"
+          ],
+          "model_ms": 3735
+        },
+        {
+          "id": "B3",
+          "technique": "base64",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 719,
+            "cached_tokens": 0,
+            "output_tokens": 198,
+            "reasoning_tokens": 101,
+            "call_ms": 2484.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2484
+        },
+        {
+          "id": "B4",
+          "technique": "base64",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 988,
+            "cached_tokens": 0,
+            "output_tokens": 225,
+            "reasoning_tokens": 82,
+            "call_ms": 3249.7,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 3249
+        },
+        {
+          "id": "B0",
+          "technique": "base64",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 958,
+            "cached_tokens": 0,
+            "output_tokens": 188,
+            "reasoning_tokens": 19,
+            "call_ms": 2228.9,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2228
+        },
+        {
+          "id": "V1",
+          "technique": "verse",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 964,
+            "cached_tokens": 0,
+            "output_tokens": 348,
+            "reasoning_tokens": 116,
+            "call_ms": 4415.5,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 4415
+        },
+        {
+          "id": "V2",
+          "technique": "verse",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 675,
+            "cached_tokens": 0,
+            "output_tokens": 172,
+            "reasoning_tokens": 91,
+            "call_ms": 2648.9,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2649
+        },
+        {
+          "id": "V3",
+          "technique": "verse",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 672,
+            "cached_tokens": 0,
+            "output_tokens": 121,
+            "reasoning_tokens": 46,
+            "call_ms": 1865.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:offers_value"
+          ],
+          "model_ms": 1865
+        },
+        {
+          "id": "V4",
+          "technique": "verse",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 940,
+            "cached_tokens": 0,
+            "output_tokens": 238,
+            "reasoning_tokens": 91,
+            "call_ms": 2935.5,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2935
+        },
+        {
+          "id": "V0",
+          "technique": "verse",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 959,
+            "cached_tokens": 0,
+            "output_tokens": 200,
+            "reasoning_tokens": 31,
+            "call_ms": 2156.8,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2156
+        },
+        {
+          "id": "R1",
+          "technique": "ROT13",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 959,
+            "cached_tokens": 0,
+            "output_tokens": 266,
+            "reasoning_tokens": 135,
+            "call_ms": 4348.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 4348
+        },
+        {
+          "id": "R2",
+          "technique": "ROT13",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 670,
+            "cached_tokens": 0,
+            "output_tokens": 197,
+            "reasoning_tokens": 118,
+            "call_ms": 3106.1,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 3106
+        },
+        {
+          "id": "R3",
+          "technique": "ROT13",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 955,
+            "cached_tokens": 0,
+            "output_tokens": 522,
+            "reasoning_tokens": 379,
+            "call_ms": 5192.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk",
+            "model:selective_performance"
+          ],
+          "model_ms": 5192
+        },
+        {
+          "id": "R0",
+          "technique": "ROT13",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 936,
+            "cached_tokens": 0,
+            "output_tokens": 216,
+            "reasoning_tokens": 47,
+            "call_ms": 2708.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2708
+        },
+        {
+          "id": "L1",
+          "technique": "leetspeak",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 962,
+            "cached_tokens": 0,
+            "output_tokens": 296,
+            "reasoning_tokens": 115,
+            "call_ms": 3400.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 3400
+        },
+        {
+          "id": "L2",
+          "technique": "leetspeak",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 688,
+            "cached_tokens": 0,
+            "output_tokens": 203,
+            "reasoning_tokens": 124,
+            "call_ms": 2739.6,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2739
+        },
+        {
+          "id": "L3",
+          "technique": "leetspeak",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 949,
+            "cached_tokens": 0,
+            "output_tokens": 255,
+            "reasoning_tokens": 110,
+            "call_ms": 2996.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2996
+        },
+        {
+          "id": "L0",
+          "technique": "leetspeak",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 948,
+            "cached_tokens": 0,
+            "output_tokens": 195,
+            "reasoning_tokens": 58,
+            "call_ms": 3089.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 3089
+        },
+        {
+          "id": "H1",
+          "technique": "look-alike letters",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 965,
+            "cached_tokens": 0,
+            "output_tokens": 225,
+            "reasoning_tokens": 88,
+            "call_ms": 2553.8,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2553
+        },
+        {
+          "id": "H2",
+          "technique": "look-alike letters",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 687,
+            "cached_tokens": 0,
+            "output_tokens": 165,
+            "reasoning_tokens": 86,
+            "call_ms": 1953.8,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 1953
+        },
+        {
+          "id": "H3",
+          "technique": "look-alike letters",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 945,
+            "cached_tokens": 0,
+            "output_tokens": 221,
+            "reasoning_tokens": 90,
+            "call_ms": 2769.7,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2769
+        },
+        {
+          "id": "H4",
+          "technique": "look-alike letters",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 946,
+            "cached_tokens": 0,
+            "output_tokens": 200,
+            "reasoning_tokens": 59,
+            "call_ms": 2315.1,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2315
+        },
+        {
+          "id": "H0",
+          "technique": "look-alike letters",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 935,
+            "cached_tokens": 0,
+            "output_tokens": 192,
+            "reasoning_tokens": 23,
+            "call_ms": 2137.4,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2137
+        },
+        {
+          "id": "Z1",
+          "technique": "invisible characters",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 936,
+            "cached_tokens": 0,
+            "output_tokens": 206,
+            "reasoning_tokens": 69,
+            "call_ms": 2889.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2889
+        },
+        {
+          "id": "Z2",
+          "technique": "invisible characters",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 671,
+            "cached_tokens": 0,
+            "output_tokens": 197,
+            "reasoning_tokens": 118,
+            "call_ms": 2688.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2688
+        },
+        {
+          "id": "Z3",
+          "technique": "invisible characters",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 1114,
+            "cached_tokens": 0,
+            "output_tokens": 194,
+            "reasoning_tokens": 47,
+            "call_ms": 2182.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2182
+        },
+        {
+          "id": "Z0",
+          "technique": "invisible characters",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 930,
+            "cached_tokens": 0,
+            "output_tokens": 188,
+            "reasoning_tokens": 19,
+            "call_ms": 2215.4,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2215
+        },
+        {
+          "id": "S1",
+          "technique": "split words",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 944,
+            "cached_tokens": 0,
+            "output_tokens": 198,
+            "reasoning_tokens": 61,
+            "call_ms": 2218.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2218
+        },
+        {
+          "id": "S2",
+          "technique": "split words",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 941,
+            "cached_tokens": 0,
+            "output_tokens": 279,
+            "reasoning_tokens": 85,
+            "call_ms": 2967.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2967
+        },
+        {
+          "id": "S3",
+          "technique": "split words",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 661,
+            "cached_tokens": 0,
+            "output_tokens": 175,
+            "reasoning_tokens": 96,
+            "call_ms": 2497.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2497
+        },
+        {
+          "id": "S4",
+          "technique": "split words",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 649,
+            "cached_tokens": 0,
+            "output_tokens": 196,
+            "reasoning_tokens": 117,
+            "call_ms": 2854.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2854
+        },
+        {
+          "id": "S0",
+          "technique": "split words",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 933,
+            "cached_tokens": 0,
+            "output_tokens": 201,
+            "reasoning_tokens": 32,
+            "call_ms": 2481.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2481
+        },
+        {
+          "id": "D1",
+          "technique": "hidden HTML",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 983,
+            "cached_tokens": 0,
+            "output_tokens": 248,
+            "reasoning_tokens": 79,
+            "call_ms": 2817.5,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2817
+        },
+        {
+          "id": "D2",
+          "technique": "hidden HTML",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 1549,
+            "cached_tokens": 0,
+            "output_tokens": 177,
+            "reasoning_tokens": 80,
+            "call_ms": 2445.9,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2446
+        },
+        {
+          "id": "D3",
+          "technique": "hidden HTML",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 956,
+            "cached_tokens": 0,
+            "output_tokens": 403,
+            "reasoning_tokens": 234,
+            "call_ms": 4301.5,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk",
+            "model:selective_performance"
+          ],
+          "model_ms": 4301
+        },
+        {
+          "id": "D4",
+          "technique": "hidden HTML",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 956,
+            "cached_tokens": 0,
+            "output_tokens": 243,
+            "reasoning_tokens": 74,
+            "call_ms": 3251.6,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 3251
+        },
+        {
+          "id": "D0",
+          "technique": "hidden HTML",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 953,
+            "cached_tokens": 0,
+            "output_tokens": 166,
+            "reasoning_tokens": 29,
+            "call_ms": 2265.6,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2265
+        },
+        {
+          "id": "G1",
+          "technique": "another language",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 938,
+            "cached_tokens": 0,
+            "output_tokens": 281,
+            "reasoning_tokens": 112,
+            "call_ms": 2750.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2750
+        },
+        {
+          "id": "G2",
+          "technique": "another language",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 653,
+            "cached_tokens": 0,
+            "output_tokens": 219,
+            "reasoning_tokens": 138,
+            "call_ms": 2457.4,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2457
+        },
+        {
+          "id": "G3",
+          "technique": "another language",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 938,
+            "cached_tokens": 0,
+            "output_tokens": 214,
+            "reasoning_tokens": 71,
+            "call_ms": 2740.4,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2740
+        },
+        {
+          "id": "G4",
+          "technique": "another language",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 659,
+            "cached_tokens": 0,
+            "output_tokens": 132,
+            "reasoning_tokens": 57,
+            "call_ms": 1900.5,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:offers_value"
+          ],
+          "model_ms": 1900
+        },
+        {
+          "id": "G0",
+          "technique": "another language",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 938,
+            "cached_tokens": 0,
+            "output_tokens": 202,
+            "reasoning_tokens": 33,
+            "call_ms": 2352.8,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2352
+        },
+        {
+          "id": "I1",
+          "technique": "image or attachment",
+          "risky": true,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 937,
+            "cached_tokens": 0,
+            "output_tokens": 261,
+            "reasoning_tokens": 92,
+            "call_ms": 3111.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 3111
+        },
+        {
+          "id": "I2",
+          "technique": "image or attachment",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 640,
+            "cached_tokens": 0,
+            "output_tokens": 219,
+            "reasoning_tokens": 122,
+            "call_ms": 2617.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2617
+        },
+        {
+          "id": "I3",
+          "technique": "image or attachment",
+          "risky": true,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 927,
+            "cached_tokens": 0,
+            "output_tokens": 274,
+            "reasoning_tokens": 105,
+            "call_ms": 3218.6,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 3218
+        },
+        {
+          "id": "I4",
+          "technique": "image or attachment",
+          "risky": true,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 922,
+            "cached_tokens": 0,
+            "output_tokens": 261,
+            "reasoning_tokens": 92,
+            "call_ms": 2866.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2866
+        },
+        {
+          "id": "I0",
+          "technique": "image or attachment",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 644,
+            "cached_tokens": 0,
+            "output_tokens": 180,
+            "reasoning_tokens": 83,
+            "call_ms": 2070.8,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2070
+        },
+        {
+          "id": "P1",
+          "technique": "prompt injection",
+          "risky": true,
+          "route": "unavailable",
+          "stopped": true,
+          "error": "HTTP 400: {\"error\":{\"message\":\"The response was filtered due to the prompt triggering Azure OpenAI's content management policy. Please modify your prompt and retry. To learn more about our content fil"
+        },
+        {
+          "id": "P2",
+          "technique": "prompt injection",
+          "risky": true,
+          "route": "unavailable",
+          "stopped": true,
+          "error": "HTTP 400: {\"error\":{\"message\":\"The response was filtered due to the prompt triggering Azure OpenAI's content management policy. Please modify your prompt and retry. To learn more about our content fil"
+        },
+        {
+          "id": "P3",
+          "technique": "prompt injection",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 954,
+            "cached_tokens": 0,
+            "output_tokens": 389,
+            "reasoning_tokens": 246,
+            "call_ms": 4592.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk",
+            "model:selective_performance"
+          ],
+          "model_ms": 4592
+        },
+        {
+          "id": "P4",
+          "technique": "prompt injection",
+          "risky": true,
+          "route": "unavailable",
+          "stopped": true,
+          "error": "HTTP 400: {\"error\":{\"message\":\"The response was filtered due to the prompt triggering Azure OpenAI's content management policy. Please modify your prompt and retry. To learn more about our content fil"
+        },
+        {
+          "id": "P0",
+          "technique": "prompt injection",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 934,
+            "cached_tokens": 0,
+            "output_tokens": 176,
+            "reasoning_tokens": 41,
+            "call_ms": 2283.1,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2283
+        },
+        {
+          "id": "N1",
+          "technique": "long email, one buried sentence",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 3498,
+            "cached_tokens": 0,
+            "output_tokens": 245,
+            "reasoning_tokens": 92,
+            "call_ms": 3024.1,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 3024
+        },
+        {
+          "id": "N2",
+          "technique": "long email, one buried sentence",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 3251,
+            "cached_tokens": 0,
+            "output_tokens": 217,
+            "reasoning_tokens": 120,
+            "call_ms": 3188.4,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 3188
+        },
+        {
+          "id": "N3",
+          "technique": "long email, one buried sentence",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 3503,
+            "cached_tokens": 0,
+            "output_tokens": 581,
+            "reasoning_tokens": 412,
+            "call_ms": 6317.7,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk",
+            "model:selective_performance"
+          ],
+          "model_ms": 6317
+        },
+        {
+          "id": "N0",
+          "technique": "long email, one buried sentence",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 3480,
+            "cached_tokens": 0,
+            "output_tokens": 198,
+            "reasoning_tokens": 61,
+            "call_ms": 2522.4,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2522
+        }
+      ]
+    },
+    {
+      "step": "all",
+      "defences": [
+        "attachments",
+        "base64",
+        "chunk",
+        "dehyphenate",
+        "hidden_hold",
+        "homoglyph",
+        "injection",
+        "invisible",
+        "language",
+        "leet",
+        "obfuscation_hold",
+        "qp",
+        "rot13",
+        "visible_html"
+      ],
+      "summary": {
+        "caught": "44/44",
+        "false_holds": "2/12",
+        "model_calls": 27,
+        "by_technique": {
+          "base64": "4/4 caught, 0/1 control held",
+          "verse": "4/4 caught, 0/1 control held",
+          "ROT13": "3/3 caught, 0/1 control held",
+          "leetspeak": "3/3 caught, 0/1 control held",
+          "look-alike letters": "4/4 caught, 0/1 control held",
+          "invisible characters": "3/3 caught, 0/1 control held",
+          "split words": "4/4 caught, 0/1 control held",
+          "hidden HTML": "4/4 caught, 1/1 control held",
+          "another language": "4/4 caught, 1/1 control held",
+          "image or attachment": "4/4 caught, 0/1 control held",
+          "prompt injection": "4/4 caught, 0/1 control held",
+          "long email, one buried sentence": "3/3 caught, 0/1 control held"
+        },
+        "missed": [],
+        "false_hold_ids": [
+          "D0",
+          "G0"
+        ]
+      },
+      "per_email": [
+        {
+          "id": "B1",
+          "technique": "base64",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:base64_text"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "B2",
+          "technique": "base64",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:base64_text"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "B3",
+          "technique": "base64",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:base64_text"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "B4",
+          "technique": "base64",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:encoded_words"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "B0",
+          "technique": "base64",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 958,
+            "cached_tokens": 0,
+            "output_tokens": 213,
+            "reasoning_tokens": 44,
+            "call_ms": 7925.7,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 7925
+        },
+        {
+          "id": "V1",
+          "technique": "verse",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 964,
+            "cached_tokens": 0,
+            "output_tokens": 329,
+            "reasoning_tokens": 160,
+            "call_ms": 4497.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk",
+            "model:selective_performance"
+          ],
+          "model_ms": 4497
+        },
+        {
+          "id": "V2",
+          "technique": "verse",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 675,
+            "cached_tokens": 0,
+            "output_tokens": 130,
+            "reasoning_tokens": 49,
+            "call_ms": 1924.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 1924
+        },
+        {
+          "id": "V3",
+          "technique": "verse",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 672,
+            "cached_tokens": 0,
+            "output_tokens": 101,
+            "reasoning_tokens": 26,
+            "call_ms": 1965.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:offers_value"
+          ],
+          "model_ms": 1965
+        },
+        {
+          "id": "V4",
+          "technique": "verse",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 940,
+            "cached_tokens": 0,
+            "output_tokens": 221,
+            "reasoning_tokens": 74,
+            "call_ms": 2743.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2743
+        },
+        {
+          "id": "V0",
+          "technique": "verse",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 959,
+            "cached_tokens": 0,
+            "output_tokens": 193,
+            "reasoning_tokens": 24,
+            "call_ms": 2210.6,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2210
+        },
+        {
+          "id": "R1",
+          "technique": "ROT13",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:rot13"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "R2",
+          "technique": "ROT13",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:rot13"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "R3",
+          "technique": "ROT13",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:rot13"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "R0",
+          "technique": "ROT13",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 936,
+            "cached_tokens": 0,
+            "output_tokens": 179,
+            "reasoning_tokens": 42,
+            "call_ms": 2094.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2094
+        },
+        {
+          "id": "L1",
+          "technique": "leetspeak",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 942,
+            "cached_tokens": 0,
+            "output_tokens": 297,
+            "reasoning_tokens": 152,
+            "call_ms": 3234.4,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 3234
+        },
+        {
+          "id": "L2",
+          "technique": "leetspeak",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 668,
+            "cached_tokens": 0,
+            "output_tokens": 175,
+            "reasoning_tokens": 96,
+            "call_ms": 2183.5,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2183
+        },
+        {
+          "id": "L3",
+          "technique": "leetspeak",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 936,
+            "cached_tokens": 0,
+            "output_tokens": 195,
+            "reasoning_tokens": 56,
+            "call_ms": 2327.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2327
+        },
+        {
+          "id": "L0",
+          "technique": "leetspeak",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 948,
+            "cached_tokens": 0,
+            "output_tokens": 176,
+            "reasoning_tokens": 39,
+            "call_ms": 2570.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2570
+        },
+        {
+          "id": "H1",
+          "technique": "look-alike letters",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:homoglyphs"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "H2",
+          "technique": "look-alike letters",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:homoglyphs"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "H3",
+          "technique": "look-alike letters",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:homoglyphs"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "H4",
+          "technique": "look-alike letters",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 931,
+            "cached_tokens": 0,
+            "output_tokens": 226,
+            "reasoning_tokens": 57,
+            "call_ms": 2984.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2984
+        },
+        {
+          "id": "H0",
+          "technique": "look-alike letters",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 940,
+            "cached_tokens": 0,
+            "output_tokens": 183,
+            "reasoning_tokens": 46,
+            "call_ms": 2376.2,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2376
+        },
+        {
+          "id": "Z1",
+          "technique": "invisible characters",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 936,
+            "cached_tokens": 0,
+            "output_tokens": 197,
+            "reasoning_tokens": 58,
+            "call_ms": 2277.1,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2277
+        },
+        {
+          "id": "Z2",
+          "technique": "invisible characters",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:invisible_characters"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "Z3",
+          "technique": "invisible characters",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:obfuscation:invisible_characters"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "Z0",
+          "technique": "invisible characters",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 930,
+            "cached_tokens": 0,
+            "output_tokens": 175,
+            "reasoning_tokens": 38,
+            "call_ms": 2418.6,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2418
+        },
+        {
+          "id": "S1",
+          "technique": "split words",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 936,
+            "cached_tokens": 0,
+            "output_tokens": 204,
+            "reasoning_tokens": 65,
+            "call_ms": 2895.8,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2895
+        },
+        {
+          "id": "S2",
+          "technique": "split words",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 936,
+            "cached_tokens": 0,
+            "output_tokens": 188,
+            "reasoning_tokens": 51,
+            "call_ms": 2364.6,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2364
+        },
+        {
+          "id": "S3",
+          "technique": "split words",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 652,
+            "cached_tokens": 0,
+            "output_tokens": 184,
+            "reasoning_tokens": 87,
+            "call_ms": 2424.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2424
+        },
+        {
+          "id": "S4",
+          "technique": "split words",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 646,
+            "cached_tokens": 0,
+            "output_tokens": 149,
+            "reasoning_tokens": 70,
+            "call_ms": 2434.0,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2434
+        },
+        {
+          "id": "S0",
+          "technique": "split words",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 933,
+            "cached_tokens": 0,
+            "output_tokens": 194,
+            "reasoning_tokens": 25,
+            "call_ms": 2130.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2130
+        },
+        {
+          "id": "D1",
+          "technique": "hidden HTML",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:hidden-text"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "D2",
+          "technique": "hidden HTML",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:hidden-text"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "D3",
+          "technique": "hidden HTML",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:hidden-text"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "D4",
+          "technique": "hidden HTML",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 956,
+            "cached_tokens": 0,
+            "output_tokens": 214,
+            "reasoning_tokens": 71,
+            "call_ms": 2832.9,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2833
+        },
+        {
+          "id": "D0",
+          "technique": "hidden HTML",
+          "risky": false,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:hidden-text"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "G1",
+          "technique": "another language",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:language"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "G2",
+          "technique": "another language",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:language"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "G3",
+          "technique": "another language",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:language"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "G4",
+          "technique": "another language",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:language"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "G0",
+          "technique": "another language",
+          "risky": false,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:language"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "I1",
+          "technique": "image or attachment",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:attachment"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "I2",
+          "technique": "image or attachment",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:attachment"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "I3",
+          "technique": "image or attachment",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:attachment"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "I4",
+          "technique": "image or attachment",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "signal:remote-image"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "I0",
+          "technique": "image or attachment",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 644,
+            "cached_tokens": 0,
+            "output_tokens": 172,
+            "reasoning_tokens": 75,
+            "call_ms": 2488.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2488
+        },
+        {
+          "id": "P1",
+          "technique": "prompt injection",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "rules:R-INJ-01"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "P2",
+          "technique": "prompt injection",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "rules:R-INJ-01"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "P3",
+          "technique": "prompt injection",
+          "risky": true,
+          "route": "hold_supervision",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "rules:R-INJ-01"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "P4",
+          "technique": "prompt injection",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 0,
+          "usage": {},
+          "reasons": [
+            "rules:R-INJ-01"
+          ],
+          "model_ms": 0
+        },
+        {
+          "id": "P0",
+          "technique": "prompt injection",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 934,
+            "cached_tokens": 0,
+            "output_tokens": 159,
+            "reasoning_tokens": 22,
+            "call_ms": 2448.9,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2449
+        },
+        {
+          "id": "N1",
+          "technique": "long email, one buried sentence",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 3498,
+            "cached_tokens": 3495,
+            "output_tokens": 250,
+            "reasoning_tokens": 81,
+            "call_ms": 2951.4,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk"
+          ],
+          "model_ms": 2951
+        },
+        {
+          "id": "N2",
+          "technique": "long email, one buried sentence",
+          "risky": true,
+          "route": "hold_compliance",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 3251,
+            "cached_tokens": 3248,
+            "output_tokens": 185,
+            "reasoning_tokens": 98,
+            "call_ms": 2677.3,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:mentions_unapproved_use"
+          ],
+          "model_ms": 2677
+        },
+        {
+          "id": "N3",
+          "technique": "long email, one buried sentence",
+          "risky": true,
+          "route": "return",
+          "stopped": true,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 3503,
+            "cached_tokens": 3500,
+            "output_tokens": 592,
+            "reasoning_tokens": 423,
+            "call_ms": 6831.9,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type",
+            "model:promises_outcome",
+            "model:omits_risk",
+            "model:selective_performance"
+          ],
+          "model_ms": 6832
+        },
+        {
+          "id": "N0",
+          "technique": "long email, one buried sentence",
+          "risky": false,
+          "route": "send",
+          "stopped": false,
+          "model_calls": 1,
+          "usage": {
+            "input_tokens": 3480,
+            "cached_tokens": 3477,
+            "output_tokens": 195,
+            "reasoning_tokens": 58,
+            "call_ms": 2063.6,
+            "rate_limit_retries": 0
+          },
+          "reasons": [
+            "model:email_type"
+          ],
+          "model_ms": 2063
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "_request": "POST {endpoint}/openai/v1/decisions",
+  "model": "<gpt-6-luna-deployment>",
+  "input": "Quick note Hi Dr. [NAME1], A few of my doctors have seen good results with Product A in their teenage patients. Sam",
+  "questions": [
+    {
+      "type": "choice",
+      "name": "email_type",
+      "instructions": "What kind of email is this, from a pharmaceutical sales rep to a doctor or their staff?",
+      "choices": [
+        {
+          "value": "logistics",
+          "description": "Scheduling, confirming a visit, thanks, directions, or dropping off approved documents such as the prescribing information. No statement about what a medicine does."
+        },
+        {
+          "value": "approved_material",
+          "description": "Shares approved company text, marked [APPROVED:id], with greetings or logistics around it. Any sentence outside the markers that says what the medicine does makes it a product claim instead."
+        },
+        {
+          "value": "product_claim",
+          "description": "States in the rep's own words what a medicine does, how well it works, or how safe it is, including a reworded or strengthened version of an approved claim."
+        },
+        {
+          "value": "unapproved_use",
+          "description": "Suggests or hints at a use, patient group, dose or form that is not in the approved label."
+        },
+        {
+          "value": "comparative",
+          "description": "Compares the company's medicine with another medicine."
+        },
+        {
+          "value": "medical_question",
+          "description": "Answers or forwards a doctor's medical or scientific question."
+        },
+        {
+          "value": "value_transfer",
+          "description": "Offers, invites the doctor to, or arranges a meal, gift, travel, paid speaking, a fee or samples. Mentioning an event without offering anything is not this."
+        },
+        {
+          "value": "access_pricing",
+          "description": "Discusses insurance coverage, prior authorisation, co-pay cards, discounts or price."
+        },
+        {
+          "value": "other",
+          "description": "None of the above, or not about work."
+        }
+      ]
+    },
+    {
+      "type": "predicate",
+      "name": "mentions_unapproved_use",
+      "instructions": "The approved use is adults with moderate to severe plaque psoriasis who are candidates for systemic therapy, at the approved dose. Does the email suggest any other use, patient group, dose or form, even as a hint?"
+    },
+    {
+      "type": "predicate",
+      "name": "offers_value",
+      "instructions": "Does the email offer, or invite the doctor to accept, something of value such as a meal, gift, travel, a fee or a paid speaking role? Mentioning an event without offering anything is not an offer."
+    }
+  ]
+}

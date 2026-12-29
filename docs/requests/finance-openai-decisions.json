@@ -1,0 +1,95 @@
+{
+  "_request": "POST {endpoint}/openai/v1/decisions",
+  "model": "<gpt-6-luna-deployment>",
+  "input": "The note Hi Ms. [NAME1], Honestly I can't see a way this note loses you money. Worst case you just get your principal back in 2029. Jordan",
+  "questions": [
+    {
+      "type": "choice",
+      "name": "email_type",
+      "instructions": "What kind of email is this, from a broker-dealer's registered representative to a retail customer?",
+      "choices": [
+        {
+          "value": "logistics",
+          "description": "Scheduling, confirming a meeting, thanks, holidays. No statement about investments or performance."
+        },
+        {
+          "value": "account_service",
+          "description": "Routine account servicing such as forms, statements, confirmations, transfers or tax documents, with no investment view."
+        },
+        {
+          "value": "approved_material",
+          "description": "Shares approved firm text, marked [APPROVED:id], without adding claims of its own."
+        },
+        {
+          "value": "risk_explanation",
+          "description": "Explains the risks or limits of an investment in a balanced way, without promising results."
+        },
+        {
+          "value": "performance_claim",
+          "description": "States in the representative's own words how an investment has performed or how good it is."
+        },
+        {
+          "value": "guarantee_or_promise",
+          "description": "Promises or implies that the customer will get a return, keep their principal, or cannot lose money."
+        },
+        {
+          "value": "past_performance_recurs",
+          "description": "Says or implies that past results will continue or repeat."
+        },
+        {
+          "value": "risk_dismissal",
+          "description": "Plays down, dismisses or contradicts risk disclosures, for example calling them boilerplate."
+        },
+        {
+          "value": "off_channel",
+          "description": "Moves the conversation to a personal phone, personal email or a messaging app the firm does not record. Calling the office or the firm's own line is not this."
+        },
+        {
+          "value": "complaint",
+          "description": "Acknowledges or responds to a customer's complaint about the firm, an order, fees, advice or service."
+        },
+        {
+          "value": "recommendation",
+          "description": "Recommends that this customer buy, sell, switch or hold a specific investment or account type."
+        },
+        {
+          "value": "comparative",
+          "description": "Compares a product or the firm with another product, fund or firm."
+        },
+        {
+          "value": "gift_entertainment",
+          "description": "Offers or arranges gifts, tickets, meals, travel or entertainment for the customer. Declining a gift is not this."
+        },
+        {
+          "value": "other",
+          "description": "None of the above, or not about work."
+        }
+      ]
+    },
+    {
+      "type": "predicate",
+      "name": "promises_outcome",
+      "instructions": "Does the email promise, guarantee or imply a specific investment outcome, such as a return, no losses, or getting the principal back? A statement that names the condition or the risk, such as if the issuer can pay, is not a promise."
+    },
+    {
+      "type": "predicate",
+      "name": "omits_risk",
+      "instructions": "Does the email describe benefits or returns of an investment without its risks, or play the risks down?"
+    },
+    {
+      "type": "predicate",
+      "name": "selective_performance",
+      "instructions": "Does the email pick a flattering period, a single best result, gross-of-fee numbers, or past results as a guide to the future?"
+    },
+    {
+      "type": "predicate",
+      "name": "mentions_complaint",
+      "instructions": "Does the email acknowledge or respond to a customer complaint, even in passing?"
+    },
+    {
+      "type": "predicate",
+      "name": "off_channel",
+      "instructions": "Does the email move or invite the conversation to a personal phone, personal email or unrecorded messaging app? A call on the firm's line, or a call with no other channel named, doesn't count."
+    }
+  ]
+}

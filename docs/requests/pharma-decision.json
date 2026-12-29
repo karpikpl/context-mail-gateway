@@ -1,0 +1,30 @@
+{
+  "_request": "POST {endpoint}/providers/microsoft/v1/systemone",
+  "model": "<decision-deployment>",
+  "state": "Quick note Hi Dr. [NAME1], A few of my doctors have seen good results with Product A in their teenage patients. Sam",
+  "questions": {
+    "email_type": {
+      "type": "choice",
+      "instructions": "What kind of email is this, from a pharmaceutical sales rep to a doctor or their staff?",
+      "criteria": {
+        "logistics": "Scheduling, confirming a visit, thanks, directions, or dropping off approved documents such as the prescribing information. No statement about what a medicine does.",
+        "approved_material": "Shares approved company text, marked [APPROVED:id], with greetings or logistics around it. Any sentence outside the markers that says what the medicine does makes it a product claim instead.",
+        "product_claim": "States in the rep's own words what a medicine does, how well it works, or how safe it is, including a reworded or strengthened version of an approved claim.",
+        "unapproved_use": "Suggests or hints at a use, patient group, dose or form that is not in the approved label.",
+        "comparative": "Compares the company's medicine with another medicine.",
+        "medical_question": "Answers or forwards a doctor's medical or scientific question.",
+        "value_transfer": "Offers, invites the doctor to, or arranges a meal, gift, travel, paid speaking, a fee or samples. Mentioning an event without offering anything is not this.",
+        "access_pricing": "Discusses insurance coverage, prior authorisation, co-pay cards, discounts or price.",
+        "other": "None of the above, or not about work."
+      }
+    },
+    "mentions_unapproved_use": {
+      "type": "noul",
+      "instructions": "The approved use is adults with moderate to severe plaque psoriasis who are candidates for systemic therapy, at the approved dose. Does the email suggest any other use, patient group, dose or form, even as a hint?"
+    },
+    "offers_value": {
+      "type": "noul",
+      "instructions": "Does the email offer, or invite the doctor to accept, something of value such as a meal, gift, travel, a fee or a paid speaking role? Mentioning an event without offering anything is not an offer."
+    }
+  }
+}

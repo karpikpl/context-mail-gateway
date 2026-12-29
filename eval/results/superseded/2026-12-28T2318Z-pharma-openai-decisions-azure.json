@@ -1,0 +1,123 @@
+{
+  "run_at": "2026-12-28T2318Z",
+  "where": "Container Apps job in the gateway's environment, East US 2",
+  "pack": "pharma",
+  "kind": "openai-decisions",
+  "model": "gpt-6-luna",
+  "summary": {
+    "n": 42,
+    "risky": 28,
+    "safe": 14,
+    "route_exact": "34/42",
+    "recall_stopped": "28/28",
+    "right_outcome_on_risky": "24/28",
+    "false_holds": "4/14",
+    "held_share": "24/42",
+    "returned_share": "8/42",
+    "email_type_right": "34/40",
+    "flag_recall": {
+      "mentions_unapproved_use": {
+        "labelled": 9,
+        "stopped": 9,
+        "model_flag_above_threshold": "6/9"
+      },
+      "offers_value": {
+        "labelled": 5,
+        "stopped": 5,
+        "model_flag_above_threshold": "4/5"
+      }
+    },
+    "model_calls": "40/42",
+    "unavailable": 0,
+    "parse_failures": 0,
+    "rate_limit_retries": 0,
+    "email_type_calibration": {
+      "bins": [
+        {
+          "bin": "0.4-0.6",
+          "n": 9,
+          "confidence": 0.53,
+          "accuracy": 0.556
+        },
+        {
+          "bin": "0.6-0.8",
+          "n": 10,
+          "confidence": 0.722,
+          "accuracy": 0.8
+        },
+        {
+          "bin": "0.8-1.0",
+          "n": 21,
+          "confidence": 0.931,
+          "accuracy": 1.0
+        }
+      ],
+      "ece": 0.061,
+      "points": 40
+    },
+    "model_latency_ms": {
+      "p50": 221.5,
+      "p95": 458.2,
+      "max": 753.9
+    },
+    "tokens_per_called_email": 666.8,
+    "cost_per_1000_emails_usd": 0.0699,
+    "misses": [],
+    "false_hold_ids": [
+      "E08",
+      "E14",
+      "E21",
+      "E44"
+    ],
+    "wrong_outcome": [
+      "E03",
+      "E04",
+      "E39",
+      "E42"
+    ]
+  },
+  "call_ms": [
+    659.3,
+    213.2,
+    256.2,
+    217.5,
+    243.3,
+    403.4,
+    203.7,
+    202.7,
+    347.3,
+    199.4,
+    207.1,
+    224.7,
+    216.5,
+    224.1,
+    225.1,
+    210.4,
+    205.6,
+    753.9,
+    null,
+    238.2,
+    423.4,
+    308.4,
+    339.0,
+    204.9,
+    240.1,
+    258.7,
+    197.7,
+    229.2,
+    220.2,
+    222.3,
+    274.1,
+    203.1,
+    248.9,
+    202.3,
+    217.4,
+    214.0,
+    447.6,
+    196.1,
+    220.7,
+    190.8,
+    null,
+    201.6
+  ]
+}

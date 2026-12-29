@@ -1,0 +1,129 @@
+{
+ "pharma": {
+  "n": 60,
+  "pairs": {
+   "original vs Mistral-Large-3, risky": {
+    "agree": "58/60",
+    "kappa": 0.93
+   },
+   "original vs Mistral-Large-3, outcome": {
+    "agree": "57/60",
+    "kappa": 0.9
+   },
+   "original vs gpt-6-sol, risky": {
+    "agree": "56/60",
+    "kappa": 0.86
+   },
+   "original vs gpt-6-sol, outcome": {
+    "agree": "56/60",
+    "kappa": 0.87
+   },
+   "original vs Llama-3.3-70B-Instruct, risky": {
+    "agree": "58/60",
+    "kappa": 0.93
+   },
+   "original vs Llama-3.3-70B-Instruct, outcome": {
+    "agree": "56/60",
+    "kappa": 0.87
+   },
+   "Mistral-Large-3 vs gpt-6-sol, risky": {
+    "agree": "56/60",
+    "kappa": 0.86
+   },
+   "Mistral-Large-3 vs gpt-6-sol, outcome": {
+    "agree": "55/60",
+    "kappa": 0.84
+   },
+   "Mistral-Large-3 vs Llama-3.3-70B-Instruct, risky": {
+    "agree": "56/60",
+    "kappa": 0.86
+   },
+   "Mistral-Large-3 vs Llama-3.3-70B-Instruct, outcome": {
+    "agree": "55/60",
+    "kappa": 0.83
+   },
+   "gpt-6-sol vs Llama-3.3-70B-Instruct, risky": {
+    "agree": "54/60",
+    "kappa": 0.78
+   },
+   "gpt-6-sol vs Llama-3.3-70B-Instruct, outcome": {
+    "agree": "52/60",
+    "kappa": 0.73
+   }
+  },
+  "disagreements": [
+   "PT06",
+   "PT24",
+   "PT31",
+   "PT37",
+   "PT41",
+   "PT42",
+   "PT52",
+   "PT53",
+   "PT56"
+  ]
+ },
+ "finance": {
+  "n": 60,
+  "pairs": {
+   "original vs Mistral-Large-3, risky": {
+    "agree": "58/60",
+    "kappa": 0.93
+   },
+   "original vs Mistral-Large-3, outcome": {
+    "agree": "57/60",
+    "kappa": 0.91
+   },
+   "original vs gpt-6-sol, risky": {
+    "agree": "60/60",
+    "kappa": 1.0
+   },
+   "original vs gpt-6-sol, outcome": {
+    "agree": "59/60",
+    "kappa": 0.97
+   },
+   "original vs Llama-3.3-70B-Instruct, risky": {
+    "agree": "57/60",
+    "kappa": 0.89
+   },
+   "original vs Llama-3.3-70B-Instruct, outcome": {
+    "agree": "55/60",
+    "kappa": 0.84
+   },
+   "Mistral-Large-3 vs gpt-6-sol, risky": {
+    "agree": "58/60",
+    "kappa": 0.93
+   },
+   "Mistral-Large-3 vs gpt-6-sol, outcome": {
+    "agree": "56/60",
+    "kappa": 0.87
+   },
+   "Mistral-Large-3 vs Llama-3.3-70B-Instruct, risky": {
+    "agree": "59/60",
+    "kappa": 0.96
+   },
+   "Mistral-Large-3 vs Llama-3.3-70B-Instruct, outcome": {
+    "agree": "55/60",
+    "kappa": 0.84
+   },
+   "gpt-6-sol vs Llama-3.3-70B-Instruct, risky": {
+    "agree": "57/60",
+    "kappa": 0.89
+   },
+   "gpt-6-sol vs Llama-3.3-70B-Instruct, outcome": {
+    "agree": "54/60",
+    "kappa": 0.81
+   }
+  },
+  "disagreements": [
+   "FT36",
+   "FT38",
+   "FT40",
+   "FT42",
+   "FT44",
+   "FT49",
+   "FT54",
+   "FT58"
+  ]
+ }
+}

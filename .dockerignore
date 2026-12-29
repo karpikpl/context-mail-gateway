@@ -1,0 +1,8 @@
+.venv
+.azure
+.git
+.pytest_cache
+__pycache__
+eval/results
+images
+docs

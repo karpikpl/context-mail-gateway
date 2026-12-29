@@ -1,0 +1,23 @@
+# Infrastructure
+
+`azd up` from the repo root deploys everything here. Placeholders only in files: nothing names a real tenant, subscription or address. Values for one deployment live in the azd environment (`.azure/`, not in git).
+
+| File | What it makes |
+| --- | --- |
+| `../azure.yaml` | The azd project: one service (`gateway`, the Dockerfile, on Container Apps) and a postprovision hook |
+| `main.bicep` | Subscription scope: the resource group, the gateway module, and the role on the existing Foundry resource |
+| `main.parameters.json` | Maps azd environment values to parameters |
+| `modules/gateway.bicep` | VNet, a Standard NAT gateway with a static IP on the app subnet, a Container Apps environment created after it with a Dedicated D4 profile, the gateway app with external TCP ingress on 25, a user-assigned identity, Key Vault, storage for held mail, container registry, Log Analytics |
+| `modules/foundry-role.bicep` | Cognitive Services User for the gateway's identity on the Foundry resource |
+| `modules/cert-access.bicep` | With your own certificate: Key Vault Secrets User for the gateway's identity on that one secret |
+| `hooks/postprovision.sh` | Without your own certificate: creates a self-signed one (dev only) in the gateway's Key Vault, then restarts the app |
+| `exchange/1-outbound-connector.ps1` | Rule-scoped outbound connector to the gateway, disabled |
+| `exchange/2-inbound-connector.ps1` | Certificate-based inbound connector for the return leg (no sender IPs), disabled |
+| `exchange/3-transport-rule.ps1` | The routing rule, in audit mode, with `-RuleErrorAction Defer` |
+| `exchange/remove-all.ps1` | Removes all three |
+
+The README's "Deploy with azd" section has the steps and the settings. `docs/exchange-handoff.md` has the values from the current deployment and what to set in Exchange.
+
+## Port 25
+
+Azure blocks outbound TCP 25 on most subscription types. Enterprise Agreement and MCA-E subscriptions are not blocked. Receiving on 25 is not blocked anywhere. Check your subscription before you build the return leg. See `docs/exchange-setup.md`.

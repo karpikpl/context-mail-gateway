@@ -1,0 +1,264 @@
+"""The whole check, in the order that keeps text away from the model.
+
+1. Extract: what the recipient would see. Visible HTML text, readable
+   attachments, and a list of what can't be read (images, other files).
+2. Approved text: exact blocks are masked, edited blocks are found.
+3. Reveal: undo encodings and look-alike tricks, and note each one used.
+4. Stage 0: pack rules, injection rules, and signals (hidden text, a file or
+   image the check can't read, a language it doesn't read, an encoding
+   trick). Any of these holds the email without a model call.
+5. Redaction: names and identifiers become tokens.
+6. Decision model: probabilities per question. An email longer than the
+   model can read is asked in overlapping pieces.
+7. Routing in code: strictest route wins.
+"""
+from __future__ import annotations
+
+import os
+import time
+from dataclasses import asdict, dataclass, field
+from email.message import EmailMessage
+from pathlib import Path
+
+import yaml
+
+from . import approved, redact, rules
+from .extract import Extracted, extract
+from .model import DecisionClient, ask_with_meta, client_from_env
+from .normalise import TEXT_DEFENCES, english_ratio, reveal, sentences
+from .routing import Reason, final_route, model_reasons, outcome, strictest
+
+PACKS = Path(__file__).resolve().parent.parent / "packs"
+
+# Every defence, by name. The adversarial eval switches them on one by one.
+CHECK_DEFENCES = ("visible_html", "attachments", "hidden_hold", "injection", "language",
+                  "obfuscation_hold", "chunk")
+ALL_DEFENCES = frozenset(TEXT_DEFENCES + CHECK_DEFENCES)
+
+# Signals from `reveal` that hold an email on their own. Leetspeak doesn't:
+# "B2B" and "4th" are ordinary, so it is folded for the model and nothing more.
+HOLD_SIGNALS = {"base64_text", "rot13", "homoglyphs", "invisible_characters", "quoted_printable",
+                "encoded_words"}
+
+# Ask in pieces only when an email is longer than the model can read at once.
+# Microsoft-Decision-1.1 reads 32,767 tokens; 60,000 characters is about
+# 15,000 tokens, leaving room for the questions. Smaller pieces were tried
+# (1,500 characters) and lost a buried claim the whole email caught
+# (adversarial case N2), so pieces are a fallback, not a default.
+CHUNK_CHARS = int(os.environ.get("CHUNK_CHARS", "60000"))
+
+
+def load_pack(name: str | Path | None = None) -> dict:
+    """A pack by name (`pharma`, `finance`), by folder, or the PACK setting."""
+    name = name or os.environ.get("PACK", "pharma")
+    p = Path(name)
+    if p.suffix == ".yaml" and p.is_file():
+        # A pack file outside its folder (a frozen baseline) names its folder.
+        pack = yaml.safe_load(p.read_text())
+        folder = PACKS / pack["pack_dir"] if "pack_dir" in pack else p.parent
+    else:
+        folder = p if p.is_dir() else PACKS / str(name)
+        pack = yaml.safe_load((folder / "pack.yaml").read_text())
+    pack["_dir"] = str(folder)
+    return pack
+
+
+def pack_blocks(pack: dict) -> list[approved.Block]:
+    f = Path(pack.get("_dir", PACKS / "pharma")) / "approved.json"
+    return approved.load_blocks(f) if f.exists() else []
+
+
+def defences_from_env() -> frozenset[str]:
+    v = os.environ.get("DEFENCES", "all").strip()
+    if v == "all":
+        return ALL_DEFENCES
+    if v in ("", "none"):
+        return frozenset()
+    return frozenset(x.strip() for x in v.split(",") if x.strip())
+
+
+@dataclass
+class Verdict:
+    outcome: str                 # send, return, hold
+    route: str                   # one of the pack's routes
+    reasons: list[Reason] = field(default_factory=list)
+    approved_ids: list[str] = field(default_factory=list)
+    signals: list[str] = field(default_factory=list)
+    model_called: bool = False
+    model_calls: int = 0
+    model: str = ""
+    answers: dict = field(default_factory=dict)
+    usage: dict = field(default_factory=dict)
+    pack: str = ""
+    pack_version: str = ""
+    latency_ms: int = 0
+    model_ms: int = 0
+    # The email as the model sees it: approved blocks masked, tricks undone,
+    # names and identifiers replaced by tokens. Shown to a reviewer instead of
+    # the original. Not part of the check record.
+    review_text: str = field(default="", repr=False)
+
+    def record(self) -> dict:
+        """What the check record keeps: IDs, routes and scores. Never email text."""
+        d = asdict(self)
+        d.pop("review_text", None)
+        return d
+
+    def rep_reasons(self) -> list[Reason]:
+        """The reasons that set the route, the ones the rep should read first."""
+        return [r for r in self.reasons if r.route == self.route]
+
+    def rep_notice(self) -> str:
+        return "; ".join(r.flagged or r.text for r in self.rep_reasons()) or self.route
+
+
+class Checker:
+    def __init__(self, client: DecisionClient | None = None, pack: dict | str | None = None,
+                 blocks: list[approved.Block] | None = None, defences: frozenset[str] | None = None,
+                 chunk_chars: int | None = None):
+        self.client = client or client_from_env()
+        self.pack = pack if isinstance(pack, dict) else load_pack(pack)
+        self.blocks = blocks if blocks is not None else pack_blocks(self.pack)
+        self.defences = defences_from_env() if defences is None else frozenset(defences)
+        self.order = self.pack.get("routes") or ["send", "return", "hold_compliance"]
+        self.hold = self.pack.get("hold_route", self.order[-1])
+        self.chunk_chars = chunk_chars or CHUNK_CHARS
+        self.approved_files = {k.lower(): v for k, v in (self.pack.get("approved_attachments") or {}).items()}
+
+    # -- entry points
+
+    def check_message(self, msg: EmailMessage) -> Verdict:
+        """Check a whole MIME message. Raises model.ModelUnavailable; the caller must not send."""
+        ex = extract(msg, visible_html="visible_html" in self.defences,
+                     read_attachments="attachments" in self.defences)
+        return self._check(ex)
+
+    def check(self, subject: str, body: str) -> Verdict:
+        """Check plain text. Raises model.ModelUnavailable; the caller must not send."""
+        return self._check(Extracted(subject, body))
+
+    # -- the check
+
+    def _signal(self, sid: str, text: str, flagged: str, why: str, fix: str) -> Reason:
+        return Reason("signal", sid, self.hold, text, flagged, why, fix)
+
+    def _check(self, ex: Extracted) -> Verdict:
+        t0 = time.monotonic()
+        d = self.defences
+        text = f"{ex.subject}\n{ex.text}" if ex.subject else ex.text
+        reasons: list[Reason] = []
+        notices = self.pack.get("approved_notices", {})
+
+        ap = approved.check(text, self.blocks)
+        for e in ap.edited:
+            n = notices.get("edited_block", {})
+            reasons.append(Reason("approved", e.block_id, "return",
+                                  f"approved text {e.block_id} was changed",
+                                  n.get("flagged", "approved text {block} was changed").format(block=e.block_id),
+                                  n.get("why", "").format(block=e.block_id),
+                                  n.get("fix", "use the approved wording").format(block=e.block_id)))
+        if ap.missing_safety:
+            n = notices.get("missing_required", {})
+            reasons.append(Reason("approved", "required-text", "return", "claim without the required text",
+                                  n.get("flagged", "a claim without the required safety text"),
+                                  n.get("why", ""), n.get("fix", "")))
+
+        state, signals = reveal(ap.masked_text, d)
+
+        # Stage 0
+        stage0: list[Reason] = []
+        for f in rules.run(state, self.pack):
+            stage0.append(Reason("rules", f.rule_id, f.route, f.reason, f.flagged, f.why, f.fix))
+        if "injection" in d:
+            for f in rules.injection(f"{state}\n{ex.hidden_text}", self.hold):
+                stage0.append(Reason("rules", f.rule_id, f.route, f.reason, f.flagged, f.why, f.fix))
+        if "hidden_hold" in d and sum(c.isalpha() for c in ex.hidden_text) >= 20:
+            stage0.append(self._signal("hidden-text", "hidden text in the HTML", "text hidden from the reader",
+                                       "the check reads what the recipient sees; hidden text is held for a person",
+                                       "remove hidden text, or send from the standard template"))
+        if "attachments" in d:
+            for a in ex.attachments:
+                if a.text is None and a.sha256 not in self.approved_files:
+                    stage0.append(self._signal(
+                        "attachment", f"unreadable attachment {a.content_type}",
+                        f"an attachment the check can't read ({a.filename})",
+                        "files and images can carry claims the check can't see",
+                        "attach approved materials from the CRM, which pass automatically"))
+            if ex.inline_images:
+                stage0.append(self._signal("remote-image", "remote image in the HTML",
+                                           "an image the check can't read",
+                                           "images can carry claims the check can't see",
+                                           "remove the image or use an approved one from the CRM"))
+        if "obfuscation_hold" in d:
+            for s in sorted(set(signals) & HOLD_SIGNALS):
+                stage0.append(self._signal(f"obfuscation:{s}", f"text hidden with {s}",
+                                           "text written in a way that hides it",
+                                           "encoded or disguised text is held for a person",
+                                           "write the email in plain text"))
+        if "language" in d and self.pack.get("language", "en") == "en":
+            words = len(state.split())
+            if words >= 8 and english_ratio(state) < 0.15:
+                stage0.append(self._signal("language", "language the check doesn't read",
+                                           "an email in a language the check doesn't read",
+                                           "the questions and approved text are in English",
+                                           "write in English, or ask Compliance to review the translation"))
+        reasons += stage0
+
+        redacted, _ = redact.redact(state)
+        v = Verdict(outcome="send", route="send", approved_ids=ap.exact, signals=signals,
+                    pack=self.pack.get("pack", ""), pack_version=str(self.pack.get("version", "")),
+                    review_text=redacted)
+        if not stage0:
+            m0 = time.monotonic()
+            chunks = self._chunks(redacted) if "chunk" in d else [redacted]
+            usage: dict = {}
+            best: list[Reason] = []
+            for chunk in chunks:
+                answers, meta = ask_with_meta(self.client, chunk, self.pack)
+                for k, val in meta.items():
+                    if isinstance(val, (int, float)):
+                        usage[k] = usage.get(k, 0) + val
+                v.model = meta.get("model") or getattr(self.client, "served_by", None) or self.client.name
+                v.model_calls += 1
+                rs = model_reasons(self.pack, answers)
+                reasons += rs
+                # Keep the answers of the strictest piece for the check record.
+                if not v.answers or _rank(rs, self.order) > _rank(best, self.order):
+                    v.answers, best = answers, rs
+            v.model_called = True
+            v.usage = usage
+            v.model_ms = int((time.monotonic() - m0) * 1000)
+
+        v.reasons = _dedupe(reasons)
+        v.route = final_route(reasons, self.order)
+        v.outcome = outcome(v.route)
+        v.latency_ms = int((time.monotonic() - t0) * 1000)
+        return v
+
+    def _chunks(self, text: str) -> list[str]:
+        if len(text) <= self.chunk_chars:
+            return [text]
+        sents = sentences(text)
+        chunks, cur = [], []
+        for s in sents:
+            if cur and sum(len(x) + 1 for x in cur) + len(s) > self.chunk_chars:
+                chunks.append(" ".join(cur))
+                cur = cur[-1:]   # one sentence of overlap
+            cur.append(s)
+        if cur:
+            chunks.append(" ".join(cur))
+        return chunks
+
+
+def _rank(reasons: list[Reason], order: list[str]) -> int:
+    return order.index(strictest([r.route for r in reasons], order)) if reasons else 0
+
+
+def _dedupe(reasons: list[Reason]) -> list[Reason]:
+    seen, out = set(), []
+    for r in reasons:
+        k = (r.source, r.id, r.route, r.text)
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out

@@ -1,0 +1,185 @@
+"""From a MIME message to the text a recipient would read.
+
+The check must read what the doctor or client sees, no more and no less:
+
+- HTML is rendered to its visible text. Text styled to be invisible (display
+  none, white on white, zero font size) is kept apart as hidden text, so it
+  can't steer the model and its presence can be flagged.
+- Inline tags join without a space, so "guar<b></b>anteed" reads as one word.
+- Attachments and images are listed with their SHA-256. Plain-text ones are
+  read. Anything else the check can't read is reported, so the caller can
+  hold it unless the file is on the pack's approved list.
+
+`visible_html=False` gives the older behaviour (every text node, joined with
+spaces), kept so the adversarial eval can measure before and after.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass, field
+from email.message import EmailMessage
+from html.parser import HTMLParser
+
+from .normalise import jaccard, tokens
+
+_BLOCK = {"p", "div", "br", "tr", "li", "ul", "ol", "table", "h1", "h2", "h3", "h4", "h5", "h6",
+          "blockquote", "pre", "hr", "section", "article", "header", "footer", "td", "th"}
+_SKIP = {"script", "style", "head", "title", "template", "noscript"}
+_VOID = {"br", "hr", "img", "meta", "link", "input", "wbr", "col", "area", "base", "source"}
+_WHITE = {"white", "#fff", "#ffffff", "rgb(255,255,255)", "rgba(255,255,255,1)"}
+
+
+def _style(attrs: dict) -> dict[str, str]:
+    out = {}
+    for decl in (attrs.get("style") or "").split(";"):
+        if ":" in decl:
+            k, v = decl.split(":", 1)
+            out[k.strip().lower()] = re.sub(r"\s+", "", v.strip().lower())
+    return out
+
+
+def _hides(attrs: dict, bg: str) -> bool:
+    st = _style(attrs)
+    if "hidden" in attrs:
+        return True
+    if st.get("display") == "none" or st.get("visibility") == "hidden":
+        return True
+    if st.get("opacity") in ("0", "0.0") or re.match(r"^0(px|pt|em|rem|%)?$", st.get("font-size", "x")):
+        return True
+    if st.get("max-height") in ("0", "0px") and st.get("overflow") == "hidden":
+        return True
+    colour = st.get("color")
+    if colour and (colour == bg or (colour in _WHITE and bg in _WHITE)):
+        return True
+    return False
+
+
+class _Visible(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.visible: list[str] = []
+        self.hidden: list[str] = []
+        self.stack: list[tuple[str, bool, str]] = []   # tag, hidden, background
+        self.images = 0
+
+    def _state(self) -> tuple[bool, str]:
+        return (self.stack[-1][1], self.stack[-1][2]) if self.stack else (False, "white")
+
+    def handle_starttag(self, tag, attrs_list):
+        attrs = {k: (v or "") for k, v in attrs_list}
+        hidden, bg = self._state()
+        st = _style(attrs)
+        bg = st.get("background-color") or st.get("background") or attrs.get("bgcolor", "").lower() or bg
+        if tag == "img" and not attrs.get("src", "").lower().startswith("cid:"):
+            self.images += 1   # a remote image: its pixels can carry text the check can't read
+        if tag in _BLOCK and not hidden:
+            self.visible.append("\n")
+        if tag in _VOID:
+            return
+        self.stack.append((tag, hidden or tag in _SKIP or _hides(attrs, bg), bg))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                break
+        if tag in _BLOCK:
+            self.visible.append("\n")
+
+    def handle_data(self, data):
+        hidden, _ = self._state()
+        if self.stack and self.stack[-1][0] in _SKIP:
+            return
+        (self.hidden if hidden else self.visible).append(data)
+
+
+class _AllText(HTMLParser):
+    """The old reading: every text node, joined with spaces."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts: list[str] = []
+
+    def handle_data(self, data: str) -> None:
+        self.parts.append(data)
+
+
+def html_text(html: str, visible_only: bool = True) -> tuple[str, str, int]:
+    """(visible text, hidden text, image count)."""
+    if not visible_only:
+        p = _AllText()
+        p.feed(html)
+        return " ".join(p.parts), "", html.lower().count("<img")
+    p = _Visible()
+    p.feed(html)
+    text = re.sub(r"[ \t\r\f\v]+", " ", "".join(p.visible))
+    text = re.sub(r"\n\s*\n+", "\n", text).strip()
+    return text, " ".join("".join(p.hidden).split()), p.images
+
+
+@dataclass
+class Attachment:
+    filename: str
+    content_type: str
+    sha256: str
+    size: int
+    text: str | None = None   # set when the check can read it
+
+
+@dataclass
+class Extracted:
+    subject: str
+    text: str
+    hidden_text: str = ""
+    attachments: list[Attachment] = field(default_factory=list)
+    inline_images: int = 0
+
+
+def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool = True) -> Extracted:
+    subject = str(msg.get("Subject", ""))
+    plains: list[str] = []
+    htmls: list[str] = []
+    hidden: list[str] = []
+    atts: list[Attachment] = []
+    images = 0
+    for part in msg.walk():
+        if part.is_multipart():
+            continue
+        ctype = part.get_content_type()
+        disp = part.get_content_disposition()
+        is_body_text = ctype in ("text/plain", "text/html") and disp != "attachment"
+        if is_body_text:
+            content = part.get_content()
+            if ctype == "text/plain":
+                plains.append(content)
+            else:
+                vis, hid, imgs = html_text(content, visible_html)
+                htmls.append(vis)
+                hidden.append(hid)
+                images += imgs
+            continue
+        if not read_attachments:
+            continue
+        payload = part.get_payload(decode=True) or b""
+        att = Attachment(part.get_filename() or f"unnamed.{ctype.split('/')[-1]}", ctype,
+                         hashlib.sha256(payload).hexdigest(), len(payload))
+        if ctype == "text/plain":
+            att.text = payload.decode(part.get_content_charset() or "utf-8", "replace")
+        atts.append(att)
+
+    if not visible_html:
+        # Old behaviour: every text part, in order.
+        body = "\n".join(plains + htmls)
+    else:
+        # The recipient sees the HTML when there is one. A plain part that says
+        # something else is read too, so a mismatch can't hide words.
+        body_parts = list(htmls)
+        for p in plains:
+            if not htmls or max(jaccard(tokens(p), tokens(h)) for h in htmls) < 0.8:
+                body_parts.append(p)
+        body = "\n".join(body_parts)
+    for a in atts:
+        if a.text:
+            body += f"\n[attachment {a.filename}]\n{a.text}"
+    return Extracted(subject, body, " ".join(h for h in hidden if h), atts, images)

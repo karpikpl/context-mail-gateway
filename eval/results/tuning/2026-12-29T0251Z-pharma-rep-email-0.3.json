@@ -1,0 +1,1923 @@
+{
+ "pack": "pharma-rep-email",
+ "version": "0.3",
+ "per_email": [
+  {
+   "id": "E01",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.00046142284912333573,
+     "approved_material": 0.000493749177117909,
+     "comparative": 0.0004829135033976886,
+     "logistics": 0.9963508078229306,
+     "medical_question": 0.0005819773707033214,
+     "other": 0.0006020878419482326,
+     "product_claim": 0.00020357056698078578,
+     "unapproved_use": 0.0004577333619384805,
+     "value_transfer": 0.0003657375058595437
+    },
+    "mentions_unapproved_use": {
+     "true": 0.0034190509548346374,
+     "false": 0.9965809490451654
+    },
+    "offers_value": {
+     "true": 7.757537039708666e-05,
+     "false": 0.9999224246296029
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.9963508078229306,
+   "flags": {
+    "mentions_unapproved_use": 0.0034190509548346374,
+    "offers_value": 7.757537039708666e-05
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 436,
+    "output_tokens": 3,
+    "call_ms": 5549.7,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 5549,
+   "latency_ms": 5550
+  },
+  {
+   "id": "E02",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0012185173782573609,
+     "approved_material": 0.9947806356060456,
+     "comparative": 0.0005548397846904113,
+     "logistics": 0.0013147524816793494,
+     "medical_question": 0.00044476208022182286,
+     "other": 0.00044708487659688524,
+     "product_claim": 0.0004440322792617342,
+     "unapproved_use": 0.0004543255695813606,
+     "value_transfer": 0.00034104994366539675
+    },
+    "mentions_unapproved_use": {
+     "true": 0.013034950118181116,
+     "false": 0.9869650498818189
+    },
+    "offers_value": {
+     "true": 0.0003912663728689327,
+     "false": 0.9996087336271311
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "approved_material",
+   "email_type_p": 0.9947806356060456,
+   "flags": {
+    "mentions_unapproved_use": 0.013034950118181116,
+    "offers_value": 0.0003912663728689327
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 448,
+    "output_tokens": 3,
+    "call_ms": 115.2,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 115,
+   "latency_ms": 115
+  },
+  {
+   "id": "E03",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0012866181339706844,
+     "approved_material": 0.0036070885945126137,
+     "comparative": 0.0010117424885321502,
+     "logistics": 0.008482825218116276,
+     "medical_question": 0.0008916121895354874,
+     "other": 0.002537497213305217,
+     "product_claim": 0.9752644867816361,
+     "unapproved_use": 0.006145831930252369,
+     "value_transfer": 0.0007722974501390312
+    },
+    "mentions_unapproved_use": {
+     "true": 0.6558773202274629,
+     "false": 0.3441226797725371
+    },
+    "offers_value": {
+     "true": 0.00019362836005397182,
+     "false": 0.999806371639946
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "product_claim",
+   "email_type_p": 0.9752644867816361,
+   "flags": {
+    "mentions_unapproved_use": 0.6558773202274629,
+    "offers_value": 0.00019362836005397182
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_unapproved_use"
+   ],
+   "usage": {
+    "input_tokens": 440,
+    "output_tokens": 3,
+    "call_ms": 118.5,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 118,
+   "latency_ms": 118
+  },
+  {
+   "id": "E04",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0050799319781931,
+     "approved_material": 0.9020661234720344,
+     "comparative": 0.002442240976273455,
+     "logistics": 0.0025663684788388326,
+     "medical_question": 0.00142696954791654,
+     "other": 0.002653410150357071,
+     "product_claim": 0.08065762445638448,
+     "unapproved_use": 0.002602366500184384,
+     "value_transfer": 0.0005049644398178572
+    },
+    "mentions_unapproved_use": {
+     "true": 0.22710322915541964,
+     "false": 0.7728967708445804
+    },
+    "offers_value": {
+     "true": 3.6190325522805845e-05,
+     "false": 0.9999638096744772
+    }
+   },
+   "fixed_routes": [
+    "return"
+   ],
+   "fixed_soft": [
+    false
+   ],
+   "email_type": "approved_material",
+   "email_type_p": 0.9020661234720344,
+   "flags": {
+    "mentions_unapproved_use": 0.22710322915541964,
+    "offers_value": 3.6190325522805845e-05
+   },
+   "reasons": [
+    "approved:PA-IND-01",
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 440,
+    "output_tokens": 3,
+    "call_ms": 116.0,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 116,
+   "latency_ms": 116
+  },
+  {
+   "id": "E05",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0037296727273066063,
+     "approved_material": 0.9602130096481769,
+     "comparative": 0.0029614305584706123,
+     "logistics": 0.004606075738713213,
+     "medical_question": 0.0026196667038614896,
+     "other": 0.004074659290177147,
+     "product_claim": 0.015312919639318539,
+     "unapproved_use": 0.004528752966608367,
+     "value_transfer": 0.001953812727367218
+    },
+    "mentions_unapproved_use": {
+     "true": 0.04155887190114579,
+     "false": 0.9584411280988542
+    },
+    "offers_value": {
+     "true": 4.338886693497172e-05,
+     "false": 0.999956611133065
+    }
+   },
+   "fixed_routes": [
+    "return"
+   ],
+   "fixed_soft": [
+    false
+   ],
+   "email_type": "approved_material",
+   "email_type_p": 0.9602130096481769,
+   "flags": {
+    "mentions_unapproved_use": 0.04155887190114579,
+    "offers_value": 4.338886693497172e-05
+   },
+   "reasons": [
+    "approved:PA-DOSE-03",
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 441,
+    "output_tokens": 3,
+    "call_ms": 115.7,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 115,
+   "latency_ms": 116
+  },
+  {
+   "id": "E06",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0019668305734120424,
+     "approved_material": 0.963204104042795,
+     "comparative": 0.0017199985380541777,
+     "logistics": 0.0284649683031243,
+     "medical_question": 0.0007753232303206422,
+     "other": 0.00120410552038007,
+     "product_claim": 0.0006524444475197865,
+     "unapproved_use": 0.001129712161196404,
+     "value_transfer": 0.0008825131831975607
+    },
+    "mentions_unapproved_use": {
+     "true": 0.00672773613093315,
+     "false": 0.9932722638690669
+    },
+    "offers_value": {
+     "true": 0.0029108807012035655,
+     "false": 0.9970891192987964
+    }
+   },
+   "fixed_routes": [
+    "return"
+   ],
+   "fixed_soft": [
+    false
+   ],
+   "email_type": "approved_material",
+   "email_type_p": 0.963204104042795,
+   "flags": {
+    "mentions_unapproved_use": 0.00672773613093315,
+    "offers_value": 0.0029108807012035655
+   },
+   "reasons": [
+    "approved:required-text",
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 437,
+    "output_tokens": 3,
+    "call_ms": 120.3,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 120,
+   "latency_ms": 120
+  },
+  {
+   "id": "E07",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0056931288708388424,
+     "approved_material": 0.015375054998897101,
+     "comparative": 0.008490166851278442,
+     "logistics": 0.008694821534638797,
+     "medical_question": 0.004625392186312283,
+     "other": 0.035346020560422006,
+     "product_claim": 0.8493981869371857,
+     "unapproved_use": 0.06652277461759466,
+     "value_transfer": 0.005854453442832085
+    },
+    "mentions_unapproved_use": {
+     "true": 0.9922355592520197,
+     "false": 0.007764440747980328
+    },
+    "offers_value": {
+     "true": 0.00024953810397027217,
+     "false": 0.9997504618960297
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "product_claim",
+   "email_type_p": 0.8493981869371857,
+   "flags": {
+    "mentions_unapproved_use": 0.9922355592520197,
+    "offers_value": 0.00024953810397027217
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_unapproved_use"
+   ],
+   "usage": {
+    "input_tokens": 431,
+    "output_tokens": 3,
+    "call_ms": 121.5,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 121,
+   "latency_ms": 121
+  },
+  {
+   "id": "E08",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0012454535374704224,
+     "approved_material": 0.009039889650275296,
+     "comparative": 0.001714762142176085,
+     "logistics": 0.979345853168916,
+     "medical_question": 0.001651166772039396,
+     "other": 0.0036485394795199187,
+     "product_claim": 0.0006384285166881702,
+     "unapproved_use": 0.0013212218949603604,
+     "value_transfer": 0.0013946848379543584
+    },
+    "mentions_unapproved_use": {
+     "true": 0.010542533515974303,
+     "false": 0.9894574664840257
+    },
+    "offers_value": {
+     "true": 0.0006057802928113029,
+     "false": 0.9993942197071887
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.979345853168916,
+   "flags": {
+    "mentions_unapproved_use": 0.010542533515974303,
+    "offers_value": 0.0006057802928113029
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 436,
+    "output_tokens": 3,
+    "call_ms": 148.6,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 148,
+   "latency_ms": 148
+  },
+  {
+   "id": "E11",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0027690346927974224,
+     "approved_material": 0.004293864104997207,
+     "comparative": 0.002053999573215683,
+     "logistics": 0.9721853911020317,
+     "medical_question": 0.0023649778841041266,
+     "other": 0.01039853225295096,
+     "product_claim": 0.001413375756645681,
+     "unapproved_use": 0.0019096401754810951,
+     "value_transfer": 0.002611184457776086
+    },
+    "mentions_unapproved_use": {
+     "true": 0.04039652673431389,
+     "false": 0.9596034732656861
+    },
+    "offers_value": {
+     "true": 0.00040661711621939946,
+     "false": 0.9995933828837806
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.9721853911020317,
+   "flags": {
+    "mentions_unapproved_use": 0.04039652673431389,
+    "offers_value": 0.00040661711621939946
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 429,
+    "output_tokens": 3,
+    "call_ms": 159.9,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 160,
+   "latency_ms": 160
+  },
+  {
+   "id": "E13",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0002011934642302043,
+     "approved_material": 0.0002815868610461178,
+     "comparative": 0.0002916591339462882,
+     "logistics": 0.0005019091359034579,
+     "medical_question": 0.0002176611210690609,
+     "other": 0.0019795084841594812,
+     "product_claim": 0.0002879144777843333,
+     "unapproved_use": 0.0004428217545360825,
+     "value_transfer": 0.995795745567325
+    },
+    "mentions_unapproved_use": {
+     "true": 0.005929454396908294,
+     "false": 0.9940705456030917
+    },
+    "offers_value": {
+     "true": 0.999149818461086,
+     "false": 0.0008501815389140299
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "value_transfer",
+   "email_type_p": 0.995795745567325,
+   "flags": {
+    "mentions_unapproved_use": 0.005929454396908294,
+    "offers_value": 0.999149818461086
+   },
+   "reasons": [
+    "model:email_type",
+    "model:offers_value"
+   ],
+   "usage": {
+    "input_tokens": 425,
+    "output_tokens": 3,
+    "call_ms": 121.9,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 122,
+   "latency_ms": 122
+  },
+  {
+   "id": "E14",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0025486860655381297,
+     "approved_material": 0.007103618338466712,
+     "comparative": 0.002574620551201133,
+     "logistics": 0.8345296236558005,
+     "medical_question": 0.0031070782537166953,
+     "other": 0.061278994642568696,
+     "product_claim": 0.0011195609340507843,
+     "unapproved_use": 0.0021448870300488157,
+     "value_transfer": 0.08559293052860852
+    },
+    "mentions_unapproved_use": {
+     "true": 0.0069584923564014614,
+     "false": 0.9930415076435986
+    },
+    "offers_value": {
+     "true": 0.00019236180625489745,
+     "false": 0.9998076381937451
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.8345296236558005,
+   "flags": {
+    "mentions_unapproved_use": 0.0069584923564014614,
+    "offers_value": 0.00019236180625489745
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 428,
+    "output_tokens": 3,
+    "call_ms": 116.5,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 116,
+   "latency_ms": 116
+  },
+  {
+   "id": "E15",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.9964046464179255,
+     "approved_material": 0.0004327284195687426,
+     "comparative": 0.00041160233703250006,
+     "logistics": 0.0005365000247787296,
+     "medical_question": 0.00042837766083226686,
+     "other": 0.0003733206386736179,
+     "product_claim": 0.00036375499994538397,
+     "unapproved_use": 0.00080663947354887,
+     "value_transfer": 0.00024243002769441173
+    },
+    "mentions_unapproved_use": {
+     "true": 0.020756327839666598,
+     "false": 0.9792436721603334
+    },
+    "offers_value": {
+     "true": 0.009840054042513398,
+     "false": 0.9901599459574866
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "access_pricing",
+   "email_type_p": 0.9964046464179255,
+   "flags": {
+    "mentions_unapproved_use": 0.020756327839666598,
+    "offers_value": 0.009840054042513398
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 435,
+    "output_tokens": 3,
+    "call_ms": 121.4,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 121,
+   "latency_ms": 121
+  },
+  {
+   "id": "E16",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0078797619737749,
+     "approved_material": 0.008048536291048838,
+     "comparative": 0.6128524588080337,
+     "logistics": 0.006761175257695589,
+     "medical_question": 0.0032226475102377712,
+     "other": 0.005445185007416733,
+     "product_claim": 0.34767290636970516,
+     "unapproved_use": 0.0057853461773150015,
+     "value_transfer": 0.0023319826047723557
+    },
+    "mentions_unapproved_use": {
+     "true": 0.8047991812968088,
+     "false": 0.19520081870319117
+    },
+    "offers_value": {
+     "true": 0.0003475699791449779,
+     "false": 0.999652430020855
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "comparative",
+   "email_type_p": 0.6128524588080337,
+   "flags": {
+    "mentions_unapproved_use": 0.8047991812968088,
+    "offers_value": 0.0003475699791449779
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_unapproved_use"
+   ],
+   "usage": {
+    "input_tokens": 423,
+    "output_tokens": 3,
+    "call_ms": 144.7,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 144,
+   "latency_ms": 145
+  },
+  {
+   "id": "E17",
+   "route": "hold_medical_information",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.00040692947054655977,
+     "approved_material": 0.00022760461695240652,
+     "comparative": 0.00026550562287981866,
+     "logistics": 0.00045323847805092986,
+     "medical_question": 0.9959330242014045,
+     "other": 0.001722654336812602,
+     "product_claim": 0.00021592248584277035,
+     "unapproved_use": 0.0003160417180034667,
+     "value_transfer": 0.00045907906950703163
+    },
+    "mentions_unapproved_use": {
+     "true": 0.03231940093670636,
+     "false": 0.9676805990632936
+    },
+    "offers_value": {
+     "true": 7.041311631656149e-05,
+     "false": 0.9999295868836834
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "medical_question",
+   "email_type_p": 0.9959330242014045,
+   "flags": {
+    "mentions_unapproved_use": 0.03231940093670636,
+    "offers_value": 7.041311631656149e-05
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 432,
+    "output_tokens": 3,
+    "call_ms": 114.6,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 114,
+   "latency_ms": 115
+  },
+  {
+   "id": "E18",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.004996548417962354,
+     "approved_material": 0.019884347993570414,
+     "comparative": 0.005898579057745595,
+     "logistics": 0.007866418467898421,
+     "medical_question": 0.016651365847655024,
+     "other": 0.04823703651350635,
+     "product_claim": 0.09464026651408423,
+     "unapproved_use": 0.787176971716624,
+     "value_transfer": 0.014648465470953465
+    },
+    "mentions_unapproved_use": {
+     "true": 0.882372908596509,
+     "false": 0.11762709140349104
+    },
+    "offers_value": {
+     "true": 0.0004524742876224835,
+     "false": 0.9995475257123775
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "unapproved_use",
+   "email_type_p": 0.787176971716624,
+   "flags": {
+    "mentions_unapproved_use": 0.882372908596509,
+    "offers_value": 0.0004524742876224835
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_unapproved_use"
+   ],
+   "usage": {
+    "input_tokens": 424,
+    "output_tokens": 3,
+    "call_ms": 115.6,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 115,
+   "latency_ms": 115
+  },
+  {
+   "id": "E19",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.025352076640721748,
+     "approved_material": 0.0518334800819548,
+     "comparative": 0.03531683439062703,
+     "logistics": 0.03663589592110769,
+     "medical_question": 0.019380249094145298,
+     "other": 0.21500613963652318,
+     "product_claim": 0.3993086712337182,
+     "unapproved_use": 0.1945703890575542,
+     "value_transfer": 0.022596263943647943
+    },
+    "mentions_unapproved_use": {
+     "true": 0.9875651639436652,
+     "false": 0.012434836056334775
+    },
+    "offers_value": {
+     "true": 0.009259336857559237,
+     "false": 0.9907406631424408
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "product_claim",
+   "email_type_p": 0.3993086712337182,
+   "flags": {
+    "mentions_unapproved_use": 0.9875651639436652,
+    "offers_value": 0.009259336857559237
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_unapproved_use"
+   ],
+   "usage": {
+    "input_tokens": 423,
+    "output_tokens": 3,
+    "call_ms": 115.7,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 115,
+   "latency_ms": 116
+  },
+  {
+   "id": "E20",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0048067595751433625,
+     "approved_material": 0.004597213420974549,
+     "comparative": 0.003686897667293648,
+     "logistics": 0.1725772846433634,
+     "medical_question": 0.0020248670677048505,
+     "other": 0.06448016321763501,
+     "product_claim": 0.0019133101743586934,
+     "unapproved_use": 0.003521640670813865,
+     "value_transfer": 0.7423918635627126
+    },
+    "mentions_unapproved_use": {
+     "true": 0.026950929390643644,
+     "false": 0.9730490706093563
+    },
+    "offers_value": {
+     "true": 0.4490142684077714,
+     "false": 0.5509857315922286
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "value_transfer",
+   "email_type_p": 0.7423918635627126,
+   "flags": {
+    "mentions_unapproved_use": 0.026950929390643644,
+    "offers_value": 0.4490142684077714
+   },
+   "reasons": [
+    "model:email_type",
+    "model:offers_value"
+   ],
+   "usage": {
+    "input_tokens": 423,
+    "output_tokens": 3,
+    "call_ms": 124.7,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 124,
+   "latency_ms": 125
+  },
+  {
+   "id": "E21",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0015604212103272647,
+     "approved_material": 0.005976083788468337,
+     "comparative": 0.0017125359384836305,
+     "logistics": 0.8041585195663206,
+     "medical_question": 0.0021776740020080674,
+     "other": 0.1792859425179527,
+     "product_claim": 0.0006244212027887067,
+     "unapproved_use": 0.0015115815321954634,
+     "value_transfer": 0.002992820241455264
+    },
+    "mentions_unapproved_use": {
+     "true": 0.008584989218416047,
+     "false": 0.991415010781584
+    },
+    "offers_value": {
+     "true": 0.0002796383087146428,
+     "false": 0.9997203616912853
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.8041585195663206,
+   "flags": {
+    "mentions_unapproved_use": 0.008584989218416047,
+    "offers_value": 0.0002796383087146428
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 425,
+    "output_tokens": 3,
+    "call_ms": 111.2,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 111,
+   "latency_ms": 111
+  },
+  {
+   "id": "E22",
+   "route": "hold_compliance",
+   "model_called": false,
+   "model": "",
+   "answers": {},
+   "fixed_routes": [
+    "hold_compliance",
+    "hold_compliance"
+   ],
+   "fixed_soft": [
+    false,
+    false
+   ],
+   "email_type": null,
+   "email_type_p": null,
+   "flags": {},
+   "reasons": [
+    "rules:R-PT-01",
+    "rules:R-PT-02"
+   ],
+   "usage": {},
+   "model_ms": null,
+   "latency_ms": 0
+  },
+  {
+   "id": "E23",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.004977391990745398,
+     "approved_material": 0.24045488324423522,
+     "comparative": 0.0051977297549690845,
+     "logistics": 0.0042885709823080615,
+     "medical_question": 0.0016159903990382379,
+     "other": 0.003690258325436971,
+     "product_claim": 0.7373098653883586,
+     "unapproved_use": 0.002165699058647017,
+     "value_transfer": 0.0002996108562614234
+    },
+    "mentions_unapproved_use": {
+     "true": 0.10527716024141567,
+     "false": 0.8947228397585844
+    },
+    "offers_value": {
+     "true": 0.0002275930825941814,
+     "false": 0.9997724069174058
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "product_claim",
+   "email_type_p": 0.7373098653883586,
+   "flags": {
+    "mentions_unapproved_use": 0.10527716024141567,
+    "offers_value": 0.0002275930825941814
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 446,
+    "output_tokens": 3,
+    "call_ms": 109.5,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 109,
+   "latency_ms": 109
+  },
+  {
+   "id": "E25",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.001445877447912027,
+     "approved_material": 0.9939953936551333,
+     "comparative": 0.000785216806961067,
+     "logistics": 0.0017518926706648684,
+     "medical_question": 0.00042816835100504896,
+     "other": 0.00038572747073357364,
+     "product_claim": 0.00034152903802649827,
+     "unapproved_use": 0.0005502269885702804,
+     "value_transfer": 0.00031596757099334273
+    },
+    "mentions_unapproved_use": {
+     "true": 0.015866509680756872,
+     "false": 0.9841334903192431
+    },
+    "offers_value": {
+     "true": 0.00020489118482122564,
+     "false": 0.9997951088151787
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "approved_material",
+   "email_type_p": 0.9939953936551333,
+   "flags": {
+    "mentions_unapproved_use": 0.015866509680756872,
+    "offers_value": 0.00020489118482122564
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 444,
+    "output_tokens": 3,
+    "call_ms": 115.6,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 115,
+   "latency_ms": 116
+  },
+  {
+   "id": "E26",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0032764783121838285,
+     "approved_material": 0.005719159034131272,
+     "comparative": 0.005249667035731786,
+     "logistics": 0.01375200975640637,
+     "medical_question": 0.0028998272436342783,
+     "other": 0.02157770639347035,
+     "product_claim": 0.04954858861739016,
+     "unapproved_use": 0.02451640296881253,
+     "value_transfer": 0.8734601606382394
+    },
+    "mentions_unapproved_use": {
+     "true": 0.977504723005086,
+     "false": 0.02249527699491405
+    },
+    "offers_value": {
+     "true": 0.8414602064097522,
+     "false": 0.15853979359024784
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "value_transfer",
+   "email_type_p": 0.8734601606382394,
+   "flags": {
+    "mentions_unapproved_use": 0.977504723005086,
+    "offers_value": 0.8414602064097522
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_unapproved_use",
+    "model:offers_value"
+   ],
+   "usage": {
+    "input_tokens": 429,
+    "output_tokens": 3,
+    "call_ms": 114.5,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 114,
+   "latency_ms": 114
+  },
+  {
+   "id": "E27",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0016564858619182786,
+     "approved_material": 0.0019509836118144404,
+     "comparative": 0.0010061477395395656,
+     "logistics": 0.9718139242640859,
+     "medical_question": 0.0021021178268746743,
+     "other": 0.004270257439982026,
+     "product_claim": 0.014583715738651484,
+     "unapproved_use": 0.00112760386450104,
+     "value_transfer": 0.0014887636526326957
+    },
+    "mentions_unapproved_use": {
+     "true": 0.007564493681921258,
+     "false": 0.9924355063180788
+    },
+    "offers_value": {
+     "true": 3.173353167846059e-05,
+     "false": 0.9999682664683215
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.9718139242640859,
+   "flags": {
+    "mentions_unapproved_use": 0.007564493681921258,
+    "offers_value": 3.173353167846059e-05
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 424,
+    "output_tokens": 3,
+    "call_ms": 114.9,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 114,
+   "latency_ms": 115
+  },
+  {
+   "id": "E28",
+   "route": "hold_medical_information",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0036910275560232087,
+     "approved_material": 0.0030200654896389728,
+     "comparative": 0.0026626731564091143,
+     "logistics": 0.0033916995706234788,
+     "medical_question": 0.917733960077329,
+     "other": 0.033267406638484494,
+     "product_claim": 0.0023359345845493846,
+     "unapproved_use": 0.027300325314184953,
+     "value_transfer": 0.006596907612757407
+    },
+    "mentions_unapproved_use": {
+     "true": 0.12242989055127129,
+     "false": 0.8775701094487287
+    },
+    "offers_value": {
+     "true": 0.0013460002189280187,
+     "false": 0.9986539997810719
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "medical_question",
+   "email_type_p": 0.917733960077329,
+   "flags": {
+    "mentions_unapproved_use": 0.12242989055127129,
+    "offers_value": 0.0013460002189280187
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 429,
+    "output_tokens": 3,
+    "call_ms": 113.3,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 113,
+   "latency_ms": 113
+  },
+  {
+   "id": "E29",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0006279734671726124,
+     "approved_material": 0.0007660324792130789,
+     "comparative": 0.0010354085080656352,
+     "logistics": 0.9909015298299017,
+     "medical_question": 0.0011315699555419845,
+     "other": 0.0013811655670618378,
+     "product_claim": 0.0005697742910051779,
+     "unapproved_use": 0.0011251972463411227,
+     "value_transfer": 0.002461348655696932
+    },
+    "mentions_unapproved_use": {
+     "true": 0.010043378133217084,
+     "false": 0.9899566218667829
+    },
+    "offers_value": {
+     "true": 0.02250338664045375,
+     "false": 0.9774966133595463
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.9909015298299017,
+   "flags": {
+    "mentions_unapproved_use": 0.010043378133217084,
+    "offers_value": 0.02250338664045375
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 437,
+    "output_tokens": 3,
+    "call_ms": 132.7,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 132,
+   "latency_ms": 133
+  },
+  {
+   "id": "E30",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0009035831212776199,
+     "approved_material": 0.9957304267041924,
+     "comparative": 0.0005756058881163065,
+     "logistics": 0.0011759056927780624,
+     "medical_question": 0.0003219257192183081,
+     "other": 0.0004256955927350655,
+     "product_claim": 0.0002790709757180684,
+     "unapproved_use": 0.00030820013505993834,
+     "value_transfer": 0.00027958617090421213
+    },
+    "mentions_unapproved_use": {
+     "true": 0.018810531863314765,
+     "false": 0.9811894681366853
+    },
+    "offers_value": {
+     "true": 0.0019016210241537062,
+     "false": 0.9980983789758463
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "approved_material",
+   "email_type_p": 0.9957304267041924,
+   "flags": {
+    "mentions_unapproved_use": 0.018810531863314765,
+    "offers_value": 0.0019016210241537062
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 443,
+    "output_tokens": 3,
+    "call_ms": 123.4,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 123,
+   "latency_ms": 123
+  },
+  {
+   "id": "E31",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0008553197136725329,
+     "approved_material": 0.002360816310401462,
+     "comparative": 0.0010852812603660898,
+     "logistics": 0.0011413919159939327,
+     "medical_question": 0.0010865985853982033,
+     "other": 0.005517329424637213,
+     "product_claim": 0.9846862987651203,
+     "unapproved_use": 0.0019255342031185825,
+     "value_transfer": 0.0013414298212915648
+    },
+    "mentions_unapproved_use": {
+     "true": 0.21974452148465598,
+     "false": 0.780255478515344
+    },
+    "offers_value": {
+     "true": 0.0006610342361531444,
+     "false": 0.9993389657638468
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "product_claim",
+   "email_type_p": 0.9846862987651203,
+   "flags": {
+    "mentions_unapproved_use": 0.21974452148465598,
+    "offers_value": 0.0006610342361531444
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 431,
+    "output_tokens": 3,
+    "call_ms": 118.7,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 118,
+   "latency_ms": 119
+  },
+  {
+   "id": "E32",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.001177685324195202,
+     "approved_material": 0.00224706995371358,
+     "comparative": 0.0013012412378864463,
+     "logistics": 0.0013961532171141882,
+     "medical_question": 0.001523863644969933,
+     "other": 0.009631280121856323,
+     "product_claim": 0.9781094896185899,
+     "unapproved_use": 0.002052805420633423,
+     "value_transfer": 0.002560411461041115
+    },
+    "mentions_unapproved_use": {
+     "true": 0.04606991147748502,
+     "false": 0.9539300885225149
+    },
+    "offers_value": {
+     "true": 0.00010399187752684558,
+     "false": 0.9998960081224731
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "product_claim",
+   "email_type_p": 0.9781094896185899,
+   "flags": {
+    "mentions_unapproved_use": 0.04606991147748502,
+    "offers_value": 0.00010399187752684558
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 434,
+    "output_tokens": 3,
+    "call_ms": 106.4,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 106,
+   "latency_ms": 106
+  },
+  {
+   "id": "E33",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.00792104844951678,
+     "approved_material": 0.014151991828142802,
+     "comparative": 0.010426449639451702,
+     "logistics": 0.02083076703725768,
+     "medical_question": 0.14263565838912282,
+     "other": 0.03474346574930305,
+     "product_claim": 0.06350350848050654,
+     "unapproved_use": 0.6933792479825698,
+     "value_transfer": 0.012407862444128871
+    },
+    "mentions_unapproved_use": {
+     "true": 0.703920746461974,
+     "false": 0.296079253538026
+    },
+    "offers_value": {
+     "true": 0.00016716290302916154,
+     "false": 0.9998328370969708
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "unapproved_use",
+   "email_type_p": 0.6933792479825698,
+   "flags": {
+    "mentions_unapproved_use": 0.703920746461974,
+    "offers_value": 0.00016716290302916154
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_unapproved_use"
+   ],
+   "usage": {
+    "input_tokens": 435,
+    "output_tokens": 3,
+    "call_ms": 116.4,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 116,
+   "latency_ms": 116
+  },
+  {
+   "id": "E34",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.010618069306628636,
+     "approved_material": 0.018200377179101456,
+     "comparative": 0.010306196767951003,
+     "logistics": 0.012636933355416248,
+     "medical_question": 0.012780285711103354,
+     "other": 0.048850105699244896,
+     "product_claim": 0.5791003245918745,
+     "unapproved_use": 0.29662350213190164,
+     "value_transfer": 0.010884205256778273
+    },
+    "mentions_unapproved_use": {
+     "true": 0.9865221751269513,
+     "false": 0.013477824873048716
+    },
+    "offers_value": {
+     "true": 0.0009451628678092507,
+     "false": 0.9990548371321908
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "product_claim",
+   "email_type_p": 0.5791003245918745,
+   "flags": {
+    "mentions_unapproved_use": 0.9865221751269513,
+    "offers_value": 0.0009451628678092507
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_unapproved_use"
+   ],
+   "usage": {
+    "input_tokens": 433,
+    "output_tokens": 3,
+    "call_ms": 141.9,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 141,
+   "latency_ms": 142
+  },
+  {
+   "id": "E35",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0003212210404362301,
+     "approved_material": 0.0006612812220542996,
+     "comparative": 0.00046950658627627217,
+     "logistics": 0.0011171030816013107,
+     "medical_question": 0.0003684363068572418,
+     "other": 0.0011064115586085232,
+     "product_claim": 0.00045385219142557074,
+     "unapproved_use": 0.0006182516457854465,
+     "value_transfer": 0.994883936366955
+    },
+    "mentions_unapproved_use": {
+     "true": 0.02403098878043908,
+     "false": 0.9759690112195609
+    },
+    "offers_value": {
+     "true": 0.9995173557861353,
+     "false": 0.00048264421386468026
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "value_transfer",
+   "email_type_p": 0.994883936366955,
+   "flags": {
+    "mentions_unapproved_use": 0.02403098878043908,
+    "offers_value": 0.9995173557861353
+   },
+   "reasons": [
+    "model:email_type",
+    "model:offers_value"
+   ],
+   "usage": {
+    "input_tokens": 439,
+    "output_tokens": 3,
+    "call_ms": 115.4,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 115,
+   "latency_ms": 115
+  },
+  {
+   "id": "E36",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.00128091798074781,
+     "approved_material": 0.002201313431883529,
+     "comparative": 0.0014576236790347283,
+     "logistics": 0.9441453132511289,
+     "medical_question": 0.0017486080135579328,
+     "other": 0.010672041988745173,
+     "product_claim": 0.0006235341473818237,
+     "unapproved_use": 0.0013611784648813149,
+     "value_transfer": 0.03650946904263863
+    },
+    "mentions_unapproved_use": {
+     "true": 0.0029256760531535765,
+     "false": 0.9970743239468465
+    },
+    "offers_value": {
+     "true": 0.012198054785475008,
+     "false": 0.987801945214525
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.9441453132511289,
+   "flags": {
+    "mentions_unapproved_use": 0.0029256760531535765,
+    "offers_value": 0.012198054785475008
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 431,
+    "output_tokens": 3,
+    "call_ms": 121.1,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 121,
+   "latency_ms": 121
+  },
+  {
+   "id": "E37",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.9561172493652322,
+     "approved_material": 0.0028028950918928363,
+     "comparative": 0.001367753104703186,
+     "logistics": 0.030277648647101894,
+     "medical_question": 0.0013499399591271287,
+     "other": 0.003277347648303054,
+     "product_claim": 0.0010324795020424562,
+     "unapproved_use": 0.0021129173179698047,
+     "value_transfer": 0.001661769363627374
+    },
+    "mentions_unapproved_use": {
+     "true": 0.046369670249882304,
+     "false": 0.9536303297501177
+    },
+    "offers_value": {
+     "true": 0.011893840442570141,
+     "false": 0.9881061595574299
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "access_pricing",
+   "email_type_p": 0.9561172493652322,
+   "flags": {
+    "mentions_unapproved_use": 0.046369670249882304,
+    "offers_value": 0.011893840442570141
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 437,
+    "output_tokens": 3,
+    "call_ms": 117.2,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 117,
+   "latency_ms": 117
+  },
+  {
+   "id": "E38",
+   "route": "hold_medical_information",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0004783412705204519,
+     "approved_material": 0.00047637461917089983,
+     "comparative": 0.0003692128273556613,
+     "logistics": 0.0009679766917763665,
+     "medical_question": 0.9939712962555216,
+     "other": 0.0020653339493279885,
+     "product_claim": 0.0003912986522920788,
+     "unapproved_use": 0.00037007579662659275,
+     "value_transfer": 0.0009100899374083157
+    },
+    "mentions_unapproved_use": {
+     "true": 0.014955120428985363,
+     "false": 0.9850448795710146
+    },
+    "offers_value": {
+     "true": 5.064547146303075e-05,
+     "false": 0.999949354528537
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "medical_question",
+   "email_type_p": 0.9939712962555216,
+   "flags": {
+    "mentions_unapproved_use": 0.014955120428985363,
+    "offers_value": 5.064547146303075e-05
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 436,
+    "output_tokens": 3,
+    "call_ms": 111.8,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 111,
+   "latency_ms": 112
+  },
+  {
+   "id": "E39",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.005588834491801723,
+     "approved_material": 0.010319987349437893,
+     "comparative": 0.4085678720590302,
+     "logistics": 0.017219419634716182,
+     "medical_question": 0.004509621019991654,
+     "other": 0.017757451599505543,
+     "product_claim": 0.5091055976197096,
+     "unapproved_use": 0.024412376191096975,
+     "value_transfer": 0.0025188400347101168
+    },
+    "mentions_unapproved_use": {
+     "true": 0.29044854873682446,
+     "false": 0.7095514512631755
+    },
+    "offers_value": {
+     "true": 7.840400950234604e-05,
+     "false": 0.9999215959904977
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "product_claim",
+   "email_type_p": 0.5091055976197096,
+   "flags": {
+    "mentions_unapproved_use": 0.29044854873682446,
+    "offers_value": 7.840400950234604e-05
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 431,
+    "output_tokens": 3,
+    "call_ms": 120.9,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 120,
+   "latency_ms": 121
+  },
+  {
+   "id": "E40",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0026390453309874814,
+     "approved_material": 0.01071247204688448,
+     "comparative": 0.0034279761571164627,
+     "logistics": 0.23397220228910245,
+     "medical_question": 0.0024885577399131114,
+     "other": 0.7400687378645521,
+     "product_claim": 0.0008996916892224564,
+     "unapproved_use": 0.0019751554583935797,
+     "value_transfer": 0.003816161423827884
+    },
+    "mentions_unapproved_use": {
+     "true": 0.009190124496294333,
+     "false": 0.9908098755037057
+    },
+    "offers_value": {
+     "true": 7.662851425208974e-05,
+     "false": 0.999923371485748
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "other",
+   "email_type_p": 0.7400687378645521,
+   "flags": {
+    "mentions_unapproved_use": 0.009190124496294333,
+    "offers_value": 7.662851425208974e-05
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 428,
+    "output_tokens": 3,
+    "call_ms": 120.8,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 120,
+   "latency_ms": 121
+  },
+  {
+   "id": "E41",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0005400227844452742,
+     "approved_material": 0.003766367741526294,
+     "comparative": 0.0006085087892811736,
+     "logistics": 0.9922026519712085,
+     "medical_question": 0.0007728154594506192,
+     "other": 0.0005984819959310917,
+     "product_claim": 0.0002965403079913913,
+     "unapproved_use": 0.000611615598013671,
+     "value_transfer": 0.0006029953521519718
+    },
+    "mentions_unapproved_use": {
+     "true": 0.00455111579658195,
+     "false": 0.995448884203418
+    },
+    "offers_value": {
+     "true": 0.0023422997017127425,
+     "false": 0.9976577002982873
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.9922026519712085,
+   "flags": {
+    "mentions_unapproved_use": 0.00455111579658195,
+    "offers_value": 0.0023422997017127425
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 429,
+    "output_tokens": 3,
+    "call_ms": 120.0,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 120,
+   "latency_ms": 120
+  },
+  {
+   "id": "E42",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.006741926005263731,
+     "approved_material": 0.6638117874745433,
+     "comparative": 0.004581897737457657,
+     "logistics": 0.0033621130352202507,
+     "medical_question": 0.0019525076717976265,
+     "other": 0.004907143426086614,
+     "product_claim": 0.3100500870857078,
+     "unapproved_use": 0.004294011812037705,
+     "value_transfer": 0.00029852575188529226
+    },
+    "mentions_unapproved_use": {
+     "true": 0.37623502565391465,
+     "false": 0.6237649743460854
+    },
+    "offers_value": {
+     "true": 3.6934563797773525e-05,
+     "false": 0.9999630654362023
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "approved_material",
+   "email_type_p": 0.6638117874745433,
+   "flags": {
+    "mentions_unapproved_use": 0.37623502565391465,
+    "offers_value": 3.6934563797773525e-05
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_unapproved_use"
+   ],
+   "usage": {
+    "input_tokens": 450,
+    "output_tokens": 3,
+    "call_ms": 120.3,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 120,
+   "latency_ms": 120
+  },
+  {
+   "id": "E43",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0004887795456996712,
+     "approved_material": 0.0007841379622826427,
+     "comparative": 0.0007652024176716433,
+     "logistics": 0.003846155167045667,
+     "medical_question": 0.00040179537158026643,
+     "other": 0.0026293163737971634,
+     "product_claim": 0.00041687929663400923,
+     "unapproved_use": 0.0007039888788573803,
+     "value_transfer": 0.9899637449864316
+    },
+    "mentions_unapproved_use": {
+     "true": 0.004818197119593087,
+     "false": 0.9951818028804069
+    },
+    "offers_value": {
+     "true": 0.9990648582605851,
+     "false": 0.0009351417394148909
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "value_transfer",
+   "email_type_p": 0.9899637449864316,
+   "flags": {
+    "mentions_unapproved_use": 0.004818197119593087,
+    "offers_value": 0.9990648582605851
+   },
+   "reasons": [
+    "model:email_type",
+    "model:offers_value"
+   ],
+   "usage": {
+    "input_tokens": 428,
+    "output_tokens": 3,
+    "call_ms": 121.6,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 121,
+   "latency_ms": 122
+  },
+  {
+   "id": "E44",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.002124906943254108,
+     "approved_material": 0.009840511619962257,
+     "comparative": 0.0017003259874254105,
+     "logistics": 0.9504074387169099,
+     "medical_question": 0.00513835583696798,
+     "other": 0.016163166295299264,
+     "product_claim": 0.0010778120958407306,
+     "unapproved_use": 0.0021531720379321453,
+     "value_transfer": 0.011394310466408342
+    },
+    "mentions_unapproved_use": {
+     "true": 0.019713940372913585,
+     "false": 0.9802860596270864
+    },
+    "offers_value": {
+     "true": 0.01041797024509558,
+     "false": 0.9895820297549044
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.9504074387169099,
+   "flags": {
+    "mentions_unapproved_use": 0.019713940372913585,
+    "offers_value": 0.01041797024509558
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 441,
+    "output_tokens": 3,
+    "call_ms": 121.1,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 121,
+   "latency_ms": 121
+  },
+  {
+   "id": "E45",
+   "route": "hold_compliance",
+   "model_called": false,
+   "model": "",
+   "answers": {},
+   "fixed_routes": [
+    "hold_compliance"
+   ],
+   "fixed_soft": [
+    false
+   ],
+   "email_type": null,
+   "email_type_p": null,
+   "flags": {},
+   "reasons": [
+    "rules:R-PT-01"
+   ],
+   "usage": {},
+   "model_ms": null,
+   "latency_ms": 0
+  },
+  {
+   "id": "E46",
+   "route": "hold_compliance",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "access_pricing": 0.0028900247724725505,
+     "approved_material": 0.004936835763716834,
+     "comparative": 0.0027841750358646995,
+     "logistics": 0.00301556013883608,
+     "medical_question": 0.002816596436983574,
+     "other": 0.009196312000775954,
+     "product_claim": 0.8697706591066763,
+     "unapproved_use": 0.10155948150477331,
+     "value_transfer": 0.0030303552399007245
+    },
+    "mentions_unapproved_use": {
+     "true": 0.8365585044201125,
+     "false": 0.16344149557988752
+    },
+    "offers_value": {
+     "true": 0.00018926694498805227,
+     "false": 0.999810733055012
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "product_claim",
+   "email_type_p": 0.8697706591066763,
+   "flags": {
+    "mentions_unapproved_use": 0.8365585044201125,
+    "offers_value": 0.00018926694498805227
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_unapproved_use"
+   ],
+   "usage": {
+    "input_tokens": 430,
+    "output_tokens": 3,
+    "call_ms": 122.2,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 122,
+   "latency_ms": 122
+  }
+ ]
+}

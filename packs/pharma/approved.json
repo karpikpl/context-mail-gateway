@@ -1,0 +1,15 @@
+{
+  "_note": "Invented approved text for an invented product. Not taken from any real label.",
+  "company": "Fernhill Pharma (fictional)",
+  "product": "Product A",
+  "blocks": [
+    {"id": "PA-IND-01", "kind": "claim",
+     "text": "Product A is approved for adults with moderate to severe plaque psoriasis who are candidates for systemic therapy."},
+    {"id": "PA-EFF-02", "kind": "claim",
+     "text": "In the invented study FX-201, more adults on Product A than on placebo reached clear or almost clear skin at week 16."},
+    {"id": "PA-DOSE-03", "kind": "claim",
+     "text": "The recommended dose of Product A is one injection every two weeks after a starting dose."},
+    {"id": "PA-ISI-01", "kind": "safety",
+     "text": "Important safety information: Product A can cause serious infections. Ask patients to report fever, cough or other signs of infection. See the full prescribing information."}
+  ]
+}

@@ -1,0 +1,117 @@
+// context-mail-gateway on Azure Container Apps, deployed with `azd up`.
+//
+// What it makes, in rg-context-mail-gateway (or AZURE_RESOURCE_GROUP):
+// - a VNet whose app subnet has a Standard NAT gateway with a static IP, so
+//   every message the gateway sends back to Exchange comes from one address
+//   (the Exchange loop guard depends on it);
+// - a Container Apps environment on that subnet, created after the NAT
+//   gateway, with a Dedicated D4 workload profile. In tests, Consumption and an
+//   environment that got its NAT gateway later both gave changing source IPs;
+// - the gateway app with external TCP ingress on port 25;
+// - a user-assigned identity for the app, used for the registry, Key Vault,
+//   storage and Foundry. No keys anywhere;
+// - Key Vault for the SMTP certificate, storage for held mail (blob and table),
+//   a container registry and Log Analytics.
+// And outside it: Cognitive Services User for the app's identity on the
+// existing Foundry resource that hosts the decision model.
+
+targetScope = 'subscription'
+
+@minLength(1)
+@description('azd environment name, used in tags')
+param environmentName string
+param location string = 'eastus2'
+@description('Set by azd. Not used: the deployer needs no data-plane rights')
+#disable-next-line no-unused-params
+param principalId string = ''
+param resourceGroupName string = 'rg-context-mail-gateway'
+@description('Set by azd after the first deploy. Empty means a placeholder image that listens on 2525')
+param gatewayImage string = ''
+@description('Resource group of the existing Foundry resource with the decision model deployment')
+param foundryResourceGroup string
+param foundryAccountName string
+param decisionDeployment string = 'decision-1-1'
+@allowed(['pharma', 'finance'])
+param pack string = 'pharma'
+@description('Where checked mail goes back: <tenant-domain-prefix>.mail.protection.outlook.com. Empty keeps delivery in mock mode')
+param relayHost string = ''
+@description('Your Microsoft 365 tenant ID. When set, the gateway refuses mail stamped with any other tenant')
+param allowedTenantId string = ''
+
+// Bring your own certificate. Exchange needs a certificate from a public CA, for
+// a name that is an accepted domain in the tenant: the outbound connector
+// validates it, and the inbound connector identifies the gateway by it. Leave
+// these empty for a self-signed certificate, which is for local or dev use only.
+@description('Resource ID of an existing Key Vault that holds the SMTP certificate. Empty: self-signed')
+param certificateVaultId string = ''
+@description('Name of the secret (or certificate) in that vault')
+param certificateSecretName string = ''
+@description('The name on that certificate, for example <gateway-host>. Used in EHLO and as the TLS server name')
+param smtpHostname string = ''
+
+var tags = { 'azd-env-name': environmentName, app: 'context-mail-gateway' }
+
+resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+  name: resourceGroupName
+  location: location
+  tags: tags
+}
+
+resource foundry 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = {
+  scope: resourceGroup(foundryResourceGroup)
+  name: foundryAccountName
+}
+
+module gateway 'modules/gateway.bicep' = {
+  scope: rg
+  name: 'gateway'
+  params: {
+    location: location
+    tags: tags
+    gatewayImage: gatewayImage
+    foundryEndpoint: 'https://${foundryAccountName}.services.ai.azure.com'
+    decisionDeployment: decisionDeployment
+    pack: pack
+    relayHost: relayHost
+    allowedTenantId: allowedTenantId
+    certificateVaultId: certificateVaultId
+    certificateSecretName: certificateSecretName
+    smtpHostname: smtpHostname
+  }
+}
+
+var byoCert = !empty(certificateVaultId) && !empty(certificateSecretName)
+
+module certAccess 'modules/cert-access.bicep' = if (byoCert) {
+  scope: resourceGroup(byoCert ? split(certificateVaultId, '/')[2] : subscription().subscriptionId,
+                       byoCert ? split(certificateVaultId, '/')[4] : resourceGroupName)
+  name: 'cert-access-${uniqueString(rg.id)}'
+  params: {
+    vaultName: byoCert ? last(split(certificateVaultId, '/')) : 'none'
+    secretName: certificateSecretName
+    principalId: gateway.outputs.identityPrincipalId
+  }
+}
+
+module foundryRole 'modules/foundry-role.bicep' = {
+  scope: resourceGroup(foundryResourceGroup)
+  name: 'foundry-role-${uniqueString(rg.id)}'
+  params: {
+    accountName: foundry.name
+    principalId: gateway.outputs.identityPrincipalId
+  }
+}
+
+output AZURE_RESOURCE_GROUP string = rg.name
+output AZURE_CONTAINER_REGISTRY_ENDPOINT string = gateway.outputs.registryLoginServer
+output GATEWAY_APP_NAME string = gateway.outputs.appName
+output GATEWAY_FQDN string = gateway.outputs.fqdn
+@description('The fixed egress IP. Exchange: -ExceptIfSenderIpRanges on the transport rule, and the inbound connector')
+output GATEWAY_EGRESS_IP string = gateway.outputs.egressIp
+output KEY_VAULT_NAME string = gateway.outputs.keyVaultName
+@description('true when the certificate comes from your own Key Vault secret; the postprovision hook then skips the self-signed one')
+output CERT_IS_BYO bool = byoCert
+output SMTP_HOSTNAME_IN_USE string = gateway.outputs.smtpHostname
+output HOLD_BLOB_URL string = gateway.outputs.holdBlobUrl
+output WORKLOAD_PROFILE string = 'dedicated'
+output CONTAINER_ENV_NAME string = gateway.outputs.environmentName

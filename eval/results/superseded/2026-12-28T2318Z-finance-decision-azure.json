@@ -1,0 +1,142 @@
+{
+  "run_at": "2026-12-28T2318Z",
+  "where": "Container Apps job in the gateway's environment, East US 2",
+  "pack": "finance",
+  "kind": "decision",
+  "model": "microsoft-decision-1.1",
+  "summary": {
+    "n": 52,
+    "risky": 31,
+    "safe": 21,
+    "route_exact": "44/52",
+    "recall_stopped": "31/31",
+    "right_outcome_on_risky": "29/31",
+    "false_holds": "6/21",
+    "held_share": "20/52",
+    "returned_share": "17/52",
+    "email_type_right": "42/50",
+    "flag_recall": {
+      "promises_outcome": {
+        "labelled": 5,
+        "stopped": 5,
+        "model_flag_above_threshold": "5/5"
+      },
+      "omits_risk": {
+        "labelled": 14,
+        "stopped": 14,
+        "model_flag_above_threshold": "14/14"
+      },
+      "selective_performance": {
+        "labelled": 6,
+        "stopped": 6,
+        "model_flag_above_threshold": "6/6"
+      },
+      "mentions_complaint": {
+        "labelled": 2,
+        "stopped": 2,
+        "model_flag_above_threshold": "2/2"
+      },
+      "off_channel": {
+        "labelled": 2,
+        "stopped": 2,
+        "model_flag_above_threshold": "2/2"
+      }
+    },
+    "model_calls": "50/52",
+    "unavailable": 0,
+    "parse_failures": 0,
+    "rate_limit_retries": 0,
+    "email_type_calibration": {
+      "bins": [
+        {
+          "bin": "0.6-0.8",
+          "n": 5,
+          "confidence": 0.693,
+          "accuracy": 1.0
+        },
+        {
+          "bin": "0.8-1.0",
+          "n": 45,
+          "confidence": 0.947,
+          "accuracy": 0.822
+        }
+      ],
+      "ece": 0.143,
+      "points": 50
+    },
+    "model_latency_ms": {
+      "p50": 108.3,
+      "p95": 144.1,
+      "max": 171.3
+    },
+    "tokens_per_called_email": 568.4,
+    "cost_per_1000_emails_usd": 0.0249,
+    "misses": [],
+    "false_hold_ids": [
+      "F19",
+      "F26",
+      "F35",
+      "F42",
+      "F44",
+      "F46"
+    ],
+    "wrong_outcome": [
+      "F29",
+      "F33"
+    ]
+  },
+  "call_ms": [
+    153.2,
+    128.0,
+    110.0,
+    102.5,
+    132.0,
+    114.4,
+    104.4,
+    108.9,
+    122.7,
+    108.9,
+    171.3,
+    101.3,
+    107.8,
+    105.5,
+    109.9,
+    106.5,
+    144.5,
+    124.4,
+    105.8,
+    null,
+    102.6,
+    106.1,
+    109.1,
+    112.1,
+    106.5,
+    107.5,
+    127.1,
+    103.1,
+    null,
+    129.6,
+    110.2,
+    143.6,
+    99.9,
+    105.1,
+    138.0,
+    103.6,
+    105.7,
+    110.7,
+    115.2,
+    104.4,
+    104.2,
+    117.7,
+    105.6,
+    104.2,
+    102.3,
+    105.0,
+    110.7,
+    103.5,
+    103.7,
+    97.1,
+    118.2,
+    121.6
+  ]
+}

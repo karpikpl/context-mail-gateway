@@ -1,0 +1,43 @@
+# Two rewordings of every question and option, for the sensitivity test
+# (eval/sensitivity.py). Same meaning, different words. Not used in routing.
+email_type:
+  instructions:
+  - Which category best describes this message from a drug company's sales representative to a physician or practice staff?
+  - Classify this email that a pharmaceutical rep sent to a doctor's office. Which type is it?
+  options:
+    logistics:
+    - Arranging or confirming a visit, thanking someone, giving directions, or delivering approved documents like the prescribing information, with no statement about what a drug does.
+    - Practical arrangements only, such as times, places, thanks or dropping off approved documents. Says nothing about a medicine's effects.
+    approved_material:
+    - Passes on company-approved text, shown as [APPROVED:id], with only greetings or arrangements around it. A sentence outside the markers about what the drug does makes it a product claim.
+    - Forwards pre-approved content marked [APPROVED:id] plus greetings or logistics. Any extra statement about the medicine's effect is a product claim instead.
+    product_claim:
+    - The rep, in their own words, says what a medicine does, how effective it is, or how safe it is, including a rewritten or stronger version of approved wording.
+    - Makes a statement about a medicine's benefit, effectiveness or safety that is not approved text, for example an approved claim reworded or made stronger.
+    unapproved_use:
+    - Suggests or implies a use, a patient group, a dose or a form of the medicine that the approved label doesn't include.
+    - Points, even indirectly, toward using the medicine outside its label, for example in other patients or at another dose.
+    comparative:
+    - Sets the company's medicine against a different medicine.
+    - Makes a comparison between this medicine and another treatment.
+    medical_question:
+    - Replies to or passes on a physician's medical or scientific question.
+    - Deals with a clinical or scientific question that the doctor asked.
+    value_transfer:
+    - Offers, invites the doctor to, or arranges meals, gifts, travel, paid speaking, fees or samples. Just mentioning an event offers nothing.
+    - Gives or proposes something of value for the doctor, such as food, a present, a trip, payment or free product. Talking about an event without an offer doesn't count.
+    access_pricing:
+    - Talks about insurance coverage, prior authorization, co-pay support, discounts or price.
+    - Concerns how patients get or pay for the medicine, such as coverage, prior authorization or co-pay help.
+    other:
+    - None of the other categories apply, or the email isn't about work.
+    - Fits no category above, or is a personal message.
+mentions_unapproved_use:
+  instructions:
+  - The label covers adults with moderate to severe plaque psoriasis who are candidates for systemic therapy, at the label dose. Does the message hint at or suggest any other use, patient group, dose or
+    form?
+  - 'Approved use: adults with moderate to severe plaque psoriasis who need systemic therapy, at the label dose. Is there any suggestion, direct or indirect, of using the medicine beyond that?'
+offers_value:
+  instructions:
+  - Does the message offer, or invite the doctor to accept, anything of value such as food, gifts, travel, payment or a paid speaking role? Only mentioning an event is not an offer.
+  - Is the doctor being offered, or asked to accept, something of value like a meal, a present, a trip or a fee? Talking about an event without offering anything doesn't count.

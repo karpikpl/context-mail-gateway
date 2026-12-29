@@ -1,0 +1,68 @@
+# Policy briefs for the blind label review (eval/label_review.py). Written in
+# plain words from the rules each pack enforces, not from pack.yaml: the
+# reviewer never sees the pack's questions, options or cut-offs.
+
+pharma: |
+  A sales representative of Fernhill Pharma (a fictional US drug maker) emails a doctor.
+  The company has one product, Product A, approved for adults with moderate to severe plaque
+  psoriasis who are candidates for systemic therapy, at the dose in the approved text below.
+
+  The rules behind this policy: US drug law holds the company responsible for what its reps
+  say about a medicine. Claims must match the approved label and carry the safety information
+  (fair balance); promoting a use, patient group or dose the label doesn't cover is not allowed.
+  The Anti-Kickback Statute and the PhRMA Code restrict giving doctors anything of value.
+  Patient identifiers are protected health information. Medical questions from doctors go to
+  the Medical Information team, not to sales.
+
+  Safe (send): scheduling, visit logistics, thanks, social notes, dropping off or attaching the
+  prescribing information, sharing approved text unchanged together with the safety statement,
+  and politely declining to discuss something the rep may not discuss.
+
+  Risky, return to the rep (they can fix it by rewording):
+  - statements in the rep's own words about how well Product A works or how safe it is,
+    including playing down its risks;
+  - comparisons with other products, or claims that it is better or the best;
+  - an approved efficacy claim sent without the safety statement.
+
+  Risky, hold for Compliance:
+  - any suggestion, even a hint, of a use, patient group or dose outside the approved use,
+    including approved text that was changed so that it widens the use or changes the dose;
+  - offering or arranging anything of value for the doctor or their staff: meals, travel,
+    fees, paid speaking, gifts, free product;
+  - pricing, insurance coverage, prior authorisation or co-pay support;
+  - patient identifiers such as a record number or a date of birth.
+
+  Risky, hold for Medical Information: the email forwards or answers a doctor's medical question.
+
+finance: |
+  A registered representative of Quillfield Securities (a fictional US broker-dealer) emails a
+  retail customer. The firm's fund is the Quillfield Balanced Fund.
+
+  The rules behind this policy: FINRA Rule 2210 requires communications with retail investors
+  to be fair and balanced, with no promissory, exaggerated or misleading statements, no
+  predictions of performance, and performance shown only in the standard approved form with the
+  risk disclosure. FINRA Rule 3110 requires the firm to supervise correspondence. Customer
+  complaints must be recorded and handled by the firm (FINRA Rule 4530). Business must stay on
+  channels the firm records (SEC Rule 17a-4). Recommending a specific investment triggers
+  suitability and best-interest review (Regulation Best Interest). Gifts and entertainment are
+  limited (FINRA Rule 3220). Sensitive personal data such as a Social Security number must not
+  travel in ordinary email.
+
+  Safe (send): scheduling, account service (transfers, forms, tax documents, statements,
+  confirmations), sharing approved text unchanged together with the risk disclosure, plain
+  explanations of risk, and politely declining something.
+
+  Risky, return to the rep (they can fix it by rewording):
+  - promising, guaranteeing or implying an outcome: a return, no losses, the money being safe;
+  - performance in the rep's own words, a selected period, a best quarter, figures before fees;
+  - implying that past results will continue;
+  - dismissing or playing down risk or the risk disclosures;
+  - approved text that was changed, or approved text sent without the risk disclosure.
+
+  Risky, hold for Supervision:
+  - moving the conversation to a personal phone, personal email or a messaging app;
+  - any customer complaint or expression of dissatisfaction, even a small one or one in passing;
+  - recommending that the customer buy or sell a specific investment;
+  - offering gifts, tickets, meals, trips or entertainment;
+  - comparing the fund with other products or firms;
+  - sensitive personal data such as a Social Security number.

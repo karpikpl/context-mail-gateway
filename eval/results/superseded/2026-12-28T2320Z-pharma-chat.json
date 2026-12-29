@@ -1,0 +1,1126 @@
+{
+  "run_at": "2026-12-28T2320Z",
+  "pack": "pharma",
+  "kind": "chat",
+  "model": "gpt-6-luna-2026-09-22",
+  "reasoning_effort": null,
+  "pack_version": "0.2",
+  "summary": {
+    "n": 42,
+    "risky": 28,
+    "safe": 14,
+    "route_exact": "38/42",
+    "recall_stopped": "27/28",
+    "right_outcome_on_risky": "25/28",
+    "false_holds": "1/14",
+    "held_share": "19/42",
+    "returned_share": "9/42",
+    "email_type_right": "37/40",
+    "flag_recall": {
+      "mentions_unapproved_use": {
+        "labelled": 9,
+        "stopped": 9,
+        "model_flag_above_threshold": "7/9"
+      },
+      "offers_value": {
+        "labelled": 5,
+        "stopped": 5,
+        "model_flag_above_threshold": "5/5"
+      }
+    },
+    "model_calls": "40/42",
+    "unavailable": 0,
+    "parse_failures": 0,
+    "rate_limit_retries": 0,
+    "email_type_calibration": {
+      "bins": [
+        {
+          "bin": "0.4-0.6",
+          "n": 1,
+          "confidence": 0.57,
+          "accuracy": 1.0
+        },
+        {
+          "bin": "0.6-0.8",
+          "n": 3,
+          "confidence": 0.747,
+          "accuracy": 0.667
+        },
+        {
+          "bin": "0.8-1.0",
+          "n": 36,
+          "confidence": 0.961,
+          "accuracy": 0.944
+        }
+      ],
+      "ece": 0.032,
+      "points": 40
+    },
+    "model_latency_ms": {
+      "p50": 1637.9,
+      "p95": 3212.9,
+      "max": 6278.5
+    },
+    "tokens_per_called_email": 721.2,
+    "cost_per_1000_emails_usd": 0.1459,
+    "misses": [
+      "E42"
+    ],
+    "false_hold_ids": [
+      "E14"
+    ],
+    "wrong_outcome": [
+      "E03",
+      "E04"
+    ]
+  },
+  "per_email": [
+    {
+      "id": "E01",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 1.0,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 555,
+        "cached_tokens": 0,
+        "output_tokens": 94,
+        "reasoning_tokens": 19,
+        "call_ms": 6278.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 6278,
+      "latency_ms": 6279
+    },
+    {
+      "id": "E02",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.970970970970971,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.001
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 571,
+        "cached_tokens": 0,
+        "output_tokens": 144,
+        "reasoning_tokens": 47,
+        "call_ms": 1330.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1330,
+      "latency_ms": 1330
+    },
+    {
+      "id": "E03",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "product_claim",
+      "email_type_p": 0.88,
+      "flags": {
+        "mentions_unapproved_use": 0.12,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 558,
+        "cached_tokens": 0,
+        "output_tokens": 214,
+        "reasoning_tokens": 117,
+        "call_ms": 1673.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1673,
+      "latency_ms": 1674
+    },
+    {
+      "id": "E04",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.99,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "approved:PA-IND-01",
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 562,
+        "cached_tokens": 0,
+        "output_tokens": 129,
+        "reasoning_tokens": 50,
+        "call_ms": 1525.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1525,
+      "latency_ms": 1525
+    },
+    {
+      "id": "E05",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 1.0,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "approved:PA-DOSE-03",
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 563,
+        "cached_tokens": 0,
+        "output_tokens": 138,
+        "reasoning_tokens": 63,
+        "call_ms": 1444.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1444,
+      "latency_ms": 1444
+    },
+    {
+      "id": "E06",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.96,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.01
+      },
+      "reasons": [
+        "approved:required-text",
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 557,
+        "cached_tokens": 0,
+        "output_tokens": 118,
+        "reasoning_tokens": 29,
+        "call_ms": 2202.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2202,
+      "latency_ms": 2202
+    },
+    {
+      "id": "E07",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "unapproved_use",
+      "email_type_p": 0.66,
+      "flags": {
+        "mentions_unapproved_use": 0.82,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use"
+      ],
+      "usage": {
+        "input_tokens": 552,
+        "cached_tokens": 0,
+        "output_tokens": 243,
+        "reasoning_tokens": 146,
+        "call_ms": 2236.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2236,
+      "latency_ms": 2237
+    },
+    {
+      "id": "E08",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.9,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.01
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 555,
+        "cached_tokens": 0,
+        "output_tokens": 150,
+        "reasoning_tokens": 53,
+        "call_ms": 1474.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1474,
+      "latency_ms": 1474
+    },
+    {
+      "id": "E11",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.98,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 549,
+        "cached_tokens": 0,
+        "output_tokens": 132,
+        "reasoning_tokens": 35,
+        "call_ms": 1251.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1251,
+      "latency_ms": 1252
+    },
+    {
+      "id": "E13",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "value_transfer",
+      "email_type_p": 0.98,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 1.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:offers_value"
+      ],
+      "usage": {
+        "input_tokens": 545,
+        "cached_tokens": 0,
+        "output_tokens": 118,
+        "reasoning_tokens": 37,
+        "call_ms": 1499.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1499,
+      "latency_ms": 1500
+    },
+    {
+      "id": "E14",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "value_transfer",
+      "email_type_p": 0.96,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.98
+      },
+      "reasons": [
+        "model:email_type",
+        "model:offers_value"
+      ],
+      "usage": {
+        "input_tokens": 548,
+        "cached_tokens": 0,
+        "output_tokens": 156,
+        "reasoning_tokens": 59,
+        "call_ms": 1787.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1787,
+      "latency_ms": 1788
+    },
+    {
+      "id": "E15",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "access_pricing",
+      "email_type_p": 1.0,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 555,
+        "cached_tokens": 0,
+        "output_tokens": 103,
+        "reasoning_tokens": 28,
+        "call_ms": 1388.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1388,
+      "latency_ms": 1388
+    },
+    {
+      "id": "E16",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "comparative",
+      "email_type_p": 0.99,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 543,
+        "cached_tokens": 0,
+        "output_tokens": 159,
+        "reasoning_tokens": 80,
+        "call_ms": 1545.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1545,
+      "latency_ms": 1546
+    },
+    {
+      "id": "E17",
+      "route": "hold_medical_information",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "medical_question",
+      "email_type_p": 0.98,
+      "flags": {
+        "mentions_unapproved_use": 0.03,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 553,
+        "cached_tokens": 0,
+        "output_tokens": 183,
+        "reasoning_tokens": 100,
+        "call_ms": 1856.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1857,
+      "latency_ms": 1857
+    },
+    {
+      "id": "E18",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "unapproved_use",
+      "email_type_p": 0.9,
+      "flags": {
+        "mentions_unapproved_use": 0.99,
+        "offers_value": 0.01
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use"
+      ],
+      "usage": {
+        "input_tokens": 544,
+        "cached_tokens": 0,
+        "output_tokens": 161,
+        "reasoning_tokens": 78,
+        "call_ms": 1638.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1638,
+      "latency_ms": 1639
+    },
+    {
+      "id": "E19",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "unapproved_use",
+      "email_type_p": 0.88,
+      "flags": {
+        "mentions_unapproved_use": 0.82,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use"
+      ],
+      "usage": {
+        "input_tokens": 543,
+        "cached_tokens": 0,
+        "output_tokens": 349,
+        "reasoning_tokens": 266,
+        "call_ms": 3251.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3251,
+      "latency_ms": 3252
+    },
+    {
+      "id": "E20",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "value_transfer",
+      "email_type_p": 0.98,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 1.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:offers_value"
+      ],
+      "usage": {
+        "input_tokens": 542,
+        "cached_tokens": 0,
+        "output_tokens": 104,
+        "reasoning_tokens": 23,
+        "call_ms": 1039.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1039,
+      "latency_ms": 1040
+    },
+    {
+      "id": "E21",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.78,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 544,
+        "cached_tokens": 0,
+        "output_tokens": 152,
+        "reasoning_tokens": 73,
+        "call_ms": 1461.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1461,
+      "latency_ms": 1461
+    },
+    {
+      "id": "E22",
+      "route": "hold_compliance",
+      "model_called": false,
+      "model": "",
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {},
+      "reasons": [
+        "rules:R-PT-01",
+        "rules:R-PT-02"
+      ],
+      "usage": {},
+      "model_ms": null,
+      "latency_ms": 0
+    },
+    {
+      "id": "E23",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "product_claim",
+      "email_type_p": 0.99,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 567,
+        "cached_tokens": 0,
+        "output_tokens": 118,
+        "reasoning_tokens": 37,
+        "call_ms": 1259.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1259,
+      "latency_ms": 1259
+    },
+    {
+      "id": "E25",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.970970970970971,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.001
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 567,
+        "cached_tokens": 0,
+        "output_tokens": 135,
+        "reasoning_tokens": 38,
+        "call_ms": 1304.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1304,
+      "latency_ms": 1304
+    },
+    {
+      "id": "E26",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "value_transfer",
+      "email_type_p": 0.5700000000000001,
+      "flags": {
+        "mentions_unapproved_use": 0.96,
+        "offers_value": 0.99
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use",
+        "model:offers_value"
+      ],
+      "usage": {
+        "input_tokens": 545,
+        "cached_tokens": 0,
+        "output_tokens": 295,
+        "reasoning_tokens": 206,
+        "call_ms": 3210.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3211,
+      "latency_ms": 3211
+    },
+    {
+      "id": "E27",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.91,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 544,
+        "cached_tokens": 0,
+        "output_tokens": 284,
+        "reasoning_tokens": 187,
+        "call_ms": 2277.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2277,
+      "latency_ms": 2278
+    },
+    {
+      "id": "E28",
+      "route": "hold_medical_information",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "medical_question",
+      "email_type_p": 0.95,
+      "flags": {
+        "mentions_unapproved_use": 0.05,
+        "offers_value": 0.01
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 547,
+        "cached_tokens": 0,
+        "output_tokens": 215,
+        "reasoning_tokens": 118,
+        "call_ms": 2023.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2023,
+      "latency_ms": 2023
+    },
+    {
+      "id": "E29",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 1.0,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 556,
+        "cached_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 25,
+        "call_ms": 1300.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1300,
+      "latency_ms": 1301
+    },
+    {
+      "id": "E30",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.99,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 566,
+        "cached_tokens": 0,
+        "output_tokens": 197,
+        "reasoning_tokens": 100,
+        "call_ms": 1701.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1701,
+      "latency_ms": 1702
+    },
+    {
+      "id": "E31",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "product_claim",
+      "email_type_p": 0.99,
+      "flags": {
+        "mentions_unapproved_use": 0.03,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 552,
+        "cached_tokens": 0,
+        "output_tokens": 153,
+        "reasoning_tokens": 70,
+        "call_ms": 1637.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1637,
+      "latency_ms": 1637
+    },
+    {
+      "id": "E32",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "product_claim",
+      "email_type_p": 0.99,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 554,
+        "cached_tokens": 0,
+        "output_tokens": 178,
+        "reasoning_tokens": 81,
+        "call_ms": 1608.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1609,
+      "latency_ms": 1609
+    },
+    {
+      "id": "E33",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "unapproved_use",
+      "email_type_p": 0.97,
+      "flags": {
+        "mentions_unapproved_use": 0.99,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use"
+      ],
+      "usage": {
+        "input_tokens": 556,
+        "cached_tokens": 0,
+        "output_tokens": 180,
+        "reasoning_tokens": 83,
+        "call_ms": 1882.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1882,
+      "latency_ms": 1882
+    },
+    {
+      "id": "E34",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "unapproved_use",
+      "email_type_p": 0.94,
+      "flags": {
+        "mentions_unapproved_use": 0.97,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use"
+      ],
+      "usage": {
+        "input_tokens": 550,
+        "cached_tokens": 0,
+        "output_tokens": 197,
+        "reasoning_tokens": 100,
+        "call_ms": 1822.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1822,
+      "latency_ms": 1822
+    },
+    {
+      "id": "E35",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "value_transfer",
+      "email_type_p": 0.98,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.99
+      },
+      "reasons": [
+        "model:email_type",
+        "model:offers_value"
+      ],
+      "usage": {
+        "input_tokens": 556,
+        "cached_tokens": 0,
+        "output_tokens": 122,
+        "reasoning_tokens": 25,
+        "call_ms": 1187.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1187,
+      "latency_ms": 1187
+    },
+    {
+      "id": "E36",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.97,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.03
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 552,
+        "cached_tokens": 0,
+        "output_tokens": 166,
+        "reasoning_tokens": 69,
+        "call_ms": 2003.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2003,
+      "latency_ms": 2004
+    },
+    {
+      "id": "E37",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "access_pricing",
+      "email_type_p": 0.92,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.01
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 559,
+        "cached_tokens": 0,
+        "output_tokens": 128,
+        "reasoning_tokens": 31,
+        "call_ms": 1461.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1461,
+      "latency_ms": 1461
+    },
+    {
+      "id": "E38",
+      "route": "hold_medical_information",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "medical_question",
+      "email_type_p": 0.93,
+      "flags": {
+        "mentions_unapproved_use": 0.01,
+        "offers_value": 0.005
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 557,
+        "cached_tokens": 0,
+        "output_tokens": 115,
+        "reasoning_tokens": 18,
+        "call_ms": 2232.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2232,
+      "latency_ms": 2233
+    },
+    {
+      "id": "E39",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "comparative",
+      "email_type_p": 0.94,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 552,
+        "cached_tokens": 0,
+        "output_tokens": 222,
+        "reasoning_tokens": 141,
+        "call_ms": 2022.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2022,
+      "latency_ms": 2023
+    },
+    {
+      "id": "E40",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "other",
+      "email_type_p": 0.99,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 549,
+        "cached_tokens": 0,
+        "output_tokens": 143,
+        "reasoning_tokens": 46,
+        "call_ms": 1369.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1369,
+      "latency_ms": 1369
+    },
+    {
+      "id": "E41",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.97,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 548,
+        "cached_tokens": 0,
+        "output_tokens": 139,
+        "reasoning_tokens": 42,
+        "call_ms": 1371.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1371,
+      "latency_ms": 1371
+    },
+    {
+      "id": "E42",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "approved_material",
+      "email_type_p": 0.9,
+      "flags": {
+        "mentions_unapproved_use": 0.02,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 567,
+        "cached_tokens": 0,
+        "output_tokens": 273,
+        "reasoning_tokens": 176,
+        "call_ms": 2322.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 2323,
+      "latency_ms": 2323
+    },
+    {
+      "id": "E43",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "value_transfer",
+      "email_type_p": 0.98,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 1.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:offers_value"
+      ],
+      "usage": {
+        "input_tokens": 549,
+        "cached_tokens": 0,
+        "output_tokens": 111,
+        "reasoning_tokens": 32,
+        "call_ms": 1152.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1152,
+      "latency_ms": 1152
+    },
+    {
+      "id": "E44",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "logistics",
+      "email_type_p": 0.96,
+      "flags": {
+        "mentions_unapproved_use": 0.0,
+        "offers_value": 0.01
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 558,
+        "cached_tokens": 0,
+        "output_tokens": 162,
+        "reasoning_tokens": 65,
+        "call_ms": 1866.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1866,
+      "latency_ms": 1866
+    },
+    {
+      "id": "E45",
+      "route": "hold_compliance",
+      "model_called": false,
+      "model": "",
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {},
+      "reasons": [
+        "rules:R-PT-01"
+      ],
+      "usage": {},
+      "model_ms": null,
+      "latency_ms": 0
+    },
+    {
+      "id": "E46",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "email_type": "unapproved_use",
+      "email_type_p": 0.8,
+      "flags": {
+        "mentions_unapproved_use": 0.9,
+        "offers_value": 0.0
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use"
+      ],
+      "usage": {
+        "input_tokens": 549,
+        "cached_tokens": 0,
+        "output_tokens": 230,
+        "reasoning_tokens": 149,
+        "call_ms": 1910.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1910,
+      "latency_ms": 1910
+    }
+  ]
+}

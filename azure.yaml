@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+# azd up: builds the gateway image, provisions infra/main.bicep into
+# rg-context-mail-gateway, creates the gateway's certificate in Key Vault,
+# then deploys the image to Container Apps.
+name: context-mail-gateway
+infra:
+  provider: bicep
+  path: infra
+  module: main
+services:
+  gateway:
+    project: .
+    language: python
+    host: containerapp
+    docker:
+      path: Dockerfile
+      context: .
+hooks:
+  postprovision:
+    posix:
+      shell: sh
+      run: infra/hooks/postprovision.sh
+      continueOnError: false

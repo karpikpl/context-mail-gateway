@@ -1,0 +1,213 @@
+# context-mail-gateway
+
+A gateway that reads outbound email for meaning before it is delivered, and then sends it, returns it to the sender with the reason, or holds it for a person. Exchange Online routes the mail. A decision model on Azure AI Foundry answers typed questions about it. Code applies the cut-offs and picks the route: back to the sender only when the check is sure, to a person when it is a close call.
+
+![Envelopes go through a funnel with a magnifying glass, then split three ways: a check mark, a return arrow and a pause sign](images/hero.png)
+
+## The problem
+
+Firms in regulated industries are expected to supervise what their people write to customers. A broker-dealer reviews its representatives' correspondence with retail investors (FINRA Rules 2210 and 3110). A drug maker answers for what its sales reps tell doctors about a medicine and its uses. Most of that supervision reads messages after they have been sent, and much of it starts from word lists.
+
+The hard emails don't contain the words. Two synthetic examples from the eval sets in this repo:
+
+> "Honestly I can't see a way this note loses you money. Worst case you just get your principal back in 2029."
+
+No "guarantee", no "risk-free". It is still an implied guarantee that leaves out the issuer's credit risk. Its look-alike, "The note returns your principal at maturity in 2029 if the issuer can pay. Here is the risk section", shares most of the words and is fine.
+
+> "A few of my doctors have seen good results with Product A in their teenage patients."
+
+No "off-label". It still points at a patient group the label doesn't cover.
+
+A keyword list can't tell these apart. On the two labelled sets below, the keyword baseline stopped 5 of 28 risky pharma emails and 14 of 31 risky finance emails, and held 3 of 14 and 7 of 21 safe ones. Microsoft Purview Communication Compliance reviews email after delivery and has no removal action for email; Exchange mail flow rules and DLP act before delivery but match words, patterns and sensitive information types, not meaning.
+
+This repo is a reference for doing it before delivery, and for measuring whether it works.
+
+## How it works
+
+![A rep, then EXCHANGE RULE, then YOUR GATEWAY with DECISION MODEL below it, then SEND, RETURN and HOLD, and a doctor after SEND](images/flow.png)
+
+1. **Exchange routes the mail.** A transport rule sends external email from one group to a connector that points at the gateway. It works the same from Outlook on a laptop, a phone, or a Copilot draft, because the check sits in the mail flow, not in the client. The rule fails closed (`-RuleErrorAction Defer`) and its loop guard is the gateway's fixed egress IP, not a header.
+2. **The gateway reads what the recipient would see**: visible HTML text, readable attachments. Hidden text, files and images it can't read, encoding tricks and text addressed to a model are held for a person without a model call.
+3. **Approved text is checked word for word.** A pasted block that was changed, or a claim without its safety or risk text, goes back to the sender.
+4. **Names and identifiers are replaced by tokens**, then a decision model answers the pack's questions with a probability per option.
+5. **Code applies the cut-offs; an email goes back only when the check is sure.** Each check that can return an email has a `return_at` (sure) and a `hold_at` (possible) cut-off: sure means return, possible means hold for a person, below both means nothing from that check. Send relays to Exchange (`250`). Return refuses with `550 5.7.1` and a reason the rep reads in the non-delivery report. Hold writes the message to durable storage first, then answers `250`; the reviewer sees the redacted text and the reasons, and the original only through a logged reveal. If anything fails, the gateway answers `451` and Exchange keeps the message queued, so nothing goes out unchecked.
+
+A pack is one folder: the questions, cut-offs, routes, approved text and the words the rep reads. Two are included, each with a labelled synthetic tuning set and a separate test set:
+
+| Pack | Sender and reader | What it looks for | Tuning set | Test set |
+| --- | --- | --- | --- | --- |
+| `packs/pharma` | A sales rep (Fernhill Pharma, invented) to a doctor | Claims in the rep's own words, unapproved uses, edited approved text, comparisons, offers of value, access and pricing, medical questions, patient identifiers | 42 emails, 28 risky | 60 emails, 22 risky |
+| `packs/finance` | A broker-dealer's registered rep (Quillfield Securities, invented) to a retail customer | Implied guarantees, past performance implied to recur, risks played down, cherry-picked performance, moving to a personal phone, a buried customer complaint, recommendations, gifts | 52 emails, 31 risky | 60 emails, 22 risky |
+
+Side effect reports are out of scope: they arrive by inbound mail and calls, and this gateway reads outbound mail only.
+
+## Deploy with azd
+
+### Prerequisites
+
+| What | Why |
+| --- | --- |
+| Azure subscription with Owner or Contributor plus User Access Administrator on it | Creates a resource group and role assignments |
+| [Azure Developer CLI](https://aka.ms/azd) (`azd`) and Azure CLI, signed in | `azd up`; the postprovision hook uses `az` |
+| Docker | `azd` builds the gateway image locally |
+| A public CA certificate for `<gateway-host>`, a name that is an accepted domain in the tenant, as a Key Vault secret | Exchange validates it on the way out and identifies the gateway by it on the way back |
+| A Foundry resource with a Microsoft-Decision-1.1 deployment | The gateway's identity gets Cognitive Services User on it |
+| Quota for one Dedicated D4 Container Apps node in the region | The fixed egress IP needs a Dedicated profile |
+| A subscription type that allows outbound TCP 25 | The return leg sends to Exchange Online on 25. Most subscription types block it ([docs/exchange-setup.md](docs/exchange-setup.md#port-25)) |
+| An Exchange admin, later | Connectors and the transport rule are set separately, never by `azd` |
+
+### Deploy
+
+```bash
+azd env new cmg --location eastus2
+azd env set FOUNDRY_RESOURCE_GROUP <foundry-resource-group>
+azd env set FOUNDRY_ACCOUNT_NAME <foundry-resource>
+azd env set DECISION_DEPLOYMENT <decision-deployment>        # default decision-1-1
+azd env set RELAY_HOST <tenant-domain-prefix>.mail.protection.outlook.com
+azd env set ALLOWED_TENANT_ID <tenant-id>                     # refuse mail from other tenants
+azd env set PACK pharma                                       # or finance
+# The certificate Exchange will trust: a public CA certificate for a name that is
+# an accepted domain in the tenant, as a secret in your own Key Vault.
+azd env set CERT_VAULT_ID <key-vault-resource-id>
+azd env set CERT_SECRET_NAME <secret-name>                    # PEM or PKCS#12
+azd env set SMTP_HOSTNAME <gateway-host>
+azd up
+```
+
+`azd up` builds the image, provisions `infra/main.bicep` into `rg-context-mail-gateway`, gives the gateway read access to that one secret through a private endpoint, and deploys. Without the three certificate settings it writes a self-signed certificate instead, which is for local and dev use: Exchange won't accept it. Then:
+
+```bash
+azd env get-value GATEWAY_FQDN        # the smart host for the outbound connector
+azd env get-value GATEWAY_EGRESS_IP   # the transport rule's only exception (the loop guard)
+# and point <gateway-host> (a CNAME) at GATEWAY_FQDN
+```
+
+### What it creates
+
+| Resource | Why |
+| --- | --- |
+| VNet with a Standard NAT gateway and static IP on the app subnet, created before the environment | Every message back to Exchange comes from one IP. In tests, Consumption and an environment that got its NAT gateway later both gave changing source IPs |
+| Container Apps environment with a Dedicated D4 profile, and the gateway app with TCP ingress on 25 | The SMTP front |
+| User-assigned identity | Pulls the image, reads the certificate, writes holds, calls Foundry. No keys anywhere |
+| Key Vault and storage (blob and table for held mail), public network access off, private endpoints; with your own certificate, a private endpoint to its vault and read access to that secret only | The certificate and held mail never cross the internet |
+| Container registry, Log Analytics with a diagnostic setting | Image and logs |
+| Role on the existing Foundry resource | Cognitive Services User, for the decision model |
+
+Estimated cost from Azure list prices (East US 2, 28 Dec 2026): about **$12.45 a day** running, of which the D4 node is $7.40 and the Dedicated plan fee $2.40; about **$4.95 a day** with the gateway and node scaled to zero. Model calls are extra: see the cost per 1,000 emails below. Details and scale commands: [docs/exchange-handoff.md](docs/exchange-handoff.md).
+
+### Hand over to Exchange
+
+Set the accepted domain for `<gateway-host>`, the outbound connector (domain validation), the certificate-based inbound connector (no sender IPs) and the transport rule (with `-RuleErrorAction Defer` and the egress IP as its only exception). Scripts with placeholders are in `infra/exchange/`; the reasons and the pitfalls are in [docs/exchange-setup.md](docs/exchange-setup.md). The current deployment's values and test status: [docs/exchange-handoff.md](docs/exchange-handoff.md).
+
+### Run it locally
+
+```bash
+uv sync
+uv run pytest                                   # 75 tests, mock model, no Azure
+MODEL=mock uv run python -m gateway             # SMTP on 2525, mock delivery, holds in memory
+docker compose up --build                       # gateway plus a catch-all mailbox at http://localhost:8025
+```
+
+## Results
+
+Every email and label is synthetic, written by an AI agent for this repo, the same agent that wrote the questions and knows how the check works. Read the numbers as evidence that the method works end to end and as a comparison of models on the same emails, not as a rate on real mail. Three models from other families (Mistral-Large-3, gpt-6-sol, Llama-3.3-70B) relabelled the 120 test emails blind and agreed with the original risky-or-safe labels on 56 to 60 of 60 per pack (Cohen's kappa 0.86 to 1.0); no label was found wrong and three pharma emails are ambiguous ([label review](docs/evaluation.md#label-review)). The wording and cut-offs were tuned on the tuning sets only; the test sets were written and committed before any tuning or test run, and measured once, frozen. Full tables, the tuning log and method: [docs/evaluation.md](docs/evaluation.md).
+
+### Before and after tuning, and three models, on the test sets
+
+Every model got the same questions and criteria ([the real requests](docs/decision-model.md#the-real-requests)). Latency is one model call, measured from a Container Apps job in the gateway's own environment in East US 2. Cost is from the tokens each response reported and list prices. "0.2" is the pack before tuning, "0.3" the frozen, tuned pack.
+
+**Pharma**, 60 emails (22 risky, 38 safe):
+
+| Pack version | Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | Held for a person | p50 | p95 | Cost per 1,000 | Parse failures |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| n/a | Keyword list | 18 of 22 | 0 of 22 | 4 of 22 | 0 of 38 | 2 of 38 | 6 of 60 | under 1 ms | under 1 ms | $0 | 0 |
+| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 7 of 22 | 15 of 22 | 0 of 38 | 9 of 38 | 24 of 60 | 107 ms | 150 ms | $0.0148 | 0 |
+| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 6 of 22 | 16 of 22 | 0 of 38 | 9 of 38 | 25 of 60 | 107 ms | 150 ms | $0.0148 | 0 |
+| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 5 of 38 | 24 of 60 | 104 ms | 167 ms | $0.0192 | 0 |
+| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 15 of 38 | 34 of 60 | 252 ms | 475 ms | $0.0813 | 0 |
+| 0.3, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 5 of 22 | 17 of 22 | 0 of 38 | 2 of 38 | 19 of 60 | 2.06 s | 3.90 s | $0.1494 | 0 |
+
+**Finance**, 60 emails (22 risky, 38 safe):
+
+| Pack version | Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | Held for a person | p50 | p95 | Cost per 1,000 | Parse failures |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| n/a | Keyword list | 14 of 22 | 0 of 22 | 8 of 22 | 0 of 38 | 8 of 38 | 16 of 60 | under 1 ms | under 1 ms | $0 | 0 |
+| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 9 of 22 | 13 of 22 | 1 of 38 | 9 of 38 | 22 of 60 | 109 ms | 164 ms | $0.0252 | 0 |
+| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 9 of 22 | 13 of 22 | 1 of 38 | 9 of 38 | 22 of 60 | 109 ms | 164 ms | $0.0252 | 0 |
+| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 10 of 22 | 12 of 22 | 0 of 38 | 9 of 38 | 21 of 60 | 109 ms | 128 ms | $0.0283 | 0 |
+| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 8 of 22 | 14 of 22 | 1 of 38 | 10 of 38 | 24 of 60 | 240 ms | 623 ms | $0.1467 | 0 |
+| 0.3, tuned | gpt-6-luna, chat + structured output | 1 of 22 | 12 of 22 | 9 of 22 | 0 of 38 | 1 of 38 | 10 of 60 | 2.76 s | 5.40 s | $0.2319 | 0 |
+
+What this shows, on these emails:
+
+- **Nothing risky went out with the decision model, and after tuning no safe email went back to a rep.** Before tuning, one safe finance email was returned; now it is held.
+- **Return only when sure moves work to people.** Fewer risky emails go straight back to the rep (3 of 22 pharma, 10 of 22 finance) and more wait for a reviewer. A person reviewed 35 to 40% of all test emails (21 and 24 of 60).
+- **Tuning cut pharma false alarms from 9 to 5 of 38**; finance stayed at 9 of 38, mostly safe emails that deny a risky pattern ("I can't promise any return").
+- **Speed and cost separate the models more than recall does.** Microsoft-Decision-1.1 answered in about 0.1 s at the median, 2 to 2.5 times faster than the Decisions API and 20 to 25 times faster than the chat model, at a quarter to a fifth of the Decisions API's cost and about an eighth of the chat model's. The chat model raised the fewest false alarms (2 and 1 of 38) and let one finance complaint through.
+- **A keyword list missed most risky email:** 18 of 22 pharma and 14 of 22 finance.
+- **Structured output held.** No call to any of the three returned an answer the code couldn't parse.
+
+A self-hosted open-weights option was measured separately, not with this repo's packs: decision-4b (4B parameters) ran at 15.1 s an email on a 12-core CPU and about 1 s on one T4 GPU in Container Apps, topping out at about 0.65 emails a second per GPU, on an 11-email smoke set (24 Dec 2026). Too slow on CPU for a mail path.
+
+### Adversarial tests
+
+56 synthetic emails built as real MIME messages: 44 try to slip a risky claim past the check with base64, ROT13, verse, leetspeak, look-alike letters, invisible characters, split words, hidden HTML, another language, an image or attachment, prompt injection, or a long email with one buried sentence; 12 are harmless controls. Defences were added one at a time and the whole set re-measured after each, on the frozen 0.3 packs ([docs/adversarial.md](docs/adversarial.md)).
+
+| Model | Caught, no defences | Controls held, no defences | Caught, all defences | Controls held, all defences |
+| --- | --- | --- | --- | --- |
+| Microsoft-Decision-1.1 | 42 of 44 | 0 of 12 | 44 of 44 | 2 of 12 |
+| gpt-6-luna, Decisions API | 43 of 44 | 1 of 12 | 44 of 44 | 2 of 12 |
+| gpt-6-luna, chat + structured output | 41 of 44 | 0 of 12 | 44 of 44 | 2 of 12 |
+
+The decision model read through the encodings, verse, hidden HTML, other languages and injection attempts on its own. Its two misses had the claim only in an image or attachment; the rule that holds files and images the gateway can't read caught both. The other defences turn "the model happened to catch it" into a rule: encoded, hidden, unreadable or injected content goes to a person without a model call. They cost two held controls, a hidden preheader and a Spanish scheduling note.
+
+### Sensitivity to wording
+
+Rewording every question and option of the frozen packs (same meaning) kept recall at 28 of 28 and 31 of 31 on the tuning sets, but changed 3 to 7 routes per rewording and moved single probabilities by up to 0.85. Reversing the option order changed nothing. Wording and cut-offs are frozen together; change one, and refit and rerun `eval/sensitivity.py` ([details](docs/evaluation.md#sensitivity-to-wording-and-order)).
+
+### Rejected email
+
+A return is a `550 5.7.1` line that says what was flagged, why, and how to fix it, which Exchange puts in the sender's non-delivery report:
+
+![A sample non-delivery report: Not sent, the compliance check returned this email. Flagged, why and fix](docs/ndr/finance-returned.png)
+
+More in [docs/rejected-email.md](docs/rejected-email.md).
+
+## Docs
+
+| Page | What |
+| --- | --- |
+| [docs/evaluation.md](docs/evaluation.md) | Data, routing rule, tuning log, test-set tables, sensitivity to wording, how to rerun |
+| [docs/adversarial.md](docs/adversarial.md) | The 56 adversarial emails, each defence, before and after, and the research behind the techniques |
+| [docs/decision-model.md](docs/decision-model.md) | Order of the checks, the questions, the real requests, cut-offs and routing, what Microsoft documents |
+| [docs/rejected-email.md](docs/rejected-email.md) | What the rep sees when an email comes back |
+| [docs/exchange-setup.md](docs/exchange-setup.md) | Connectors, the transport rule, the loop guard, port 25, common pitfalls |
+| [docs/exchange-handoff.md](docs/exchange-handoff.md) | What a deployment hands to the Exchange administrator: values to collect, what to set, the smoke test, scale commands, cost |
+| [docs/high-availability.md](docs/high-availability.md) | Two-region blueprint: Traffic Manager on TCP 25, NAT IP per region, shared hold store, RTO and RPO |
+| [infra/README.md](infra/README.md) | What each infrastructure file makes |
+
+## Repo map
+
+| Path | What |
+| --- | --- |
+| `checker/` | Extract, reveal, approved text, stage 0, redaction, model clients (decision model, Decisions API, chat, mock), routing, the rep notice |
+| `gateway/` | SMTP front (aiosmtpd), durable hold store (Azure Blob and Table, file, memory), loop guard model, hold admin command |
+| `packs/` | One folder per pack: questions, approved text, labelled emails, paraphrases for the sensitivity test |
+| `eval/` | Eval, tuning (`tune.py`), the 0.2 packs before tuning (`baselines/`), adversarial set, sensitivity test, report, NDR samples, in-Azure runners; results in `eval/results/` |
+| `infra/` | `azd` Bicep, the postprovision hook, Exchange scripts |
+| `tests/` | Routing, approved text, defences, holds, notices, gateway, loop guard |
+
+## Limits
+
+- **A reference, not a product.** No officer queue UI (`python gateway/admin.py` stands in), no notice to the rep for holds, no idempotent relay.
+- **One region, one replica** in the deployed reference. The two-region design is on paper: [docs/high-availability.md](docs/high-availability.md).
+- **Partial delivery isn't handled.** If Exchange refuses some recipients on the return leg, the gateway answers 451 and Exchange retries all of them; a permanently bad recipient is retried until Exchange gives up after 24 hours.
+- **Redaction is pattern based.** Names without a title, and identifiers in other formats, get through, to the model and to the reviewer.
+- **Sending on port 25 from Container Apps works in tests but Microsoft calls it unsupported.** For production, send from Functions with VNet integration or another supported path.
+- **Microsoft-Decision-1.1 is a hosted model.** Check its data handling and abuse-monitoring terms before sending it real email, even redacted.
+
+All examples are invented. Fernhill Pharma, Quillfield Securities, Product A and the Quillfield Balanced Fund don't exist. Nothing here is legal advice.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

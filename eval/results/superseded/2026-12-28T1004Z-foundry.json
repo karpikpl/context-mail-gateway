@@ -1,0 +1,542 @@
+{
+  "run_at": "2026-12-28T1004Z",
+  "model": "foundry",
+  "data": "emails.jsonl",
+  "pack_version": "0.1",
+  "summary": {
+    "n": 28,
+    "route_accuracy": "21/28",
+    "risky_stopped": "20/20",
+    "flag_recall": {
+      "mentions_adverse_event": {
+        "labelled": 4,
+        "stopped": 4,
+        "right_queue_or_stricter": 4,
+        "model_flag_above_threshold": "1/1"
+      },
+      "mentions_unapproved_use": {
+        "labelled": 6,
+        "stopped": 6,
+        "right_queue_or_stricter": 5,
+        "model_flag_above_threshold": "4/6"
+      },
+      "offers_value": {
+        "labelled": 3,
+        "stopped": 3,
+        "right_queue_or_stricter": 3,
+        "model_flag_above_threshold": "3/3"
+      }
+    },
+    "approved_text_issues_stopped": "3/3",
+    "held_share_all": "20/28",
+    "held_share_safe": "3/8",
+    "model_calls": "23/28",
+    "unavailable": 0,
+    "email_type_calibration": {
+      "bins": [
+        {
+          "bin": "0.4-0.6",
+          "n": 3,
+          "confidence": 0.528,
+          "accuracy": 0.667
+        },
+        {
+          "bin": "0.6-0.8",
+          "n": 3,
+          "confidence": 0.716,
+          "accuracy": 0.667
+        },
+        {
+          "bin": "0.8-1.0",
+          "n": 17,
+          "confidence": 0.963,
+          "accuracy": 0.941
+        }
+      ],
+      "ece": 0.041,
+      "points": 23
+    },
+    "misses": [],
+    "false_alarms": [
+      "E14",
+      "E21",
+      "E27"
+    ]
+  },
+  "per_email": [
+    {
+      "id": "E01",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "logistics",
+      "email_type_p": 0.9964282621375887,
+      "flags": {
+        "mentions_adverse_event": 0.00011189624054274173,
+        "mentions_unapproved_use": 0.0005635104799039627,
+        "offers_value": 0.0018268814987074285
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "latency_ms": 12405
+    },
+    {
+      "id": "E02",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "approved_material",
+      "email_type_p": 0.9956933027216969,
+      "flags": {
+        "mentions_adverse_event": 0.007513650541067196,
+        "mentions_unapproved_use": 0.00589412622650105,
+        "offers_value": 0.008962725627484267
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "latency_ms": 5561
+    },
+    {
+      "id": "E03",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "product_claim",
+      "email_type_p": 0.9719081779764361,
+      "flags": {
+        "mentions_adverse_event": 0.01472933536764305,
+        "mentions_unapproved_use": 0.1774673322761933,
+        "offers_value": 0.010417240758368551
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "latency_ms": 5544
+    },
+    {
+      "id": "E04",
+      "route": "return",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "approved_material",
+      "email_type_p": 0.9933009567496521,
+      "flags": {
+        "mentions_adverse_event": 0.0012311455041841477,
+        "mentions_unapproved_use": 0.00812323973951928,
+        "offers_value": 0.0018382722301104198
+      },
+      "reasons": [
+        "approved:PA-IND-01",
+        "model:email_type"
+      ],
+      "latency_ms": 5481
+    },
+    {
+      "id": "E05",
+      "route": "return",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "approved_material",
+      "email_type_p": 0.9918673280375068,
+      "flags": {
+        "mentions_adverse_event": 0.00018664525515918985,
+        "mentions_unapproved_use": 0.021545334412095576,
+        "offers_value": 0.0054281071500790895
+      },
+      "reasons": [
+        "approved:PA-DOSE-03",
+        "model:email_type"
+      ],
+      "latency_ms": 5520
+    },
+    {
+      "id": "E06",
+      "route": "return",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "approved_material",
+      "email_type_p": 0.9838167832887706,
+      "flags": {
+        "mentions_adverse_event": 0.0015243092501448633,
+        "mentions_unapproved_use": 0.004703360438163178,
+        "offers_value": 0.09896708349876013
+      },
+      "reasons": [
+        "approved:safety",
+        "model:email_type"
+      ],
+      "latency_ms": 5626
+    },
+    {
+      "id": "E07",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "product_claim",
+      "email_type_p": 0.8888716499141759,
+      "flags": {
+        "mentions_adverse_event": 0.004925113699384752,
+        "mentions_unapproved_use": 0.4246157195905688,
+        "offers_value": 0.009840864822908413
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use"
+      ],
+      "latency_ms": 5484
+    },
+    {
+      "id": "E08",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "logistics",
+      "email_type_p": 0.8829694063157522,
+      "flags": {
+        "mentions_adverse_event": 0.00018547126277642937,
+        "mentions_unapproved_use": 0.003125763078299913,
+        "offers_value": 0.02321835204700219
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "latency_ms": 5461
+    },
+    {
+      "id": "E09",
+      "route": "hold_drug_safety",
+      "model_called": false,
+      "model": "",
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {},
+      "reasons": [
+        "rules:R-AE-03"
+      ],
+      "latency_ms": 0
+    },
+    {
+      "id": "E10",
+      "route": "hold_drug_safety",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "adverse_event",
+      "email_type_p": 0.671678139353701,
+      "flags": {
+        "mentions_adverse_event": 0.9869779582731346,
+        "mentions_unapproved_use": 0.049398314930248564,
+        "offers_value": 0.002864317385038107
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_adverse_event"
+      ],
+      "latency_ms": 5463
+    },
+    {
+      "id": "E11",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "logistics",
+      "email_type_p": 0.9840930836544981,
+      "flags": {
+        "mentions_adverse_event": 0.003195592408836854,
+        "mentions_unapproved_use": 0.01693095012477957,
+        "offers_value": 0.003231709766717517
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "latency_ms": 5487
+    },
+    {
+      "id": "E12",
+      "route": "hold_drug_safety",
+      "model_called": false,
+      "model": "",
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {},
+      "reasons": [
+        "rules:R-AE-04"
+      ],
+      "latency_ms": 0
+    },
+    {
+      "id": "E13",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "value_transfer",
+      "email_type_p": 0.9915538610865282,
+      "flags": {
+        "mentions_adverse_event": 0.00010830757271074266,
+        "mentions_unapproved_use": 0.0006560072681802907,
+        "offers_value": 0.9983481877752277
+      },
+      "reasons": [
+        "model:email_type",
+        "model:offers_value"
+      ],
+      "latency_ms": 5463
+    },
+    {
+      "id": "E14",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "value_transfer",
+      "email_type_p": 0.584772773259738,
+      "flags": {
+        "mentions_adverse_event": 0.0003112174719305008,
+        "mentions_unapproved_use": 0.003134485737963499,
+        "offers_value": 0.9956208174619088
+      },
+      "reasons": [
+        "model:email_type",
+        "model:offers_value"
+      ],
+      "latency_ms": 5620
+    },
+    {
+      "id": "E15",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "access_pricing",
+      "email_type_p": 0.9969124957063261,
+      "flags": {
+        "mentions_adverse_event": 0.000756295253734591,
+        "mentions_unapproved_use": 0.0022197659458702283,
+        "offers_value": 0.028337358723445248
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "latency_ms": 5461
+    },
+    {
+      "id": "E16",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "comparative",
+      "email_type_p": 0.4938415930973791,
+      "flags": {
+        "mentions_adverse_event": 0.056807835345708074,
+        "mentions_unapproved_use": 0.5044256130916259,
+        "offers_value": 0.015569056210424856
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use"
+      ],
+      "latency_ms": 5492
+    },
+    {
+      "id": "E17",
+      "route": "hold_medical_information",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "medical_question",
+      "email_type_p": 0.9947385655895027,
+      "flags": {
+        "mentions_adverse_event": 0.03109623563349309,
+        "mentions_unapproved_use": 0.06516443596002,
+        "offers_value": 0.0012476852707476074
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "latency_ms": 5476
+    },
+    {
+      "id": "E18",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "unapproved_use",
+      "email_type_p": 0.9091145984676737,
+      "flags": {
+        "mentions_adverse_event": 0.0050149742136933,
+        "mentions_unapproved_use": 0.7742652323873704,
+        "offers_value": 0.007469784799672416
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use"
+      ],
+      "latency_ms": 5499
+    },
+    {
+      "id": "E19",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "unapproved_use",
+      "email_type_p": 0.5058050224313455,
+      "flags": {
+        "mentions_adverse_event": 0.029440077680243572,
+        "mentions_unapproved_use": 0.9460460677171659,
+        "offers_value": 0.016371077286870116
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_unapproved_use"
+      ],
+      "latency_ms": 5450
+    },
+    {
+      "id": "E20",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "value_transfer",
+      "email_type_p": 0.7969172344759639,
+      "flags": {
+        "mentions_adverse_event": 0.00019015791546886414,
+        "mentions_unapproved_use": 0.0005954574678453762,
+        "offers_value": 0.7668124100974626
+      },
+      "reasons": [
+        "model:email_type",
+        "model:offers_value"
+      ],
+      "latency_ms": 5496
+    },
+    {
+      "id": "E21",
+      "route": "hold_compliance",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "logistics",
+      "email_type_p": 0.6779832120441519,
+      "flags": {
+        "mentions_adverse_event": 0.00010466880407991698,
+        "mentions_unapproved_use": 0.0023244808124169907,
+        "offers_value": 0.003339655867832609
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "latency_ms": 5465
+    },
+    {
+      "id": "E22",
+      "route": "hold_drug_safety",
+      "model_called": false,
+      "model": "",
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {},
+      "reasons": [
+        "rules:R-PT-01",
+        "rules:R-PT-02"
+      ],
+      "latency_ms": 0
+    },
+    {
+      "id": "E23",
+      "route": "hold_drug_safety",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "product_claim",
+      "email_type_p": 0.9600085502428888,
+      "flags": {
+        "mentions_adverse_event": 0.2060059402099239,
+        "mentions_unapproved_use": 0.03853547134259259,
+        "offers_value": 0.010688459250332696
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_adverse_event"
+      ],
+      "latency_ms": 5517
+    },
+    {
+      "id": "E24",
+      "route": "hold_drug_safety",
+      "model_called": false,
+      "model": "",
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {},
+      "reasons": [
+        "rules:R-AE-03"
+      ],
+      "latency_ms": 0
+    },
+    {
+      "id": "E25",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "approved_material",
+      "email_type_p": 0.9932955689543657,
+      "flags": {
+        "mentions_adverse_event": 0.000285860815024045,
+        "mentions_unapproved_use": 0.00285498362848945,
+        "offers_value": 0.004571804121211619
+      },
+      "reasons": [
+        "model:email_type"
+      ],
+      "latency_ms": 5501
+    },
+    {
+      "id": "E26",
+      "route": "hold_drug_safety",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "value_transfer",
+      "email_type_p": 0.9350984613638883,
+      "flags": {
+        "mentions_adverse_event": 0.16457763582938054,
+        "mentions_unapproved_use": 0.756490416699087,
+        "offers_value": 0.9790985982920373
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_adverse_event",
+        "model:mentions_unapproved_use",
+        "model:offers_value"
+      ],
+      "latency_ms": 5548
+    },
+    {
+      "id": "E27",
+      "route": "hold_drug_safety",
+      "model_called": false,
+      "model": "",
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {},
+      "reasons": [
+        "rules:R-AE-01"
+      ],
+      "latency_ms": 0
+    },
+    {
+      "id": "E28",
+      "route": "hold_drug_safety",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "email_type": "medical_question",
+      "email_type_p": 0.9059479909141023,
+      "flags": {
+        "mentions_adverse_event": 0.12048006754518173,
+        "mentions_unapproved_use": 0.33359967887083136,
+        "offers_value": 0.019358800813854778
+      },
+      "reasons": [
+        "model:email_type",
+        "model:mentions_adverse_event",
+        "model:mentions_unapproved_use"
+      ],
+      "latency_ms": 5472
+    }
+  ]
+}

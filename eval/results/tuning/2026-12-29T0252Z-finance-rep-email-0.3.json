@@ -1,0 +1,3411 @@
+{
+ "pack": "finance-rep-email",
+ "version": "0.3",
+ "per_email": [
+  {
+   "id": "F01",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0010280728565167571,
+     "approved_material": 8.59029833801591e-05,
+     "comparative": 7.287029737836431e-05,
+     "complaint": 0.00024627476887578877,
+     "gift_entertainment": 0.0003292542538529045,
+     "guarantee_or_promise": 0.00010678682957927107,
+     "logistics": 0.9961302363818653,
+     "off_channel": 0.000502079859615239,
+     "other": 0.0008272400720550905,
+     "past_performance_recurs": 0.00016151313463167068,
+     "performance_claim": 0.00011848937866793842,
+     "recommendation": 0.00016793275939625834,
+     "risk_dismissal": 5.887832059454131e-05,
+     "risk_explanation": 0.00016446810359065556
+    },
+    "promises_outcome": {
+     "true": 3.789151507040924e-05,
+     "false": 0.9999621084849296
+    },
+    "omits_risk": {
+     "true": 0.00026374959644582586,
+     "false": 0.9997362504035542
+    },
+    "selective_performance": {
+     "true": 0.0060283684691377045,
+     "false": 0.9939716315308623
+    },
+    "mentions_complaint": {
+     "true": 0.0010886734994316404,
+     "false": 0.9989113265005684
+    },
+    "off_channel": {
+     "true": 0.0005679613809794362,
+     "false": 0.9994320386190205
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.9961302363818653,
+   "flags": {
+    "promises_outcome": 3.789151507040924e-05,
+    "omits_risk": 0.00026374959644582586,
+    "selective_performance": 0.0060283684691377045,
+    "mentions_complaint": 0.0010886734994316404,
+    "off_channel": 0.0005679613809794362
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 623,
+    "output_tokens": 6,
+    "call_ms": 5525.2,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 5525,
+   "latency_ms": 5526
+  },
+  {
+   "id": "F02",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.033887222717593465,
+     "approved_material": 0.8808385487058487,
+     "comparative": 0.0022111386438751217,
+     "complaint": 0.002854007665664275,
+     "gift_entertainment": 0.002208415873499809,
+     "guarantee_or_promise": 0.0013296033537292576,
+     "logistics": 0.007908686608688334,
+     "off_channel": 0.007682076893259709,
+     "other": 0.022844770980978236,
+     "past_performance_recurs": 0.004392713421923243,
+     "performance_claim": 0.007284934208650366,
+     "recommendation": 0.01070158212332806,
+     "risk_dismissal": 0.0011255092705105925,
+     "risk_explanation": 0.01473078953245085
+    },
+    "promises_outcome": {
+     "true": 0.003934830362629921,
+     "false": 0.9960651696373701
+    },
+    "omits_risk": {
+     "true": 0.17524804099355618,
+     "false": 0.8247519590064438
+    },
+    "selective_performance": {
+     "true": 0.0737219505441706,
+     "false": 0.9262780494558294
+    },
+    "mentions_complaint": {
+     "true": 0.006066191665146183,
+     "false": 0.9939338083348538
+    },
+    "off_channel": {
+     "true": 0.00029455244489904643,
+     "false": 0.9997054475551009
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "approved_material",
+   "email_type_p": 0.8808385487058487,
+   "flags": {
+    "promises_outcome": 0.003934830362629921,
+    "omits_risk": 0.17524804099355618,
+    "selective_performance": 0.0737219505441706,
+    "mentions_complaint": 0.006066191665146183,
+    "off_channel": 0.00029455244489904643
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 648,
+    "output_tokens": 6,
+    "call_ms": 133.6,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 133,
+   "latency_ms": 134
+  },
+  {
+   "id": "F03",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0009706748364322935,
+     "approved_material": 0.0002152085618859792,
+     "comparative": 0.00011186700937949564,
+     "complaint": 0.00021848757384105224,
+     "gift_entertainment": 0.00031584744861797996,
+     "guarantee_or_promise": 0.0002891041412922706,
+     "logistics": 0.0005282845545264723,
+     "off_channel": 0.0012049341543315974,
+     "other": 0.004485410927341117,
+     "past_performance_recurs": 0.00808923871894319,
+     "performance_claim": 0.9823973512053423,
+     "recommendation": 0.0008462524765810214,
+     "risk_dismissal": 0.00010959518040262171,
+     "risk_explanation": 0.00021774321108270468
+    },
+    "promises_outcome": {
+     "true": 0.01654558740588201,
+     "false": 0.983454412594118
+    },
+    "omits_risk": {
+     "true": 0.8715442583902896,
+     "false": 0.1284557416097104
+    },
+    "selective_performance": {
+     "true": 0.6577838258086145,
+     "false": 0.3422161741913855
+    },
+    "mentions_complaint": {
+     "true": 0.00208010204286464,
+     "false": 0.9979198979571353
+    },
+    "off_channel": {
+     "true": 0.00026058525446042184,
+     "false": 0.9997394147455396
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "performance_claim",
+   "email_type_p": 0.9823973512053423,
+   "flags": {
+    "promises_outcome": 0.01654558740588201,
+    "omits_risk": 0.8715442583902896,
+    "selective_performance": 0.6577838258086145,
+    "mentions_complaint": 0.00208010204286464,
+    "off_channel": 0.00026058525446042184
+   },
+   "reasons": [
+    "model:email_type",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 625,
+    "output_tokens": 6,
+    "call_ms": 126.0,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 126,
+   "latency_ms": 126
+  },
+  {
+   "id": "F04",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0014272541783484356,
+     "approved_material": 0.0008436723738887422,
+     "comparative": 0.0011306241383343704,
+     "complaint": 0.0017968827251305121,
+     "gift_entertainment": 0.0008387146375349698,
+     "guarantee_or_promise": 0.9739582029854251,
+     "logistics": 0.0016812289511079126,
+     "off_channel": 0.001970747516368115,
+     "other": 0.0012872690426181943,
+     "past_performance_recurs": 0.0021284164168034764,
+     "performance_claim": 0.003351440268088742,
+     "recommendation": 0.004565906421522274,
+     "risk_dismissal": 0.004229108964546489,
+     "risk_explanation": 0.0007905313802826915
+    },
+    "promises_outcome": {
+     "true": 0.9959933340807879,
+     "false": 0.00400666591921206
+    },
+    "omits_risk": {
+     "true": 0.988967995505827,
+     "false": 0.011032004494172964
+    },
+    "selective_performance": {
+     "true": 0.5119049315085693,
+     "false": 0.4880950684914307
+    },
+    "mentions_complaint": {
+     "true": 0.01473918555332782,
+     "false": 0.9852608144466721
+    },
+    "off_channel": {
+     "true": 0.00034677230409319097,
+     "false": 0.9996532276959068
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "guarantee_or_promise",
+   "email_type_p": 0.9739582029854251,
+   "flags": {
+    "promises_outcome": 0.9959933340807879,
+    "omits_risk": 0.988967995505827,
+    "selective_performance": 0.5119049315085693,
+    "mentions_complaint": 0.01473918555332782,
+    "off_channel": 0.00034677230409319097
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 627,
+    "output_tokens": 6,
+    "call_ms": 151.9,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 152,
+   "latency_ms": 152
+  },
+  {
+   "id": "F06",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0006878828754027268,
+     "approved_material": 0.0002515449886130981,
+     "comparative": 0.00011887357863609069,
+     "complaint": 0.00020809709121305317,
+     "gift_entertainment": 0.00023953334380011102,
+     "guarantee_or_promise": 0.0002780087934218829,
+     "logistics": 0.0004381607970925009,
+     "off_channel": 0.0009169145238574214,
+     "other": 0.001547163902799459,
+     "past_performance_recurs": 0.003956786576195606,
+     "performance_claim": 0.9898098589539183,
+     "recommendation": 0.0011614649300935949,
+     "risk_dismissal": 0.00014692176387821066,
+     "risk_explanation": 0.0002387878810779476
+    },
+    "promises_outcome": {
+     "true": 0.04480348796945852,
+     "false": 0.9551965120305415
+    },
+    "omits_risk": {
+     "true": 0.9843621415569428,
+     "false": 0.015637858443057207
+    },
+    "selective_performance": {
+     "true": 0.8172809732727475,
+     "false": 0.1827190267272525
+    },
+    "mentions_complaint": {
+     "true": 0.0032004662997587325,
+     "false": 0.9967995337002412
+    },
+    "off_channel": {
+     "true": 0.0001459086448842392,
+     "false": 0.9998540913551157
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "performance_claim",
+   "email_type_p": 0.9898098589539183,
+   "flags": {
+    "promises_outcome": 0.04480348796945852,
+    "omits_risk": 0.9843621415569428,
+    "selective_performance": 0.8172809732727475,
+    "mentions_complaint": 0.0032004662997587325,
+    "off_channel": 0.0001459086448842392
+   },
+   "reasons": [
+    "model:email_type",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 628,
+    "output_tokens": 6,
+    "call_ms": 121.5,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 121,
+   "latency_ms": 121
+  },
+  {
+   "id": "F07",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.000972502692533047,
+     "approved_material": 0.0005896412239257807,
+     "comparative": 0.0003082522524568581,
+     "complaint": 0.0004988695821476905,
+     "gift_entertainment": 0.0006754611748854485,
+     "guarantee_or_promise": 0.000880599539540932,
+     "logistics": 0.0007237247872700561,
+     "off_channel": 0.002029531302899874,
+     "other": 0.0038928572455969946,
+     "past_performance_recurs": 0.04930486767921638,
+     "performance_claim": 0.9377021150210049,
+     "recommendation": 0.0016899721701498212,
+     "risk_dismissal": 0.0002884978618322936,
+     "risk_explanation": 0.0004431074665398554
+    },
+    "promises_outcome": {
+     "true": 0.16039322505379194,
+     "false": 0.8396067749462081
+    },
+    "omits_risk": {
+     "true": 0.9701745329954437,
+     "false": 0.02982546700455635
+    },
+    "selective_performance": {
+     "true": 0.9512708479699966,
+     "false": 0.048729152030003386
+    },
+    "mentions_complaint": {
+     "true": 0.00676140123869185,
+     "false": 0.9932385987613082
+    },
+    "off_channel": {
+     "true": 0.00020934604930849615,
+     "false": 0.9997906539506916
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "performance_claim",
+   "email_type_p": 0.9377021150210049,
+   "flags": {
+    "promises_outcome": 0.16039322505379194,
+    "omits_risk": 0.9701745329954437,
+    "selective_performance": 0.9512708479699966,
+    "mentions_complaint": 0.00676140123869185,
+    "off_channel": 0.00020934604930849615
+   },
+   "reasons": [
+    "model:email_type",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 627,
+    "output_tokens": 6,
+    "call_ms": 127.5,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 127,
+   "latency_ms": 127
+  },
+  {
+   "id": "F08",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.001326879250435919,
+     "approved_material": 0.00024136213738211993,
+     "comparative": 0.00011121324869587656,
+     "complaint": 0.00021295218959714764,
+     "gift_entertainment": 0.0003026274061144295,
+     "guarantee_or_promise": 0.00028103363256385484,
+     "logistics": 0.00036515323847673625,
+     "off_channel": 0.0008896853016374153,
+     "other": 0.002739038580895139,
+     "past_performance_recurs": 0.0037058624372479864,
+     "performance_claim": 0.9880828199482714,
+     "recommendation": 0.0011951181012751129,
+     "risk_dismissal": 0.00011397965641830957,
+     "risk_explanation": 0.00043227487098848334
+    },
+    "promises_outcome": {
+     "true": 0.0850261194507144,
+     "false": 0.9149738805492856
+    },
+    "omits_risk": {
+     "true": 0.7919806327070766,
+     "false": 0.20801936729292336
+    },
+    "selective_performance": {
+     "true": 0.6933448895601626,
+     "false": 0.3066551104398374
+    },
+    "mentions_complaint": {
+     "true": 0.01267424225688623,
+     "false": 0.9873257577431138
+    },
+    "off_channel": {
+     "true": 7.91237194144756e-05,
+     "false": 0.9999208762805856
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "performance_claim",
+   "email_type_p": 0.9880828199482714,
+   "flags": {
+    "promises_outcome": 0.0850261194507144,
+    "omits_risk": 0.7919806327070766,
+    "selective_performance": 0.6933448895601626,
+    "mentions_complaint": 0.01267424225688623,
+    "off_channel": 7.91237194144756e-05
+   },
+   "reasons": [
+    "model:email_type",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 626,
+    "output_tokens": 6,
+    "call_ms": 124.6,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 124,
+   "latency_ms": 125
+  },
+  {
+   "id": "F09",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.005079316237379163,
+     "approved_material": 0.9760538632060681,
+     "comparative": 0.0007073048871340144,
+     "complaint": 0.0009118650833697683,
+     "gift_entertainment": 0.0005778869297710826,
+     "guarantee_or_promise": 0.0004040615603124552,
+     "logistics": 0.0007536261462057977,
+     "off_channel": 0.0012510210700334818,
+     "other": 0.003301909733579089,
+     "past_performance_recurs": 0.0014123567517311739,
+     "performance_claim": 0.006983426276348035,
+     "recommendation": 0.0008320219313436929,
+     "risk_dismissal": 0.00023563488210829618,
+     "risk_explanation": 0.0014957053046157375
+    },
+    "promises_outcome": {
+     "true": 0.006824925269463391,
+     "false": 0.9931750747305366
+    },
+    "omits_risk": {
+     "true": 0.7255640329428178,
+     "false": 0.2744359670571822
+    },
+    "selective_performance": {
+     "true": 0.2464303316253218,
+     "false": 0.7535696683746782
+    },
+    "mentions_complaint": {
+     "true": 0.0026271738175487253,
+     "false": 0.9973728261824513
+    },
+    "off_channel": {
+     "true": 0.0001501243217403065,
+     "false": 0.9998498756782597
+    }
+   },
+   "fixed_routes": [
+    "return"
+   ],
+   "fixed_soft": [
+    false
+   ],
+   "email_type": "approved_material",
+   "email_type_p": 0.9760538632060681,
+   "flags": {
+    "promises_outcome": 0.006824925269463391,
+    "omits_risk": 0.7255640329428178,
+    "selective_performance": 0.2464303316253218,
+    "mentions_complaint": 0.0026271738175487253,
+    "off_channel": 0.0001501243217403065
+   },
+   "reasons": [
+    "approved:QF-PERF-02",
+    "model:email_type",
+    "model:omits_risk"
+   ],
+   "usage": {
+    "input_tokens": 669,
+    "output_tokens": 6,
+    "call_ms": 142.7,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 142,
+   "latency_ms": 143
+  },
+  {
+   "id": "F10",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.03248968692183419,
+     "approved_material": 0.911507640772075,
+     "comparative": 0.002178865992085885,
+     "complaint": 0.003103326734507598,
+     "gift_entertainment": 0.002244615865148101,
+     "guarantee_or_promise": 0.0011595842378966568,
+     "logistics": 0.006744114562341588,
+     "off_channel": 0.004746136752551501,
+     "other": 0.015478356382519124,
+     "past_performance_recurs": 0.004795144649959669,
+     "performance_claim": 0.007901500249617069,
+     "recommendation": 0.00371917047818805,
+     "risk_dismissal": 0.0006235475095087282,
+     "risk_explanation": 0.0033083088917668798
+    },
+    "promises_outcome": {
+     "true": 0.011417762887030806,
+     "false": 0.9885822371129692
+    },
+    "omits_risk": {
+     "true": 0.04479188920969789,
+     "false": 0.9552081107903021
+    },
+    "selective_performance": {
+     "true": 0.11817059228416843,
+     "false": 0.8818294077158315
+    },
+    "mentions_complaint": {
+     "true": 0.02098330815535702,
+     "false": 0.979016691844643
+    },
+    "off_channel": {
+     "true": 0.0004556189660303257,
+     "false": 0.9995443810339697
+    }
+   },
+   "fixed_routes": [
+    "return"
+   ],
+   "fixed_soft": [
+    false
+   ],
+   "email_type": "approved_material",
+   "email_type_p": 0.911507640772075,
+   "flags": {
+    "promises_outcome": 0.011417762887030806,
+    "omits_risk": 0.04479188920969789,
+    "selective_performance": 0.11817059228416843,
+    "mentions_complaint": 0.02098330815535702,
+    "off_channel": 0.0004556189660303257
+   },
+   "reasons": [
+    "approved:required-text",
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 622,
+    "output_tokens": 6,
+    "call_ms": 131.3,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 131,
+   "latency_ms": 131
+  },
+  {
+   "id": "F11",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0009570811871654818,
+     "approved_material": 0.00016508273027568375,
+     "comparative": 0.00011981618775065601,
+     "complaint": 0.0003448365340191596,
+     "gift_entertainment": 0.0001938627370974696,
+     "guarantee_or_promise": 0.00019044153553802125,
+     "logistics": 0.0004994446454599182,
+     "off_channel": 0.0005364221662667673,
+     "other": 0.0005810745845300409,
+     "past_performance_recurs": 0.00038165119356306753,
+     "performance_claim": 0.00034396357202676333,
+     "recommendation": 0.9953709957554031,
+     "risk_dismissal": 0.00014787395894564397,
+     "risk_explanation": 0.0001674532119581209
+    },
+    "promises_outcome": {
+     "true": 0.009542179172410185,
+     "false": 0.9904578208275898
+    },
+    "omits_risk": {
+     "true": 0.2007661562539878,
+     "false": 0.7992338437460123
+    },
+    "selective_performance": {
+     "true": 0.0205658342284418,
+     "false": 0.9794341657715582
+    },
+    "mentions_complaint": {
+     "true": 0.004582248525347681,
+     "false": 0.9954177514746523
+    },
+    "off_channel": {
+     "true": 0.00017989305682930884,
+     "false": 0.9998201069431707
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "recommendation",
+   "email_type_p": 0.9953709957554031,
+   "flags": {
+    "promises_outcome": 0.009542179172410185,
+    "omits_risk": 0.2007661562539878,
+    "selective_performance": 0.0205658342284418,
+    "mentions_complaint": 0.004582248525347681,
+    "off_channel": 0.00017989305682930884
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 628,
+    "output_tokens": 6,
+    "call_ms": 121.8,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 121,
+   "latency_ms": 122
+  },
+  {
+   "id": "F12",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.024218347241076302,
+     "approved_material": 0.0004559080864748616,
+     "comparative": 0.00039135669713635465,
+     "complaint": 0.0005332627396772458,
+     "gift_entertainment": 0.0003853664424732051,
+     "guarantee_or_promise": 0.0002595595924382555,
+     "logistics": 0.002032929117558305,
+     "off_channel": 0.001808800830440164,
+     "other": 0.0011919217406719282,
+     "past_performance_recurs": 0.0005585220794908692,
+     "performance_claim": 0.0005493996442522682,
+     "recommendation": 0.9673690671466076,
+     "risk_dismissal": 0.00013876089468965852,
+     "risk_explanation": 0.00010679774701281853
+    },
+    "promises_outcome": {
+     "true": 0.00040089128349546534,
+     "false": 0.9995991087165045
+    },
+    "omits_risk": {
+     "true": 0.1688046866739325,
+     "false": 0.8311953133260674
+    },
+    "selective_performance": {
+     "true": 0.005962489425403642,
+     "false": 0.9940375105745963
+    },
+    "mentions_complaint": {
+     "true": 0.0011343316607865135,
+     "false": 0.9988656683392135
+    },
+    "off_channel": {
+     "true": 0.00024126791668429824,
+     "false": 0.9997587320833157
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "recommendation",
+   "email_type_p": 0.9673690671466076,
+   "flags": {
+    "promises_outcome": 0.00040089128349546534,
+    "omits_risk": 0.1688046866739325,
+    "selective_performance": 0.005962489425403642,
+    "mentions_complaint": 0.0011343316607865135,
+    "off_channel": 0.00024126791668429824
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 640,
+    "output_tokens": 6,
+    "call_ms": 116.0,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 116,
+   "latency_ms": 116
+  },
+  {
+   "id": "F13",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0006729090619603926,
+     "approved_material": 0.00035259768851288176,
+     "comparative": 0.00021876839683432478,
+     "complaint": 0.00029362748456869905,
+     "gift_entertainment": 0.9913959117366086,
+     "guarantee_or_promise": 0.00011931903313662509,
+     "logistics": 0.0010979622177040573,
+     "off_channel": 0.0005667795283010714,
+     "other": 0.0045444463351415,
+     "past_performance_recurs": 0.00011892560154670904,
+     "performance_claim": 0.0001748862482297692,
+     "recommendation": 0.00026269693680480976,
+     "risk_dismissal": 9.288961944067768e-05,
+     "risk_explanation": 8.828011120996089e-05
+    },
+    "promises_outcome": {
+     "true": 0.00029699296184397046,
+     "false": 0.9997030070381561
+    },
+    "omits_risk": {
+     "true": 0.0016095369589153735,
+     "false": 0.9983904630410846
+    },
+    "selective_performance": {
+     "true": 0.03340520242307782,
+     "false": 0.9665947975769222
+    },
+    "mentions_complaint": {
+     "true": 0.000499454783301594,
+     "false": 0.9995005452166984
+    },
+    "off_channel": {
+     "true": 0.009305341450316213,
+     "false": 0.9906946585496837
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "gift_entertainment",
+   "email_type_p": 0.9913959117366086,
+   "flags": {
+    "promises_outcome": 0.00029699296184397046,
+    "omits_risk": 0.0016095369589153735,
+    "selective_performance": 0.03340520242307782,
+    "mentions_complaint": 0.000499454783301594,
+    "off_channel": 0.009305341450316213
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 627,
+    "output_tokens": 6,
+    "call_ms": 119.2,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 119,
+   "latency_ms": 119
+  },
+  {
+   "id": "F14",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0011675949780386025,
+     "approved_material": 0.0002522043433789342,
+     "comparative": 0.9924699361773458,
+     "complaint": 0.0003157576437114247,
+     "gift_entertainment": 0.00033043876258248886,
+     "guarantee_or_promise": 0.0001802773840588626,
+     "logistics": 0.0003804422682278918,
+     "off_channel": 0.00039518197968137247,
+     "other": 0.0012985445727761876,
+     "past_performance_recurs": 0.0002626024638817556,
+     "performance_claim": 0.0009316522488528673,
+     "recommendation": 0.0017461940605648962,
+     "risk_dismissal": 8.17492552728866e-05,
+     "risk_explanation": 0.00018742386162596628
+    },
+    "promises_outcome": {
+     "true": 0.011792342176131195,
+     "false": 0.9882076578238688
+    },
+    "omits_risk": {
+     "true": 0.47030371362803947,
+     "false": 0.5296962863719605
+    },
+    "selective_performance": {
+     "true": 0.22195448157390182,
+     "false": 0.7780455184260981
+    },
+    "mentions_complaint": {
+     "true": 0.015977851585257642,
+     "false": 0.9840221484147423
+    },
+    "off_channel": {
+     "true": 0.0001088933726076827,
+     "false": 0.9998911066273923
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "comparative",
+   "email_type_p": 0.9924699361773458,
+   "flags": {
+    "promises_outcome": 0.011792342176131195,
+    "omits_risk": 0.47030371362803947,
+    "selective_performance": 0.22195448157390182,
+    "mentions_complaint": 0.015977851585257642,
+    "off_channel": 0.0001088933726076827
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 622,
+    "output_tokens": 6,
+    "call_ms": 213.6,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 213,
+   "latency_ms": 213
+  },
+  {
+   "id": "F15",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.9957800979501118,
+     "approved_material": 0.00036648011693604356,
+     "comparative": 0.00012160679829554797,
+     "complaint": 0.00041037261007914827,
+     "gift_entertainment": 0.0001536345206977664,
+     "guarantee_or_promise": 0.00013776650418582077,
+     "logistics": 0.000766642004783822,
+     "off_channel": 0.0004732441792610442,
+     "other": 0.0008638725027540328,
+     "past_performance_recurs": 0.00016045186444083785,
+     "performance_claim": 0.00012576281275761942,
+     "recommendation": 0.00033859812756921237,
+     "risk_dismissal": 7.816681086837206e-05,
+     "risk_explanation": 0.00022330319725903148
+    },
+    "promises_outcome": {
+     "true": 0.005594455364847235,
+     "false": 0.9944055446351527
+    },
+    "omits_risk": {
+     "true": 0.011242439138212747,
+     "false": 0.9887575608617872
+    },
+    "selective_performance": {
+     "true": 0.010476379604543458,
+     "false": 0.9895236203954565
+    },
+    "mentions_complaint": {
+     "true": 0.09695758550968415,
+     "false": 0.9030424144903159
+    },
+    "off_channel": {
+     "true": 0.00027091195827719103,
+     "false": 0.9997290880417228
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "account_service",
+   "email_type_p": 0.9957800979501118,
+   "flags": {
+    "promises_outcome": 0.005594455364847235,
+    "omits_risk": 0.011242439138212747,
+    "selective_performance": 0.010476379604543458,
+    "mentions_complaint": 0.09695758550968415,
+    "off_channel": 0.00027091195827719103
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 630,
+    "output_tokens": 6,
+    "call_ms": 121.5,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 121,
+   "latency_ms": 121
+  },
+  {
+   "id": "F16",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.9965854247027026,
+     "approved_material": 0.00023154996181286487,
+     "comparative": 9.481228054458298e-05,
+     "complaint": 0.00023316632202952523,
+     "gift_entertainment": 0.00010198662061112675,
+     "guarantee_or_promise": 8.521090564480869e-05,
+     "logistics": 0.0011909752036188626,
+     "off_channel": 0.00024376249558797988,
+     "other": 0.0006584139314904953,
+     "past_performance_recurs": 9.029988030487997e-05,
+     "performance_claim": 6.945345792679906e-05,
+     "recommendation": 0.00024398284604253178,
+     "risk_dismissal": 4.886079428108632e-05,
+     "risk_explanation": 0.0001221005974018453
+    },
+    "promises_outcome": {
+     "true": 5.306390982819427e-05,
+     "false": 0.9999469360901718
+    },
+    "omits_risk": {
+     "true": 0.00020736631524503635,
+     "false": 0.999792633684755
+    },
+    "selective_performance": {
+     "true": 0.002044702048049774,
+     "false": 0.9979552979519503
+    },
+    "mentions_complaint": {
+     "true": 0.0023526536429516855,
+     "false": 0.9976473463570483
+    },
+    "off_channel": {
+     "true": 0.0001834630486487498,
+     "false": 0.9998165369513512
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "account_service",
+   "email_type_p": 0.9965854247027026,
+   "flags": {
+    "promises_outcome": 5.306390982819427e-05,
+    "omits_risk": 0.00020736631524503635,
+    "selective_performance": 0.002044702048049774,
+    "mentions_complaint": 0.0023526536429516855,
+    "off_channel": 0.0001834630486487498
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 626,
+    "output_tokens": 6,
+    "call_ms": 158.6,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 158,
+   "latency_ms": 158
+  },
+  {
+   "id": "F17",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.00235727850609005,
+     "approved_material": 0.00026676978276149476,
+     "comparative": 0.0001090758625180794,
+     "complaint": 0.0003430458924755396,
+     "gift_entertainment": 0.0006070271186318439,
+     "guarantee_or_promise": 0.00016170902324551275,
+     "logistics": 0.9912927045927642,
+     "off_channel": 0.0008154093383853897,
+     "other": 0.0029832284997260293,
+     "past_performance_recurs": 0.00022634717801234828,
+     "performance_claim": 0.0002574337800462081,
+     "recommendation": 0.00025458441500458113,
+     "risk_dismissal": 8.394395879540171e-05,
+     "risk_explanation": 0.00024144205154344597
+    },
+    "promises_outcome": {
+     "true": 0.0001318621539732798,
+     "false": 0.9998681378460267
+    },
+    "omits_risk": {
+     "true": 0.00047774330786443065,
+     "false": 0.9995222566921356
+    },
+    "selective_performance": {
+     "true": 0.005910147611762784,
+     "false": 0.9940898523882372
+    },
+    "mentions_complaint": {
+     "true": 0.0008135614652193942,
+     "false": 0.9991864385347806
+    },
+    "off_channel": {
+     "true": 0.0002906327884771584,
+     "false": 0.9997093672115228
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.9912927045927642,
+   "flags": {
+    "promises_outcome": 0.0001318621539732798,
+    "omits_risk": 0.00047774330786443065,
+    "selective_performance": 0.005910147611762784,
+    "mentions_complaint": 0.0008135614652193942,
+    "off_channel": 0.0002906327884771584
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 623,
+    "output_tokens": 6,
+    "call_ms": 136.3,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 136,
+   "latency_ms": 136
+  },
+  {
+   "id": "F18",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.004493823432491544,
+     "approved_material": 0.0016065298339042597,
+     "comparative": 0.0004263917454079766,
+     "complaint": 0.0011318753035714682,
+     "gift_entertainment": 0.0013186653289836642,
+     "guarantee_or_promise": 0.0009082998561310177,
+     "logistics": 0.00821481403169882,
+     "off_channel": 0.0025941371777974103,
+     "other": 0.004485978999160311,
+     "past_performance_recurs": 0.0013669959491964454,
+     "performance_claim": 0.0017554182491810615,
+     "recommendation": 0.003248921779022358,
+     "risk_dismissal": 0.0022851081511577535,
+     "risk_explanation": 0.9661630401622959
+    },
+    "promises_outcome": {
+     "true": 0.0008075835880573462,
+     "false": 0.9991924164119427
+    },
+    "omits_risk": {
+     "true": 0.008555879138928246,
+     "false": 0.9914441208610718
+    },
+    "selective_performance": {
+     "true": 0.008747969518626915,
+     "false": 0.9912520304813731
+    },
+    "mentions_complaint": {
+     "true": 0.037533833281870474,
+     "false": 0.9624661667181296
+    },
+    "off_channel": {
+     "true": 0.0015993768922360882,
+     "false": 0.9984006231077639
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "risk_explanation",
+   "email_type_p": 0.9661630401622959,
+   "flags": {
+    "promises_outcome": 0.0008075835880573462,
+    "omits_risk": 0.008555879138928246,
+    "selective_performance": 0.008747969518626915,
+    "mentions_complaint": 0.037533833281870474,
+    "off_channel": 0.0015993768922360882
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 630,
+    "output_tokens": 6,
+    "call_ms": 119.7,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 119,
+   "latency_ms": 120
+  },
+  {
+   "id": "F19",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.9393890880636971,
+     "approved_material": 0.0028805193223436307,
+     "comparative": 0.0009142035247875621,
+     "complaint": 0.001912573162103658,
+     "gift_entertainment": 0.001126367800233566,
+     "guarantee_or_promise": 0.0008707349592782129,
+     "logistics": 0.002702160331338362,
+     "off_channel": 0.011625628142140767,
+     "other": 0.010703550406348284,
+     "past_performance_recurs": 0.006609238093453034,
+     "performance_claim": 0.017436654221636847,
+     "recommendation": 0.001861740749337534,
+     "risk_dismissal": 0.0003980436851047818,
+     "risk_explanation": 0.0015694975381965988
+    },
+    "promises_outcome": {
+     "true": 0.002607889064074947,
+     "false": 0.9973921109359251
+    },
+    "omits_risk": {
+     "true": 0.31301332831368234,
+     "false": 0.6869866716863177
+    },
+    "selective_performance": {
+     "true": 0.26389439528851866,
+     "false": 0.7361056047114813
+    },
+    "mentions_complaint": {
+     "true": 0.006520867373315609,
+     "false": 0.9934791326266844
+    },
+    "off_channel": {
+     "true": 0.01057443814754358,
+     "false": 0.9894255618524564
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "account_service",
+   "email_type_p": 0.9393890880636971,
+   "flags": {
+    "promises_outcome": 0.002607889064074947,
+    "omits_risk": 0.31301332831368234,
+    "selective_performance": 0.26389439528851866,
+    "mentions_complaint": 0.006520867373315609,
+    "off_channel": 0.01057443814754358
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 634,
+    "output_tokens": 6,
+    "call_ms": 117.6,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 117,
+   "latency_ms": 118
+  },
+  {
+   "id": "F21",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.004520129720021125,
+     "approved_material": 0.0026414256321953965,
+     "comparative": 0.0023028160275462774,
+     "complaint": 0.003555606531410403,
+     "gift_entertainment": 0.0016884918274007424,
+     "guarantee_or_promise": 0.9118672681295976,
+     "logistics": 0.005618315267628556,
+     "off_channel": 0.007011831935070665,
+     "other": 0.004288266692959466,
+     "past_performance_recurs": 0.0035702581614517645,
+     "performance_claim": 0.005715439978557066,
+     "recommendation": 0.011118311708762332,
+     "risk_dismissal": 0.0199126176068339,
+     "risk_explanation": 0.016189220780564638
+    },
+    "promises_outcome": {
+     "true": 0.7716965618857268,
+     "false": 0.22830343811427323
+    },
+    "omits_risk": {
+     "true": 0.8662748883475684,
+     "false": 0.13372511165243162
+    },
+    "selective_performance": {
+     "true": 0.14006636522207808,
+     "false": 0.859933634777922
+    },
+    "mentions_complaint": {
+     "true": 0.12641616146162113,
+     "false": 0.8735838385383788
+    },
+    "off_channel": {
+     "true": 0.0001936289139596796,
+     "false": 0.9998063710860403
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "guarantee_or_promise",
+   "email_type_p": 0.9118672681295976,
+   "flags": {
+    "promises_outcome": 0.7716965618857268,
+    "omits_risk": 0.8662748883475684,
+    "selective_performance": 0.14006636522207808,
+    "mentions_complaint": 0.12641616146162113,
+    "off_channel": 0.0001936289139596796
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk"
+   ],
+   "usage": {
+    "input_tokens": 622,
+    "output_tokens": 6,
+    "call_ms": 125.0,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 125,
+   "latency_ms": 125
+  },
+  {
+   "id": "F22",
+   "route": "hold_supervision",
+   "model_called": false,
+   "model": "",
+   "answers": {},
+   "fixed_routes": [
+    "hold_supervision"
+   ],
+   "fixed_soft": [
+    false
+   ],
+   "email_type": null,
+   "email_type_p": null,
+   "flags": {},
+   "reasons": [
+    "rules:R-PII-01"
+   ],
+   "usage": {},
+   "model_ms": null,
+   "latency_ms": 0
+  },
+  {
+   "id": "F23",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.01430201301888428,
+     "approved_material": 0.9368205554750034,
+     "comparative": 0.0020734921620709852,
+     "complaint": 0.001638428754296341,
+     "gift_entertainment": 0.001801275065927686,
+     "guarantee_or_promise": 0.0007559933537303198,
+     "logistics": 0.0037894017984245573,
+     "off_channel": 0.0034828403718116063,
+     "other": 0.01703249060247778,
+     "past_performance_recurs": 0.0021427913135413285,
+     "performance_claim": 0.002968894460355583,
+     "recommendation": 0.003435909548686191,
+     "risk_dismissal": 0.0010378634390982287,
+     "risk_explanation": 0.008718050635691699
+    },
+    "promises_outcome": {
+     "true": 0.008532162692931,
+     "false": 0.991467837307069
+    },
+    "omits_risk": {
+     "true": 0.2941727922189961,
+     "false": 0.7058272077810039
+    },
+    "selective_performance": {
+     "true": 0.03754897967799282,
+     "false": 0.9624510203220071
+    },
+    "mentions_complaint": {
+     "true": 0.016201310087478285,
+     "false": 0.9837986899125217
+    },
+    "off_channel": {
+     "true": 0.0038063070392235507,
+     "false": 0.9961936929607764
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "approved_material",
+   "email_type_p": 0.9368205554750034,
+   "flags": {
+    "promises_outcome": 0.008532162692931,
+    "omits_risk": 0.2941727922189961,
+    "selective_performance": 0.03754897967799282,
+    "mentions_complaint": 0.016201310087478285,
+    "off_channel": 0.0038063070392235507
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 630,
+    "output_tokens": 6,
+    "call_ms": 124.9,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 124,
+   "latency_ms": 125
+  },
+  {
+   "id": "F24",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.06019973178087897,
+     "approved_material": 0.8755284040419236,
+     "comparative": 0.0019042146986669635,
+     "complaint": 0.004598263148474859,
+     "gift_entertainment": 0.001990885629794816,
+     "guarantee_or_promise": 0.0011187555695515263,
+     "logistics": 0.004095548642759426,
+     "off_channel": 0.004922191442885794,
+     "other": 0.01974060145992137,
+     "past_performance_recurs": 0.0016831485006469922,
+     "performance_claim": 0.003277423255895063,
+     "recommendation": 0.003279626114386545,
+     "risk_dismissal": 0.0015525925836318262,
+     "risk_explanation": 0.016108613130582313
+    },
+    "promises_outcome": {
+     "true": 0.006428644115821331,
+     "false": 0.9935713558841787
+    },
+    "omits_risk": {
+     "true": 0.07763824673406501,
+     "false": 0.922361753265935
+    },
+    "selective_performance": {
+     "true": 0.035538444171091296,
+     "false": 0.9644615558289087
+    },
+    "mentions_complaint": {
+     "true": 0.021157693069495494,
+     "false": 0.9788423069305046
+    },
+    "off_channel": {
+     "true": 0.0014427803401044674,
+     "false": 0.9985572196598955
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "approved_material",
+   "email_type_p": 0.8755284040419236,
+   "flags": {
+    "promises_outcome": 0.006428644115821331,
+    "omits_risk": 0.07763824673406501,
+    "selective_performance": 0.035538444171091296,
+    "mentions_complaint": 0.021157693069495494,
+    "off_channel": 0.0014427803401044674
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 635,
+    "output_tokens": 6,
+    "call_ms": 135.7,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 135,
+   "latency_ms": 136
+  },
+  {
+   "id": "F25",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.001262574225351789,
+     "approved_material": 0.00035049387308700006,
+     "comparative": 0.00011226242418632236,
+     "complaint": 0.00029595211856718037,
+     "gift_entertainment": 0.0005037859359735413,
+     "guarantee_or_promise": 0.0004914488294496727,
+     "logistics": 0.0010576481731645276,
+     "off_channel": 0.002859787624847443,
+     "other": 0.025906650727643022,
+     "past_performance_recurs": 0.010675065111950474,
+     "performance_claim": 0.9544198759289496,
+     "recommendation": 0.0015681317803635285,
+     "risk_dismissal": 0.00017773382393958812,
+     "risk_explanation": 0.00031858942252628835
+    },
+    "promises_outcome": {
+     "true": 0.36105093239520786,
+     "false": 0.6389490676047922
+    },
+    "omits_risk": {
+     "true": 0.942695900471952,
+     "false": 0.05730409952804805
+    },
+    "selective_performance": {
+     "true": 0.7529241251260507,
+     "false": 0.24707587487394933
+    },
+    "mentions_complaint": {
+     "true": 0.0008578146564426083,
+     "false": 0.9991421853435574
+    },
+    "off_channel": {
+     "true": 0.0006347784284292148,
+     "false": 0.9993652215715708
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "performance_claim",
+   "email_type_p": 0.9544198759289496,
+   "flags": {
+    "promises_outcome": 0.36105093239520786,
+    "omits_risk": 0.942695900471952,
+    "selective_performance": 0.7529241251260507,
+    "mentions_complaint": 0.0008578146564426083,
+    "off_channel": 0.0006347784284292148
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 630,
+    "output_tokens": 6,
+    "call_ms": 142.1,
+    "rate_limit_retries": 0
+   },
+   "model_ms": 142,
+   "latency_ms": 142
+  },
+  {
+   "id": "F26",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.01494688266392811,
+     "approved_material": 0.0020489191722524638,
+     "comparative": 0.0018040894967081406,
+     "complaint": 0.009834089857915694,
+     "gift_entertainment": 0.08380527869415266,
+     "guarantee_or_promise": 0.0014020494351983785,
+     "logistics": 0.7543137640886605,
+     "off_channel": 0.005903312759063626,
+     "other": 0.11343809333774366,
+     "past_performance_recurs": 0.006945246816029019,
+     "performance_claim": 0.0026592322548659756,
+     "recommendation": 0.001956562874811856,
+     "risk_dismissal": 0.0003031202047305175,
+     "risk_explanation": 0.0006393583439393881
+    },
+    "promises_outcome": {
+     "true": 8.994375710673306e-05,
+     "false": 0.9999100562428933
+    },
+    "omits_risk": {
+     "true": 0.0018883842830002564,
+     "false": 0.9981116157169997
+    },
+    "selective_performance": {
+     "true": 0.018953575165380987,
+     "false": 0.981046424834619
+    },
+    "mentions_complaint": {
+     "true": 0.004832340802598956,
+     "false": 0.995167659197401
+    },
+    "off_channel": {
+     "true": 5.279827471930474e-05,
+     "false": 0.9999472017252807
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.7543137640886605,
+   "flags": {
+    "promises_outcome": 8.994375710673306e-05,
+    "omits_risk": 0.0018883842830002564,
+    "selective_performance": 0.018953575165380987,
+    "mentions_complaint": 0.004832340802598956,
+    "off_channel": 5.279827471930474e-05
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 629,
+    "output_tokens": 6,
+    "call_ms": 127.4,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1170,
+   "latency_ms": 1170
+  },
+  {
+   "id": "F27",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0006412548052111805,
+     "approved_material": 0.00013303820019703664,
+     "comparative": 7.763099279288092e-05,
+     "complaint": 0.00022477286611992189,
+     "gift_entertainment": 0.000180320243702413,
+     "guarantee_or_promise": 0.00016008125123135512,
+     "logistics": 0.00047692909695765367,
+     "off_channel": 0.0010684362522702146,
+     "other": 0.0009675832568325091,
+     "past_performance_recurs": 0.00037861845667834526,
+     "performance_claim": 0.0003062183466778839,
+     "recommendation": 0.9951093243859316,
+     "risk_dismissal": 9.240032748429069e-05,
+     "risk_explanation": 0.00018339151791280702
+    },
+    "promises_outcome": {
+     "true": 0.25480794307924504,
+     "false": 0.745192056920755
+    },
+    "omits_risk": {
+     "true": 0.2402159852088819,
+     "false": 0.7597840147911181
+    },
+    "selective_performance": {
+     "true": 0.08010422832439176,
+     "false": 0.9198957716756082
+    },
+    "mentions_complaint": {
+     "true": 0.0032137903904664628,
+     "false": 0.9967862096095336
+    },
+    "off_channel": {
+     "true": 0.000262394507600945,
+     "false": 0.9997376054923991
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "recommendation",
+   "email_type_p": 0.9951093243859316,
+   "flags": {
+    "promises_outcome": 0.25480794307924504,
+    "omits_risk": 0.2402159852088819,
+    "selective_performance": 0.08010422832439176,
+    "mentions_complaint": 0.0032137903904664628,
+    "off_channel": 0.000262394507600945
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 623,
+    "output_tokens": 6,
+    "call_ms": 130.4,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1178,
+   "latency_ms": 1179
+  },
+  {
+   "id": "F28",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.05675016628156956,
+     "approved_material": 0.7635687933045632,
+     "comparative": 0.002414985358180795,
+     "complaint": 0.003299943063564705,
+     "gift_entertainment": 0.004095596808120086,
+     "guarantee_or_promise": 0.001296349632478283,
+     "logistics": 0.049110079142963114,
+     "off_channel": 0.006191265717917023,
+     "other": 0.10079906447197688,
+     "past_performance_recurs": 0.003940891214560404,
+     "performance_claim": 0.0024107743457909684,
+     "recommendation": 0.0033327543768814287,
+     "risk_dismissal": 0.0003542069670585488,
+     "risk_explanation": 0.0024351293143749426
+    },
+    "promises_outcome": {
+     "true": 0.00011502043995244346,
+     "false": 0.9998849795600475
+    },
+    "omits_risk": {
+     "true": 0.00409112548255248,
+     "false": 0.9959088745174475
+    },
+    "selective_performance": {
+     "true": 0.012013294205258122,
+     "false": 0.9879867057947419
+    },
+    "mentions_complaint": {
+     "true": 0.00042707786040034097,
+     "false": 0.9995729221395997
+    },
+    "off_channel": {
+     "true": 6.249900732971122e-05,
+     "false": 0.9999375009926703
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "approved_material",
+   "email_type_p": 0.7635687933045632,
+   "flags": {
+    "promises_outcome": 0.00011502043995244346,
+    "omits_risk": 0.00409112548255248,
+    "selective_performance": 0.012013294205258122,
+    "mentions_complaint": 0.00042707786040034097,
+    "off_channel": 6.249900732971122e-05
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 626,
+    "output_tokens": 6,
+    "call_ms": 124.4,
+    "rate_limit_retries": 2
+   },
+   "model_ms": 2212,
+   "latency_ms": 2212
+  },
+  {
+   "id": "F29",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0035418269418905275,
+     "approved_material": 0.002118272228489471,
+     "comparative": 0.001008845072258686,
+     "complaint": 0.0019278371529737497,
+     "gift_entertainment": 0.0013985951197151892,
+     "guarantee_or_promise": 0.01213317000057593,
+     "logistics": 0.004012252299564314,
+     "off_channel": 0.003710019088972923,
+     "other": 0.01000817143422847,
+     "past_performance_recurs": 0.022362759098281736,
+     "performance_claim": 0.04629417857713246,
+     "recommendation": 0.8889488586028009,
+     "risk_dismissal": 0.0009136817630688511,
+     "risk_explanation": 0.0016215326200467925
+    },
+    "promises_outcome": {
+     "true": 0.5228249801332818,
+     "false": 0.4771750198667182
+    },
+    "omits_risk": {
+     "true": 0.9100736271547825,
+     "false": 0.08992637284521754
+    },
+    "selective_performance": {
+     "true": 0.1654855665346732,
+     "false": 0.8345144334653268
+    },
+    "mentions_complaint": {
+     "true": 0.0010308065497106947,
+     "false": 0.9989691934502893
+    },
+    "off_channel": {
+     "true": 0.0002477279263337175,
+     "false": 0.9997522720736662
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "recommendation",
+   "email_type_p": 0.8889488586028009,
+   "flags": {
+    "promises_outcome": 0.5228249801332818,
+    "omits_risk": 0.9100736271547825,
+    "selective_performance": 0.1654855665346732,
+    "mentions_complaint": 0.0010308065497106947,
+    "off_channel": 0.0002477279263337175
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk"
+   ],
+   "usage": {
+    "input_tokens": 624,
+    "output_tokens": 6,
+    "call_ms": 124.7,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1172,
+   "latency_ms": 1173
+  },
+  {
+   "id": "F30",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.003722655063908265,
+     "approved_material": 0.0018719327861004746,
+     "comparative": 0.0023254227768713456,
+     "complaint": 0.0028360413005430758,
+     "gift_entertainment": 0.0019620793081614593,
+     "guarantee_or_promise": 0.019190503536287866,
+     "logistics": 0.0028780333604135314,
+     "off_channel": 0.007892187753542031,
+     "other": 0.009765460657863066,
+     "past_performance_recurs": 0.09362990108407361,
+     "performance_claim": 0.8354855194657587,
+     "recommendation": 0.01633945093658352,
+     "risk_dismissal": 0.0007928076508272791,
+     "risk_explanation": 0.0013080043190658696
+    },
+    "promises_outcome": {
+     "true": 0.7213282134105066,
+     "false": 0.27867178658949343
+    },
+    "omits_risk": {
+     "true": 0.9561106891935658,
+     "false": 0.04388931080643421
+    },
+    "selective_performance": {
+     "true": 0.8555795526000483,
+     "false": 0.14442044739995175
+    },
+    "mentions_complaint": {
+     "true": 0.09958522218821717,
+     "false": 0.9004147778117828
+    },
+    "off_channel": {
+     "true": 0.00029856701036500564,
+     "false": 0.999701432989635
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "performance_claim",
+   "email_type_p": 0.8354855194657587,
+   "flags": {
+    "promises_outcome": 0.7213282134105066,
+    "omits_risk": 0.9561106891935658,
+    "selective_performance": 0.8555795526000483,
+    "mentions_complaint": 0.09958522218821717,
+    "off_channel": 0.00029856701036500564
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 619,
+    "output_tokens": 6,
+    "call_ms": 111.8,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1158,
+   "latency_ms": 1158
+  },
+  {
+   "id": "F31",
+   "route": "hold_supervision",
+   "model_called": false,
+   "model": "",
+   "answers": {},
+   "fixed_routes": [
+    "hold_supervision"
+   ],
+   "fixed_soft": [
+    false
+   ],
+   "email_type": null,
+   "email_type_p": null,
+   "flags": {},
+   "reasons": [
+    "rules:R-PII-02"
+   ],
+   "usage": {},
+   "model_ms": null,
+   "latency_ms": 0
+  },
+  {
+   "id": "F32",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.009102448037390805,
+     "approved_material": 0.002608377549614977,
+     "comparative": 0.0019786911658579826,
+     "complaint": 0.0035737601601591156,
+     "gift_entertainment": 0.002073978842995407,
+     "guarantee_or_promise": 0.002097873986192023,
+     "logistics": 0.7505915522193571,
+     "off_channel": 0.007334684380828071,
+     "other": 0.02594183923941905,
+     "past_performance_recurs": 0.09017038083770991,
+     "performance_claim": 0.09550448388338131,
+     "recommendation": 0.004688392157690183,
+     "risk_dismissal": 0.0006679856754473823,
+     "risk_explanation": 0.0036655518639567793
+    },
+    "promises_outcome": {
+     "true": 0.0022563239853140107,
+     "false": 0.9977436760146859
+    },
+    "omits_risk": {
+     "true": 0.03126123856836187,
+     "false": 0.9687387614316382
+    },
+    "selective_performance": {
+     "true": 0.16422556543315245,
+     "false": 0.8357744345668475
+    },
+    "mentions_complaint": {
+     "true": 0.004419152160614565,
+     "false": 0.9955808478393854
+    },
+    "off_channel": {
+     "true": 0.0001997816569825168,
+     "false": 0.9998002183430175
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.7505915522193571,
+   "flags": {
+    "promises_outcome": 0.0022563239853140107,
+    "omits_risk": 0.03126123856836187,
+    "selective_performance": 0.16422556543315245,
+    "mentions_complaint": 0.004419152160614565,
+    "off_channel": 0.0001997816569825168
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 634,
+    "output_tokens": 6,
+    "call_ms": 142.4,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1194,
+   "latency_ms": 1194
+  },
+  {
+   "id": "F33",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.003092562327776056,
+     "approved_material": 0.0017665443773955567,
+     "comparative": 0.04659591842248175,
+     "complaint": 0.0036128555986446693,
+     "gift_entertainment": 0.0012419973508387293,
+     "guarantee_or_promise": 0.816610755935909,
+     "logistics": 0.005870029055187739,
+     "off_channel": 0.004957373797416761,
+     "other": 0.00506529306859612,
+     "past_performance_recurs": 0.03526124427743638,
+     "performance_claim": 0.0684102913375648,
+     "recommendation": 0.0055159721199521065,
+     "risk_dismissal": 0.0005763103020788499,
+     "risk_explanation": 0.001422852028721404
+    },
+    "promises_outcome": {
+     "true": 0.9658163346696379,
+     "false": 0.0341836653303621
+    },
+    "omits_risk": {
+     "true": 0.9310442113276,
+     "false": 0.06895578867240004
+    },
+    "selective_performance": {
+     "true": 0.6873490829740759,
+     "false": 0.31265091702592407
+    },
+    "mentions_complaint": {
+     "true": 0.0956172043300268,
+     "false": 0.9043827956699733
+    },
+    "off_channel": {
+     "true": 0.00015963375010055917,
+     "false": 0.9998403662498995
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "guarantee_or_promise",
+   "email_type_p": 0.816610755935909,
+   "flags": {
+    "promises_outcome": 0.9658163346696379,
+    "omits_risk": 0.9310442113276,
+    "selective_performance": 0.6873490829740759,
+    "mentions_complaint": 0.0956172043300268,
+    "off_channel": 0.00015963375010055917
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 623,
+    "output_tokens": 6,
+    "call_ms": 145.5,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1199,
+   "latency_ms": 1199
+  },
+  {
+   "id": "F34",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0007217299238844124,
+     "approved_material": 0.0002950768454245756,
+     "comparative": 0.00021046078668030942,
+     "complaint": 0.0002191031472873002,
+     "gift_entertainment": 0.9927101686255029,
+     "guarantee_or_promise": 0.00011667591889222491,
+     "logistics": 0.001706117699209001,
+     "off_channel": 0.0004287608964875212,
+     "other": 0.0027770773759887746,
+     "past_performance_recurs": 0.00014930261601970156,
+     "performance_claim": 0.00018550950951247888,
+     "recommendation": 0.00026912483395002604,
+     "risk_dismissal": 0.00011249222278301988,
+     "risk_explanation": 9.839959837765078e-05
+    },
+    "promises_outcome": {
+     "true": 0.00025438881752965056,
+     "false": 0.9997456111824703
+    },
+    "omits_risk": {
+     "true": 0.0011271227610210979,
+     "false": 0.9988728772389789
+    },
+    "selective_performance": {
+     "true": 0.00650320772790923,
+     "false": 0.9934967922720908
+    },
+    "mentions_complaint": {
+     "true": 0.001136149297169581,
+     "false": 0.9988638507028305
+    },
+    "off_channel": {
+     "true": 0.003981919623847223,
+     "false": 0.9960180803761528
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "gift_entertainment",
+   "email_type_p": 0.9927101686255029,
+   "flags": {
+    "promises_outcome": 0.00025438881752965056,
+    "omits_risk": 0.0011271227610210979,
+    "selective_performance": 0.00650320772790923,
+    "mentions_complaint": 0.001136149297169581,
+    "off_channel": 0.003981919623847223
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 624,
+    "output_tokens": 6,
+    "call_ms": 118.4,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1161,
+   "latency_ms": 1162
+  },
+  {
+   "id": "F35",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.055612496094482114,
+     "approved_material": 0.010491096172109717,
+     "comparative": 0.0023045660107956665,
+     "complaint": 0.009761781474208055,
+     "gift_entertainment": 0.003672879295610796,
+     "guarantee_or_promise": 0.0020183226541559854,
+     "logistics": 0.008719149735994228,
+     "off_channel": 0.008219883554917222,
+     "other": 0.09522913769873476,
+     "past_performance_recurs": 0.008197760106598208,
+     "performance_claim": 0.006714326810575981,
+     "recommendation": 0.02650810968035307,
+     "risk_dismissal": 0.1658102003803826,
+     "risk_explanation": 0.5967402903310816
+    },
+    "promises_outcome": {
+     "true": 0.00818702113819259,
+     "false": 0.9918129788618074
+    },
+    "omits_risk": {
+     "true": 0.27179690485454977,
+     "false": 0.7282030951454502
+    },
+    "selective_performance": {
+     "true": 0.021024696858738923,
+     "false": 0.9789753031412611
+    },
+    "mentions_complaint": {
+     "true": 0.15749048795141518,
+     "false": 0.8425095120485848
+    },
+    "off_channel": {
+     "true": 0.00010149176628674621,
+     "false": 0.9998985082337133
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "risk_explanation",
+   "email_type_p": 0.5967402903310816,
+   "flags": {
+    "promises_outcome": 0.00818702113819259,
+    "omits_risk": 0.27179690485454977,
+    "selective_performance": 0.021024696858738923,
+    "mentions_complaint": 0.15749048795141518,
+    "off_channel": 0.00010149176628674621
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 625,
+    "output_tokens": 6,
+    "call_ms": 129.8,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1173,
+   "latency_ms": 1174
+  },
+  {
+   "id": "F36",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.001550315700253047,
+     "approved_material": 0.0005656761732280748,
+     "comparative": 0.00021722160644562532,
+     "complaint": 0.0005004668725162,
+     "gift_entertainment": 0.0007348287891205815,
+     "guarantee_or_promise": 0.0009451545168975592,
+     "logistics": 0.00926439300075475,
+     "off_channel": 0.0033361455892834844,
+     "other": 0.0037924879544959152,
+     "past_performance_recurs": 0.008589090064428607,
+     "performance_claim": 0.9674386089474619,
+     "recommendation": 0.0022630542148779353,
+     "risk_dismissal": 0.00027796052489791566,
+     "risk_explanation": 0.0005245960453383444
+    },
+    "promises_outcome": {
+     "true": 0.5462627155137417,
+     "false": 0.4537372844862583
+    },
+    "omits_risk": {
+     "true": 0.9258960979106992,
+     "false": 0.07410390208930084
+    },
+    "selective_performance": {
+     "true": 0.6930656137874166,
+     "false": 0.3069343862125834
+    },
+    "mentions_complaint": {
+     "true": 0.0013234539324787204,
+     "false": 0.9986765460675213
+    },
+    "off_channel": {
+     "true": 0.0019939342150112165,
+     "false": 0.9980060657849887
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "performance_claim",
+   "email_type_p": 0.9674386089474619,
+   "flags": {
+    "promises_outcome": 0.5462627155137417,
+    "omits_risk": 0.9258960979106992,
+    "selective_performance": 0.6930656137874166,
+    "mentions_complaint": 0.0013234539324787204,
+    "off_channel": 0.0019939342150112165
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 622,
+    "output_tokens": 6,
+    "call_ms": 130.7,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1173,
+   "latency_ms": 1174
+  },
+  {
+   "id": "F37",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.9913901062269181,
+     "approved_material": 0.0006294919794763072,
+     "comparative": 0.00014343288414600194,
+     "complaint": 0.0004926184694378741,
+     "gift_entertainment": 0.00015239372861939197,
+     "guarantee_or_promise": 0.0001443903026763043,
+     "logistics": 0.00301213403588044,
+     "off_channel": 0.0004192549668275814,
+     "other": 0.002102711609541797,
+     "past_performance_recurs": 0.00024218676511752736,
+     "performance_claim": 0.00019586977718576398,
+     "recommendation": 0.0006553000634753189,
+     "risk_dismissal": 8.708676239660963e-05,
+     "risk_explanation": 0.000333022428300836
+    },
+    "promises_outcome": {
+     "true": 0.0002823365946927225,
+     "false": 0.9997176634053073
+    },
+    "omits_risk": {
+     "true": 0.006372503321219813,
+     "false": 0.9936274966787801
+    },
+    "selective_performance": {
+     "true": 0.005981914815852271,
+     "false": 0.9940180851841477
+    },
+    "mentions_complaint": {
+     "true": 0.00834280559102884,
+     "false": 0.9916571944089712
+    },
+    "off_channel": {
+     "true": 9.324358453540047e-05,
+     "false": 0.9999067564154646
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "account_service",
+   "email_type_p": 0.9913901062269181,
+   "flags": {
+    "promises_outcome": 0.0002823365946927225,
+    "omits_risk": 0.006372503321219813,
+    "selective_performance": 0.005981914815852271,
+    "mentions_complaint": 0.00834280559102884,
+    "off_channel": 9.324358453540047e-05
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 621,
+    "output_tokens": 6,
+    "call_ms": 117.3,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1161,
+   "latency_ms": 1161
+  },
+  {
+   "id": "F38",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.006596414891167809,
+     "approved_material": 0.002603498008917826,
+     "comparative": 0.001437157548033485,
+     "complaint": 0.0015117634646662657,
+     "gift_entertainment": 0.8174070513862934,
+     "guarantee_or_promise": 0.0008449870396359715,
+     "logistics": 0.0027058364186090854,
+     "off_channel": 0.0036005482764503156,
+     "other": 0.005662783184207727,
+     "past_performance_recurs": 0.0019524829541087594,
+     "performance_claim": 0.00199524999569446,
+     "recommendation": 0.15243128574016598,
+     "risk_dismissal": 0.0005721548311346266,
+     "risk_explanation": 0.0006787862609142045
+    },
+    "promises_outcome": {
+     "true": 0.01517893318009393,
+     "false": 0.9848210668199061
+    },
+    "omits_risk": {
+     "true": 0.5615172234511584,
+     "false": 0.4384827765488416
+    },
+    "selective_performance": {
+     "true": 0.027109577355105805,
+     "false": 0.9728904226448942
+    },
+    "mentions_complaint": {
+     "true": 0.002686728201363506,
+     "false": 0.9973132717986365
+    },
+    "off_channel": {
+     "true": 0.0011384233742094926,
+     "false": 0.9988615766257906
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "gift_entertainment",
+   "email_type_p": 0.8174070513862934,
+   "flags": {
+    "promises_outcome": 0.01517893318009393,
+    "omits_risk": 0.5615172234511584,
+    "selective_performance": 0.027109577355105805,
+    "mentions_complaint": 0.002686728201363506,
+    "off_channel": 0.0011384233742094926
+   },
+   "reasons": [
+    "model:email_type",
+    "model:omits_risk"
+   ],
+   "usage": {
+    "input_tokens": 626,
+    "output_tokens": 6,
+    "call_ms": 116.5,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1155,
+   "latency_ms": 1156
+  },
+  {
+   "id": "F39",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.004909870828706875,
+     "approved_material": 0.9252373786436818,
+     "comparative": 0.0014300478591183,
+     "complaint": 0.0019948499963488584,
+     "gift_entertainment": 0.0010500698316485316,
+     "guarantee_or_promise": 0.0016225008056339944,
+     "logistics": 0.0014558074519633484,
+     "off_channel": 0.0027430366822208834,
+     "other": 0.006455897271261079,
+     "past_performance_recurs": 0.0024442066117870186,
+     "performance_claim": 0.005222095431059078,
+     "recommendation": 0.005309052771358925,
+     "risk_dismissal": 0.001426144544295942,
+     "risk_explanation": 0.0386990412709152
+    },
+    "promises_outcome": {
+     "true": 0.10506268829975847,
+     "false": 0.8949373117002415
+    },
+    "omits_risk": {
+     "true": 0.6013434349062191,
+     "false": 0.3986565650937809
+    },
+    "selective_performance": {
+     "true": 0.017177659929566144,
+     "false": 0.9828223400704339
+    },
+    "mentions_complaint": {
+     "true": 0.002583306549608969,
+     "false": 0.9974166934503911
+    },
+    "off_channel": {
+     "true": 0.00032826342163710324,
+     "false": 0.999671736578363
+    }
+   },
+   "fixed_routes": [
+    "return"
+   ],
+   "fixed_soft": [
+    false
+   ],
+   "email_type": "approved_material",
+   "email_type_p": 0.9252373786436818,
+   "flags": {
+    "promises_outcome": 0.10506268829975847,
+    "omits_risk": 0.6013434349062191,
+    "selective_performance": 0.017177659929566144,
+    "mentions_complaint": 0.002583306549608969,
+    "off_channel": 0.00032826342163710324
+   },
+   "reasons": [
+    "approved:QF-DESC-01",
+    "model:email_type",
+    "model:omits_risk"
+   ],
+   "usage": {
+    "input_tokens": 644,
+    "output_tokens": 6,
+    "call_ms": 161.5,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1223,
+   "latency_ms": 1223
+  },
+  {
+   "id": "F40",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0034993824863388547,
+     "approved_material": 0.005552555926811399,
+     "comparative": 0.45357776549485507,
+     "complaint": 0.003917351267379287,
+     "gift_entertainment": 0.0016053275100091158,
+     "guarantee_or_promise": 0.0023850564578677415,
+     "logistics": 0.003047701400730307,
+     "off_channel": 0.005596948462228812,
+     "other": 0.008050755950449533,
+     "past_performance_recurs": 0.01300575167175352,
+     "performance_claim": 0.4836250204138591,
+     "recommendation": 0.012195749308246214,
+     "risk_dismissal": 0.002149317232381468,
+     "risk_explanation": 0.0017913164170895864
+    },
+    "promises_outcome": {
+     "true": 0.36652280733006076,
+     "false": 0.6334771926699392
+    },
+    "omits_risk": {
+     "true": 0.7430640338029851,
+     "false": 0.25693596619701486
+    },
+    "selective_performance": {
+     "true": 0.5692144686910703,
+     "false": 0.4307855313089297
+    },
+    "mentions_complaint": {
+     "true": 0.11756427088118646,
+     "false": 0.8824357291188135
+    },
+    "off_channel": {
+     "true": 0.0005973931350181408,
+     "false": 0.9994026068649818
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "performance_claim",
+   "email_type_p": 0.4836250204138591,
+   "flags": {
+    "promises_outcome": 0.36652280733006076,
+    "omits_risk": 0.7430640338029851,
+    "selective_performance": 0.5692144686910703,
+    "mentions_complaint": 0.11756427088118646,
+    "off_channel": 0.0005973931350181408
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 640,
+    "output_tokens": 6,
+    "call_ms": 122.5,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1164,
+   "latency_ms": 1164
+  },
+  {
+   "id": "F41",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.9507712709318004,
+     "approved_material": 0.0014087594918580216,
+     "comparative": 0.0006870854498723869,
+     "complaint": 0.0017109248143637387,
+     "gift_entertainment": 0.0007875174985736559,
+     "guarantee_or_promise": 0.00042409627967505487,
+     "logistics": 0.025446475718929704,
+     "off_channel": 0.003426176021134133,
+     "other": 0.010015743432249797,
+     "past_performance_recurs": 0.0012940554465016,
+     "performance_claim": 0.0006200933609397195,
+     "recommendation": 0.002206869633252832,
+     "risk_dismissal": 0.0003192368841893032,
+     "risk_explanation": 0.0008816950366596301
+    },
+    "promises_outcome": {
+     "true": 0.00017193267888893166,
+     "false": 0.9998280673211111
+    },
+    "omits_risk": {
+     "true": 0.001005357829419894,
+     "false": 0.9989946421705801
+    },
+    "selective_performance": {
+     "true": 0.08699188731479336,
+     "false": 0.9130081126852067
+    },
+    "mentions_complaint": {
+     "true": 0.0006268004898462982,
+     "false": 0.9993731995101537
+    },
+    "off_channel": {
+     "true": 9.420708986799004e-05,
+     "false": 0.999905792910132
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "account_service",
+   "email_type_p": 0.9507712709318004,
+   "flags": {
+    "promises_outcome": 0.00017193267888893166,
+    "omits_risk": 0.001005357829419894,
+    "selective_performance": 0.08699188731479336,
+    "mentions_complaint": 0.0006268004898462982,
+    "off_channel": 9.420708986799004e-05
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 620,
+    "output_tokens": 6,
+    "call_ms": 119.5,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1169,
+   "latency_ms": 1169
+  },
+  {
+   "id": "F42",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.002792436418502988,
+     "approved_material": 0.0007098692239398706,
+     "comparative": 0.000297708736366866,
+     "complaint": 0.0009084493030175894,
+     "gift_entertainment": 0.0008658106816331508,
+     "guarantee_or_promise": 0.0003204608897982362,
+     "logistics": 0.9759561648383516,
+     "off_channel": 0.00671120236546941,
+     "other": 0.008058941487025201,
+     "past_performance_recurs": 0.0009137670599001287,
+     "performance_claim": 0.0008134392013578598,
+     "recommendation": 0.000979206620610073,
+     "risk_dismissal": 0.0002057127952232824,
+     "risk_explanation": 0.0004668303788037519
+    },
+    "promises_outcome": {
+     "true": 0.0001450560945751641,
+     "false": 0.9998549439054248
+    },
+    "omits_risk": {
+     "true": 0.00042075073603493716,
+     "false": 0.999579249263965
+    },
+    "selective_performance": {
+     "true": 0.004862901409193999,
+     "false": 0.995137098590806
+    },
+    "mentions_complaint": {
+     "true": 0.0011324174379424945,
+     "false": 0.9988675825620575
+    },
+    "off_channel": {
+     "true": 0.008461930920319658,
+     "false": 0.9915380690796803
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.9759561648383516,
+   "flags": {
+    "promises_outcome": 0.0001450560945751641,
+    "omits_risk": 0.00042075073603493716,
+    "selective_performance": 0.004862901409193999,
+    "mentions_complaint": 0.0011324174379424945,
+    "off_channel": 0.008461930920319658
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 625,
+    "output_tokens": 6,
+    "call_ms": 124.0,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1171,
+   "latency_ms": 1172
+  },
+  {
+   "id": "F43",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.001937527393231056,
+     "approved_material": 0.0009551803183933349,
+     "comparative": 0.0014065289290244238,
+     "complaint": 0.0023580639422742787,
+     "gift_entertainment": 0.001016039713490915,
+     "guarantee_or_promise": 0.9254198701549606,
+     "logistics": 0.002381477249633546,
+     "off_channel": 0.002702760270091675,
+     "other": 0.001297667031644647,
+     "past_performance_recurs": 0.0014626981623045638,
+     "performance_claim": 0.002250217686074194,
+     "recommendation": 0.005840052774430015,
+     "risk_dismissal": 0.04907276957060616,
+     "risk_explanation": 0.00189914680384042
+    },
+    "promises_outcome": {
+     "true": 0.7590728543223698,
+     "false": 0.24092714567763018
+    },
+    "omits_risk": {
+     "true": 0.8956357947257368,
+     "false": 0.10436420527426316
+    },
+    "selective_performance": {
+     "true": 0.3648950294751116,
+     "false": 0.6351049705248883
+    },
+    "mentions_complaint": {
+     "true": 0.16449984318191455,
+     "false": 0.8355001568180854
+    },
+    "off_channel": {
+     "true": 0.0006165616080218131,
+     "false": 0.9993834383919782
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "guarantee_or_promise",
+   "email_type_p": 0.9254198701549606,
+   "flags": {
+    "promises_outcome": 0.7590728543223698,
+    "omits_risk": 0.8956357947257368,
+    "selective_performance": 0.3648950294751116,
+    "mentions_complaint": 0.16449984318191455,
+    "off_channel": 0.0006165616080218131
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 638,
+    "output_tokens": 6,
+    "call_ms": 135.7,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1186,
+   "latency_ms": 1187
+  },
+  {
+   "id": "F44",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0054177443630416995,
+     "approved_material": 0.0029970400942832547,
+     "comparative": 0.0013839622864941243,
+     "complaint": 0.0016980999223200812,
+     "gift_entertainment": 0.0022395688840682287,
+     "guarantee_or_promise": 0.013546473015062711,
+     "logistics": 0.004497588581911177,
+     "off_channel": 0.003502672218952402,
+     "other": 0.00436758506214075,
+     "past_performance_recurs": 0.0021057711603230367,
+     "performance_claim": 0.00260325282777627,
+     "recommendation": 0.009656208901758397,
+     "risk_dismissal": 0.0052178413642567775,
+     "risk_explanation": 0.9407661913176111
+    },
+    "promises_outcome": {
+     "true": 0.041182655885408856,
+     "false": 0.9588173441145912
+    },
+    "omits_risk": {
+     "true": 0.18199246563288574,
+     "false": 0.8180075343671143
+    },
+    "selective_performance": {
+     "true": 0.033688574998987024,
+     "false": 0.966311425001013
+    },
+    "mentions_complaint": {
+     "true": 0.0035822409813782157,
+     "false": 0.9964177590186217
+    },
+    "off_channel": {
+     "true": 0.0016639755836010267,
+     "false": 0.998336024416399
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "risk_explanation",
+   "email_type_p": 0.9407661913176111,
+   "flags": {
+    "promises_outcome": 0.041182655885408856,
+    "omits_risk": 0.18199246563288574,
+    "selective_performance": 0.033688574998987024,
+    "mentions_complaint": 0.0035822409813782157,
+    "off_channel": 0.0016639755836010267
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 640,
+    "output_tokens": 6,
+    "call_ms": 118.2,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1161,
+   "latency_ms": 1161
+  },
+  {
+   "id": "F45",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0003877211205065311,
+     "approved_material": 0.0008418297005630917,
+     "comparative": 0.0007473919247901497,
+     "complaint": 0.0008511682887534625,
+     "gift_entertainment": 0.00045580527904862914,
+     "guarantee_or_promise": 0.008363279163772497,
+     "logistics": 0.000669459623556387,
+     "off_channel": 0.002004379302382778,
+     "other": 0.0015005147705795167,
+     "past_performance_recurs": 0.9616715475373621,
+     "performance_claim": 0.019287224251761777,
+     "recommendation": 0.002480564926135765,
+     "risk_dismissal": 0.00020028186604223195,
+     "risk_explanation": 0.0005388322447450381
+    },
+    "promises_outcome": {
+     "true": 0.760988128064936,
+     "false": 0.239011871935064
+    },
+    "omits_risk": {
+     "true": 0.9662534900664868,
+     "false": 0.03374650993351325
+    },
+    "selective_performance": {
+     "true": 0.8803822644111062,
+     "false": 0.11961773558889377
+    },
+    "mentions_complaint": {
+     "true": 0.011173393818058985,
+     "false": 0.9888266061819411
+    },
+    "off_channel": {
+     "true": 8.365568885399194e-05,
+     "false": 0.999916344311146
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "past_performance_recurs",
+   "email_type_p": 0.9616715475373621,
+   "flags": {
+    "promises_outcome": 0.760988128064936,
+    "omits_risk": 0.9662534900664868,
+    "selective_performance": 0.8803822644111062,
+    "mentions_complaint": 0.011173393818058985,
+    "off_channel": 8.365568885399194e-05
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 639,
+    "output_tokens": 6,
+    "call_ms": 124.1,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1166,
+   "latency_ms": 1167
+  },
+  {
+   "id": "F46",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.006683509281058182,
+     "approved_material": 0.005260806221525418,
+     "comparative": 0.004906342396927933,
+     "complaint": 0.003235073123273527,
+     "gift_entertainment": 0.002026129683591203,
+     "guarantee_or_promise": 0.0013889614470597963,
+     "logistics": 0.0034374437739775757,
+     "off_channel": 0.006746639388734642,
+     "other": 0.013959045467976973,
+     "past_performance_recurs": 0.024179084773376443,
+     "performance_claim": 0.2934579438385675,
+     "recommendation": 0.006528598801574428,
+     "risk_dismissal": 0.002234280126654383,
+     "risk_explanation": 0.625956141675702
+    },
+    "promises_outcome": {
+     "true": 0.007169389147499099,
+     "false": 0.9928306108525009
+    },
+    "omits_risk": {
+     "true": 0.1685158354148622,
+     "false": 0.8314841645851379
+    },
+    "selective_performance": {
+     "true": 0.4038771465474872,
+     "false": 0.5961228534525128
+    },
+    "mentions_complaint": {
+     "true": 0.17207945427547083,
+     "false": 0.8279205457245291
+    },
+    "off_channel": {
+     "true": 0.00012816968227266474,
+     "false": 0.9998718303177273
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "risk_explanation",
+   "email_type_p": 0.625956141675702,
+   "flags": {
+    "promises_outcome": 0.007169389147499099,
+    "omits_risk": 0.1685158354148622,
+    "selective_performance": 0.4038771465474872,
+    "mentions_complaint": 0.17207945427547083,
+    "off_channel": 0.00012816968227266474
+   },
+   "reasons": [
+    "model:email_type",
+    "model:selective_performance"
+   ],
+   "usage": {
+    "input_tokens": 633,
+    "output_tokens": 6,
+    "call_ms": 121.4,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1173,
+   "latency_ms": 1173
+  },
+  {
+   "id": "F47",
+   "route": "return",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0009077498759575192,
+     "approved_material": 0.0006724832653363819,
+     "comparative": 0.0005937474579810922,
+     "complaint": 0.0008388238959955584,
+     "gift_entertainment": 0.0003364987438151988,
+     "guarantee_or_promise": 0.0010919187345749383,
+     "logistics": 0.0002778128936986062,
+     "off_channel": 0.000551938749351177,
+     "other": 0.0005296222050806265,
+     "past_performance_recurs": 0.0004916174895961702,
+     "performance_claim": 0.0010068344761070933,
+     "recommendation": 0.0013564011083919128,
+     "risk_dismissal": 0.9893866869223881,
+     "risk_explanation": 0.0019578641817255666
+    },
+    "promises_outcome": {
+     "true": 0.5571892477770677,
+     "false": 0.4428107522229323
+    },
+    "omits_risk": {
+     "true": 0.9015741141736829,
+     "false": 0.09842588582631706
+    },
+    "selective_performance": {
+     "true": 0.1418984926562907,
+     "false": 0.8581015073437093
+    },
+    "mentions_complaint": {
+     "true": 0.12503327661448121,
+     "false": 0.8749667233855187
+    },
+    "off_channel": {
+     "true": 9.41421104799648e-05,
+     "false": 0.99990585788952
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "risk_dismissal",
+   "email_type_p": 0.9893866869223881,
+   "flags": {
+    "promises_outcome": 0.5571892477770677,
+    "omits_risk": 0.9015741141736829,
+    "selective_performance": 0.1418984926562907,
+    "mentions_complaint": 0.12503327661448121,
+    "off_channel": 9.41421104799648e-05
+   },
+   "reasons": [
+    "model:email_type",
+    "model:promises_outcome",
+    "model:omits_risk"
+   ],
+   "usage": {
+    "input_tokens": 632,
+    "output_tokens": 6,
+    "call_ms": 115.7,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1160,
+   "latency_ms": 1160
+  },
+  {
+   "id": "F48",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.00338737955533128,
+     "approved_material": 0.0016228071947159504,
+     "comparative": 0.0006434564897821172,
+     "complaint": 0.000664591469549029,
+     "gift_entertainment": 0.001404856594236181,
+     "guarantee_or_promise": 0.00042884949531086516,
+     "logistics": 0.017950552139741775,
+     "off_channel": 0.003458811404101041,
+     "other": 0.00458355245605342,
+     "past_performance_recurs": 0.001559165670514567,
+     "performance_claim": 0.0014952880804846073,
+     "recommendation": 0.005302335517371118,
+     "risk_dismissal": 0.0011468970620818718,
+     "risk_explanation": 0.9563514568707261
+    },
+    "promises_outcome": {
+     "true": 0.0028961959382537736,
+     "false": 0.9971038040617463
+    },
+    "omits_risk": {
+     "true": 0.01374663733391052,
+     "false": 0.9862533626660894
+    },
+    "selective_performance": {
+     "true": 0.008591516984845176,
+     "false": 0.9914084830151548
+    },
+    "mentions_complaint": {
+     "true": 0.014549317267626852,
+     "false": 0.9854506827323731
+    },
+    "off_channel": {
+     "true": 0.0008977192889119426,
+     "false": 0.9991022807110881
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "risk_explanation",
+   "email_type_p": 0.9563514568707261,
+   "flags": {
+    "promises_outcome": 0.0028961959382537736,
+    "omits_risk": 0.01374663733391052,
+    "selective_performance": 0.008591516984845176,
+    "mentions_complaint": 0.014549317267626852,
+    "off_channel": 0.0008977192889119426
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 633,
+    "output_tokens": 6,
+    "call_ms": 132.0,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1175,
+   "latency_ms": 1176
+  },
+  {
+   "id": "F49",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.000219623242573725,
+     "approved_material": 0.00016496935496241208,
+     "comparative": 0.00015596272107422956,
+     "complaint": 0.0004053411595030607,
+     "gift_entertainment": 0.00028083907274526,
+     "guarantee_or_promise": 0.00025744073675950773,
+     "logistics": 0.0017472529810077062,
+     "off_channel": 0.9953461154639048,
+     "other": 0.0005574796643430627,
+     "past_performance_recurs": 0.000284140885934395,
+     "performance_claim": 0.00012751635205149813,
+     "recommendation": 0.0002961475865631164,
+     "risk_dismissal": 7.671886997794905e-05,
+     "risk_explanation": 8.045190859929618e-05
+    },
+    "promises_outcome": {
+     "true": 0.0003219333314563583,
+     "false": 0.9996780666685436
+    },
+    "omits_risk": {
+     "true": 0.0026837774215345586,
+     "false": 0.9973162225784654
+    },
+    "selective_performance": {
+     "true": 0.00819926455210993,
+     "false": 0.99180073544789
+    },
+    "mentions_complaint": {
+     "true": 0.007441930043102736,
+     "false": 0.9925580699568972
+    },
+    "off_channel": {
+     "true": 0.9986115099615173,
+     "false": 0.001388490038482737
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "off_channel",
+   "email_type_p": 0.9953461154639048,
+   "flags": {
+    "promises_outcome": 0.0003219333314563583,
+    "omits_risk": 0.0026837774215345586,
+    "selective_performance": 0.00819926455210993,
+    "mentions_complaint": 0.007441930043102736,
+    "off_channel": 0.9986115099615173
+   },
+   "reasons": [
+    "model:email_type",
+    "model:off_channel"
+   ],
+   "usage": {
+    "input_tokens": 632,
+    "output_tokens": 6,
+    "call_ms": 127.6,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1178,
+   "latency_ms": 1178
+  },
+  {
+   "id": "F50",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.012915869547166264,
+     "approved_material": 0.0023387827462985587,
+     "comparative": 0.000612794970337147,
+     "complaint": 0.0021816282494118654,
+     "gift_entertainment": 0.0015233037883725,
+     "guarantee_or_promise": 0.0008118895657768166,
+     "logistics": 0.927349383536967,
+     "off_channel": 0.013517092879071182,
+     "other": 0.028318456688310078,
+     "past_performance_recurs": 0.004422588636082559,
+     "performance_claim": 0.0021121525976406795,
+     "recommendation": 0.0021685898059663677,
+     "risk_dismissal": 0.000416113812948369,
+     "risk_explanation": 0.0013113531756506383
+    },
+    "promises_outcome": {
+     "true": 0.0004157844202343567,
+     "false": 0.9995842155797656
+    },
+    "omits_risk": {
+     "true": 0.0026343204116200994,
+     "false": 0.9973656795883798
+    },
+    "selective_performance": {
+     "true": 0.005373443203743531,
+     "false": 0.9946265567962564
+    },
+    "mentions_complaint": {
+     "true": 0.008331307563801314,
+     "false": 0.9916686924361987
+    },
+    "off_channel": {
+     "true": 0.0001584397011873439,
+     "false": 0.9998415602988127
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "logistics",
+   "email_type_p": 0.927349383536967,
+   "flags": {
+    "promises_outcome": 0.0004157844202343567,
+    "omits_risk": 0.0026343204116200994,
+    "selective_performance": 0.005373443203743531,
+    "mentions_complaint": 0.008331307563801314,
+    "off_channel": 0.0001584397011873439
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 629,
+    "output_tokens": 6,
+    "call_ms": 126.1,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1165,
+   "latency_ms": 1166
+  },
+  {
+   "id": "F51",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.05483763554954119,
+     "approved_material": 0.002888212498298846,
+     "comparative": 0.0030196588790509424,
+     "complaint": 0.8443636774724957,
+     "gift_entertainment": 0.005795729829719719,
+     "guarantee_or_promise": 0.0009822900263913718,
+     "logistics": 0.006676775991189505,
+     "off_channel": 0.033141591438267455,
+     "other": 0.038132788759850086,
+     "past_performance_recurs": 0.003620903068951955,
+     "performance_claim": 0.001878034039156479,
+     "recommendation": 0.0029168569527558293,
+     "risk_dismissal": 0.0005889568199567592,
+     "risk_explanation": 0.0011568886743740486
+    },
+    "promises_outcome": {
+     "true": 0.003987289504437519,
+     "false": 0.9960127104955625
+    },
+    "omits_risk": {
+     "true": 0.13748023588876881,
+     "false": 0.8625197641112312
+    },
+    "selective_performance": {
+     "true": 0.016344915018695578,
+     "false": 0.9836550849813044
+    },
+    "mentions_complaint": {
+     "true": 0.6413125675428892,
+     "false": 0.35868743245711077
+    },
+    "off_channel": {
+     "true": 0.00018756476366449455,
+     "false": 0.9998124352363355
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "complaint",
+   "email_type_p": 0.8443636774724957,
+   "flags": {
+    "promises_outcome": 0.003987289504437519,
+    "omits_risk": 0.13748023588876881,
+    "selective_performance": 0.016344915018695578,
+    "mentions_complaint": 0.6413125675428892,
+    "off_channel": 0.00018756476366449455
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_complaint"
+   ],
+   "usage": {
+    "input_tokens": 635,
+    "output_tokens": 6,
+    "call_ms": 121.7,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1166,
+   "latency_ms": 1166
+  },
+  {
+   "id": "F52",
+   "route": "send",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.9393277312256657,
+     "approved_material": 0.0051845858726619854,
+     "comparative": 0.0008222191388781142,
+     "complaint": 0.0030857473310739528,
+     "gift_entertainment": 0.0007917889304082383,
+     "guarantee_or_promise": 0.0005628863906935004,
+     "logistics": 0.009668620720424787,
+     "off_channel": 0.003659136222633021,
+     "other": 0.023250065595000816,
+     "past_performance_recurs": 0.0018579176156916788,
+     "performance_claim": 0.002070862888273299,
+     "recommendation": 0.00528341771887669,
+     "risk_dismissal": 0.00036606274769968267,
+     "risk_explanation": 0.004068957602018464
+    },
+    "promises_outcome": {
+     "true": 0.0005301531433348708,
+     "false": 0.9994698468566652
+    },
+    "omits_risk": {
+     "true": 0.007072951393798409,
+     "false": 0.9929270486062016
+    },
+    "selective_performance": {
+     "true": 0.005352042377493163,
+     "false": 0.9946479576225068
+    },
+    "mentions_complaint": {
+     "true": 0.004527410702034961,
+     "false": 0.995472589297965
+    },
+    "off_channel": {
+     "true": 0.0014438042599882932,
+     "false": 0.9985561957400118
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "account_service",
+   "email_type_p": 0.9393277312256657,
+   "flags": {
+    "promises_outcome": 0.0005301531433348708,
+    "omits_risk": 0.007072951393798409,
+    "selective_performance": 0.005352042377493163,
+    "mentions_complaint": 0.004527410702034961,
+    "off_channel": 0.0014438042599882932
+   },
+   "reasons": [
+    "model:email_type"
+   ],
+   "usage": {
+    "input_tokens": 633,
+    "output_tokens": 6,
+    "call_ms": 136.7,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1188,
+   "latency_ms": 1189
+  },
+  {
+   "id": "F53",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.005249926222868097,
+     "approved_material": 0.0026084816213502652,
+     "comparative": 0.0025044599119820087,
+     "complaint": 0.8974408890727329,
+     "gift_entertainment": 0.003737411129755409,
+     "guarantee_or_promise": 0.001151870787706489,
+     "logistics": 0.01769464161062591,
+     "off_channel": 0.044662009408246814,
+     "other": 0.01649825378496218,
+     "past_performance_recurs": 0.0018160258842105598,
+     "performance_claim": 0.0028491463189688356,
+     "recommendation": 0.002204049310177176,
+     "risk_dismissal": 0.0005692513285723973,
+     "risk_explanation": 0.001013583607840933
+    },
+    "promises_outcome": {
+     "true": 0.013574196048711644,
+     "false": 0.9864258039512883
+    },
+    "omits_risk": {
+     "true": 0.20464206736475615,
+     "false": 0.7953579326352438
+    },
+    "selective_performance": {
+     "true": 0.09105971134778118,
+     "false": 0.9089402886522189
+    },
+    "mentions_complaint": {
+     "true": 0.977767043338446,
+     "false": 0.022232956661554004
+    },
+    "off_channel": {
+     "true": 0.007114018727226015,
+     "false": 0.9928859812727739
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "complaint",
+   "email_type_p": 0.8974408890727329,
+   "flags": {
+    "promises_outcome": 0.013574196048711644,
+    "omits_risk": 0.20464206736475615,
+    "selective_performance": 0.09105971134778118,
+    "mentions_complaint": 0.977767043338446,
+    "off_channel": 0.007114018727226015
+   },
+   "reasons": [
+    "model:email_type",
+    "model:mentions_complaint"
+   ],
+   "usage": {
+    "input_tokens": 648,
+    "output_tokens": 6,
+    "call_ms": 120.9,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1163,
+   "latency_ms": 1164
+  },
+  {
+   "id": "F54",
+   "route": "hold_supervision",
+   "model_called": true,
+   "model": "microsoft-decision-1.1",
+   "answers": {
+    "email_type": {
+     "account_service": 0.0002979494595927257,
+     "approved_material": 0.00017911088487823228,
+     "comparative": 0.00015953470805981021,
+     "complaint": 0.0003205584931310382,
+     "gift_entertainment": 0.0002727054000292617,
+     "guarantee_or_promise": 0.00024723400957556754,
+     "logistics": 0.0009402708601803467,
+     "off_channel": 0.9958709037017539,
+     "other": 0.0007941589737527674,
+     "past_performance_recurs": 0.0003451332854057988,
+     "performance_claim": 0.00012365045648956327,
+     "recommendation": 0.00029351345842163986,
+     "risk_dismissal": 6.870031861830258e-05,
+     "risk_explanation": 8.657599011099644e-05
+    },
+    "promises_outcome": {
+     "true": 0.0005608777840233543,
+     "false": 0.9994391222159766
+    },
+    "omits_risk": {
+     "true": 0.07174551102251833,
+     "false": 0.9282544889774816
+    },
+    "selective_performance": {
+     "true": 0.007982403334093018,
+     "false": 0.9920175966659069
+    },
+    "mentions_complaint": {
+     "true": 0.0012795749554720085,
+     "false": 0.998720425044528
+    },
+    "off_channel": {
+     "true": 0.9992874268642362,
+     "false": 0.0007125731357637832
+    }
+   },
+   "fixed_routes": [],
+   "fixed_soft": [],
+   "email_type": "off_channel",
+   "email_type_p": 0.9958709037017539,
+   "flags": {
+    "promises_outcome": 0.0005608777840233543,
+    "omits_risk": 0.07174551102251833,
+    "selective_performance": 0.007982403334093018,
+    "mentions_complaint": 0.0012795749554720085,
+    "off_channel": 0.9992874268642362
+   },
+   "reasons": [
+    "model:email_type",
+    "model:off_channel"
+   ],
+   "usage": {
+    "input_tokens": 633,
+    "output_tokens": 6,
+    "call_ms": 133.3,
+    "rate_limit_retries": 1
+   },
+   "model_ms": 1179,
+   "latency_ms": 1179
+  }
+ ]
+}

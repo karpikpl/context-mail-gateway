@@ -1,0 +1,375 @@
+// Everything in the gateway's own resource group. See ../main.bicep for why.
+param location string
+param tags object
+param gatewayImage string
+param foundryEndpoint string
+param decisionDeployment string
+param pack string
+param relayHost string
+param allowedTenantId string
+param certificateVaultId string = ''
+param certificateSecretName string = ''
+param smtpHostname string = ''
+
+param vnetPrefix string = '10.40.0.0/16'
+param appSubnetPrefix string = '10.40.0.0/23'
+param endpointSubnetPrefix string = '10.40.2.0/27'
+
+var suffix = uniqueString(resourceGroup().id)
+var appName = 'cmg-gateway'
+// Until azd deploys the real image, a small public image listens on 2525 so the
+// TCP probes pass and the first revision provisions.
+var placeholderImage = 'mcr.microsoft.com/dotnet/samples:aspnetapp'
+var usePlaceholder = empty(gatewayImage)
+
+// Built-in role definition IDs.
+var acrPull = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
+var kvSecretsUser = '4633458b-17de-408a-b874-0445c86b69e6'
+var blobDataContributor = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+var tableDataContributor = '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
+
+resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: 'log-cmg-${suffix}'
+  location: location
+  tags: tags
+  properties: { sku: { name: 'PerGB2018' }, retentionInDays: 30 }
+}
+
+resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: 'id-cmg-gateway'
+  location: location
+  tags: tags
+}
+
+// ------------------------------------------------------------ network
+
+resource natIp 'Microsoft.Network/publicIPAddresses@2024-05-01' = {
+  name: 'pip-cmg-nat'
+  location: location
+  tags: tags
+  sku: { name: 'Standard' }
+  properties: { publicIPAllocationMethod: 'Static' }
+}
+
+resource nat 'Microsoft.Network/natGateways@2024-05-01' = {
+  name: 'nat-cmg'
+  location: location
+  tags: tags
+  sku: { name: 'Standard' }
+  properties: {
+    publicIpAddresses: [ { id: natIp.id } ]
+    idleTimeoutInMinutes: 10
+  }
+}
+
+resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
+  name: 'vnet-cmg'
+  location: location
+  tags: tags
+  properties: {
+    addressSpace: { addressPrefixes: [ vnetPrefix ] }
+    subnets: [
+      {
+        name: 'apps'
+        properties: {
+          addressPrefix: appSubnetPrefix
+          // The NAT gateway is on the subnet before the environment exists.
+          natGateway: { id: nat.id }
+          delegations: [ { name: 'apps', properties: { serviceName: 'Microsoft.App/environments' } } ]
+        }
+      }
+      {
+        // Private endpoints for Key Vault and storage. Both have public
+        // network access off, so the app reaches them only through here.
+        name: 'endpoints'
+        properties: { addressPrefix: endpointSubnetPrefix }
+      }
+    ]
+  }
+}
+
+// ------------------------------------------------------------ private DNS
+
+var zones = [ 'privatelink.vaultcore.azure.net', 'privatelink.blob.${environment().suffixes.storage}'
+  'privatelink.table.${environment().suffixes.storage}' ]
+
+resource dns 'Microsoft.Network/privateDnsZones@2020-06-01' = [for z in zones: {
+  name: z
+  location: 'global'
+  tags: tags
+}]
+
+resource dnsLinks 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2020-06-01' = [for (z, i) in zones: {
+  parent: dns[i]
+  name: 'vnet-cmg'
+  location: 'global'
+  properties: { virtualNetwork: { id: vnet.id }, registrationEnabled: false }
+}]
+
+// ------------------------------------------------------------ registry, vault, storage
+
+resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
+  name: 'acrcmg${suffix}'
+  location: location
+  tags: tags
+  sku: { name: 'Basic' }
+  properties: { adminUserEnabled: false }
+}
+
+resource registryPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: registry
+  name: guid(registry.id, identity.id, acrPull)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPull)
+  }
+}
+
+resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
+  name: 'kv-cmg-${suffix}'
+  location: location
+  tags: tags
+  properties: {
+    tenantId: subscription().tenantId
+    sku: { family: 'A', name: 'standard' }
+    enableRbacAuthorization: true
+    enableSoftDelete: true
+    softDeleteRetentionInDays: 7
+    // Off: the app reads the certificate through the private endpoint, and the
+    // postprovision hook writes it through Azure Resource Manager.
+    publicNetworkAccess: 'Disabled'
+  }
+}
+
+resource vaultEndpoint 'Microsoft.Network/privateEndpoints@2024-05-01' = {
+  name: 'pe-cmg-vault'
+  location: location
+  tags: tags
+  properties: {
+    subnet: { id: vnet.properties.subnets[1].id }
+    privateLinkServiceConnections: [ { name: 'vault', properties: { privateLinkServiceId: vault.id, groupIds: [ 'vault' ] } } ]
+  }
+}
+
+resource vaultEndpointDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+  parent: vaultEndpoint
+  name: 'default'
+  properties: { privateDnsZoneConfigs: [ { name: 'vault', properties: { privateDnsZoneId: dns[0].id } } ] }
+}
+
+resource vaultSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: vault
+  name: guid(vault.id, identity.id, kvSecretsUser)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', kvSecretsUser)
+  }
+}
+
+resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+  name: 'stcmg${suffix}'
+  location: location
+  tags: tags
+  kind: 'StorageV2'
+  sku: { name: 'Standard_ZRS' }
+  properties: {
+    allowSharedKeyAccess: false
+    allowBlobPublicAccess: false
+    minimumTlsVersion: 'TLS1_2'
+    supportsHttpsTrafficOnly: true
+    publicNetworkAccess: 'Disabled'
+  }
+}
+
+resource storageEndpoints 'Microsoft.Network/privateEndpoints@2024-05-01' = [for (g, i) in [ 'blob', 'table' ]: {
+  name: 'pe-cmg-${g}'
+  location: location
+  tags: tags
+  properties: {
+    subnet: { id: vnet.properties.subnets[1].id }
+    privateLinkServiceConnections: [ { name: g, properties: { privateLinkServiceId: storage.id, groupIds: [ g ] } } ]
+  }
+}]
+
+resource storageEndpointDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = [for (g, i) in [ 'blob', 'table' ]: {
+  parent: storageEndpoints[i]
+  name: 'default'
+  properties: { privateDnsZoneConfigs: [ { name: g, properties: { privateDnsZoneId: dns[i + 1].id } } ] }
+}]
+
+resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
+  parent: storage
+  name: 'default'
+}
+
+resource holdsContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: blobService
+  name: 'holds'
+  properties: { publicAccess: 'None' }
+}
+
+resource tableService 'Microsoft.Storage/storageAccounts/tableServices@2023-05-01' = {
+  parent: storage
+  name: 'default'
+}
+
+resource holdsTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01' = {
+  parent: tableService
+  name: 'holds'
+}
+
+resource holdsBlobRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: storage
+  name: guid(storage.id, identity.id, blobDataContributor)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', blobDataContributor)
+  }
+}
+
+resource holdsTableRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: storage
+  name: guid(storage.id, identity.id, tableDataContributor)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', tableDataContributor)
+  }
+}
+
+// ------------------------------------------------------------ Container Apps
+
+resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
+  name: 'cae-cmg'
+  location: location
+  tags: tags
+  properties: {
+    // Azure Monitor plus a diagnostic setting. The legacy Log Analytics
+    // destination returned no app logs in our tests.
+    appLogsConfiguration: { destination: 'azure-monitor' }
+    vnetConfiguration: {
+      infrastructureSubnetId: vnet.properties.subnets[0].id
+      internal: false
+    }
+    workloadProfiles: [
+      { name: 'Consumption', workloadProfileType: 'Consumption' }
+      { name: 'dedicated', workloadProfileType: 'D4', minimumCount: 1, maximumCount: 1 }
+    ]
+    // One region, one zone for the reference deployment. docs/high-availability.md
+    // has the two-region design.
+    zoneRedundant: false
+  }
+}
+
+resource envLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: env
+  name: 'to-workspace'
+  properties: {
+    workspaceId: logs.id
+    logAnalyticsDestinationType: 'Dedicated'
+    logs: [
+      { category: 'ContainerAppConsoleLogs', enabled: true }
+      { category: 'ContainerAppSystemLogs', enabled: true }
+    ]
+  }
+}
+
+var fqdn = '${appName}.${env.properties.defaultDomain}'
+var byoCert = !empty(certificateVaultId) && !empty(certificateSecretName)
+var certVaultName = byoCert ? last(split(certificateVaultId, '/')) : vault.name
+var certSecretUri = byoCert
+  ? 'https://${certVaultName}${environment().suffixes.keyvaultDns}/secrets/${certificateSecretName}'
+  : '${vault.properties.vaultUri}secrets/smtp-cert'
+var hostName = empty(smtpHostname) ? fqdn : smtpHostname
+
+// The certificate's vault has public network access off too, so the gateway
+// reaches it through its own private endpoint, registered in the same zone.
+resource certVaultEndpoint 'Microsoft.Network/privateEndpoints@2024-05-01' = if (byoCert) {
+  name: 'pe-cmg-cert-vault'
+  location: location
+  tags: tags
+  properties: {
+    subnet: { id: vnet.properties.subnets[1].id }
+    privateLinkServiceConnections: [ { name: 'cert-vault', properties: { privateLinkServiceId: certificateVaultId, groupIds: [ 'vault' ] } } ]
+  }
+}
+
+resource certVaultEndpointDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = if (byoCert) {
+  parent: certVaultEndpoint
+  name: 'default'
+  properties: { privateDnsZoneConfigs: [ { name: 'vault', properties: { privateDnsZoneId: dns[0].id } } ] }
+}
+
+var settings = concat([
+  { name: 'LISTEN_PORT', value: '2525' }
+  { name: 'GATEWAY_HOSTNAME', value: hostName }
+  { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
+  { name: 'MODEL', value: 'decision' }
+  { name: 'FOUNDRY_ENDPOINT', value: foundryEndpoint }
+  { name: 'DECISION_DEPLOYMENT', value: decisionDeployment }
+  { name: 'PACK', value: pack }
+  { name: 'HOLD_STORE', value: 'azure' }
+  { name: 'HOLD_BLOB_URL', value: storage.properties.primaryEndpoints.blob }
+  { name: 'HOLD_TABLE_URL', value: storage.properties.primaryEndpoints.table }
+  { name: 'TLS_CERT_SECRET_URI', value: certSecretUri }
+  { name: 'DELIVERY', value: empty(relayHost) ? 'mock' : 'smtp' }
+  { name: 'RELAY_HOST', value: relayHost }
+], empty(allowedTenantId) ? [] : [
+  { name: 'ALLOWED_TENANT_ID', value: allowedTenantId }
+], usePlaceholder ? [
+  { name: 'ASPNETCORE_HTTP_PORTS', value: '2525' }
+] : [])
+
+resource app 'Microsoft.App/containerApps@2024-03-01' = {
+  name: appName
+  location: location
+  tags: union(tags, { 'azd-service-name': 'gateway' })
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: { '${identity.id}': {} }
+  }
+  properties: {
+    environmentId: env.id
+    workloadProfileName: 'dedicated'
+    configuration: {
+      activeRevisionsMode: 'Single'
+      ingress: {
+        external: true
+        transport: 'tcp'
+        exposedPort: 25
+        targetPort: 2525
+      }
+      registries: [ { server: registry.properties.loginServer, identity: identity.id } ]
+    }
+    template: {
+      containers: [
+        {
+          name: 'gateway'
+          image: usePlaceholder ? placeholderImage : gatewayImage
+          env: settings
+          probes: [
+            { type: 'Startup', tcpSocket: { port: 2525 }, periodSeconds: 2, failureThreshold: 60 }
+            { type: 'Liveness', tcpSocket: { port: 2525 }, periodSeconds: 10 }
+            { type: 'Readiness', tcpSocket: { port: 2525 }, periodSeconds: 5 }
+          ]
+          resources: { cpu: json('1.0'), memory: '2Gi' }
+        }
+      ]
+      scale: { minReplicas: 1, maxReplicas: 2 }
+    }
+  }
+  dependsOn: [ envLogs, registryPull, vaultSecretsUser, holdsBlobRole, holdsTableRole, vaultEndpointDns, storageEndpointDns, dnsLinks ]
+}
+
+output appName string = app.name
+output fqdn string = app.properties.configuration.ingress.fqdn
+output egressIp string = natIp.properties.ipAddress
+output identityPrincipalId string = identity.properties.principalId
+output registryLoginServer string = registry.properties.loginServer
+output keyVaultName string = vault.name
+output holdBlobUrl string = storage.properties.primaryEndpoints.blob
+output environmentName string = env.name
+output smtpHostname string = hostName
