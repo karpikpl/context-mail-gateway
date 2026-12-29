@@ -4,8 +4,11 @@ Exchange Online's outbound connector delivers here. For each message we run
 the check and answer in the same SMTP session:
 
 - send:   relay back to Exchange with an audit header, then 250
-- return: 550 5.7.1 with what was flagged, why and how to fix it. Exchange
-          bounces the message to the rep, with that line in the report
+- return: in notice mode (the default, once the mailbox permission exists),
+          store the original and a pending notice, then 250; a worker emails
+          the rep a branded notice with the original attached. In ndr mode,
+          or until the permission exists, 550 5.7.1 with what was flagged,
+          why and how to fix it, and Exchange bounces the message
 - hold:   write it to durable storage, then 250. A person decides later.
           If the write fails, 451
 - any failure in the check or the relay: 451 4.3.0. Exchange keeps the
@@ -33,6 +36,7 @@ from checker.notice import reject_line
 from .delivery import DeliveryError, MockDelivery, SmtpRelay
 from .holds import HoldStore, HoldWriteError, MemoryHoldStore, store_from_env
 from .loopguard import AUDIT_HEADER
+from .notices import NoticeWriteError, service_from_env
 
 log = logging.getLogger("gateway")
 
@@ -41,8 +45,9 @@ TEMPFAIL = "451 4.3.0 Compliance check unavailable, try again later"
 
 class GatewayHandler:
     def __init__(self, checker: Checker, delivery, holds: HoldStore | None = None,
-                 check_timeout: float = 30.0, allowed_tenant: str | None = None):
+                 check_timeout: float = 30.0, allowed_tenant: str | None = None, notices=None):
         self.checker = checker
+        self.notices = notices
         self.delivery = delivery
         self.holds = holds if holds is not None else MemoryHoldStore()
         self.check_timeout = check_timeout
@@ -89,7 +94,17 @@ class GatewayHandler:
             return f"250 2.0.0 Checked and sent id={check_id}"
 
         if verdict.outcome == "return":
-            return reject_line(verdict, check_id)
+            if self.notices is None or not self.notices.active:
+                return reject_line(verdict, check_id)
+            # Stored before 250: once Exchange hears 250 it forgets the message.
+            try:
+                n = await asyncio.to_thread(self.notices.store.put, "returned", envelope.mail_from,
+                                            envelope.rcpt_tos, envelope.content, notice_record(rec, verdict))
+            except NoticeWriteError as e:
+                log.warning("notice write failed for %s: %s", check_id, e)
+                return TEMPFAIL
+            log.info("returned %s by notice %s", check_id, n.id)
+            return f"250 2.0.0 Not delivered; returned to the sender by notice id={check_id}"
 
         msg[AUDIT_HEADER] = f"held; id={check_id}; route={verdict.route}"
         # The reviewer works from the redacted text and the reasons. The original
@@ -103,7 +118,29 @@ class GatewayHandler:
             log.warning("hold write failed for %s: %s", check_id, e)
             return TEMPFAIL
         log.info("held %s in %s", held.id, verdict.route)
+        if self.notices is not None and self.notices.active and self.notices.notify_on_hold:
+            try:
+                await asyncio.to_thread(self.notices.store.put, "held", envelope.mail_from, envelope.rcpt_tos,
+                                        envelope.content, notice_record(rec, verdict))
+            except NoticeWriteError as e:
+                # The hold is stored; only the courtesy notice is lost.
+                log.warning("hold notice not stored for %s: %s", check_id, e)
         return f"250 2.0.0 Held for review id={held.id}"
+
+
+def notice_record(rec: dict, verdict) -> dict:
+    """What the notice needs: the reference and up to three findings. No text
+    from the email, and no addresses (the envelope is stored separately)."""
+    findings, seen = [], set()
+    reasons = [r for r in verdict.rep_reasons() if r.route == verdict.route] or verdict.rep_reasons()
+    for r in reasons:
+        key = r.flagged or r.text
+        if key in seen:
+            continue
+        seen.add(key)
+        findings.append({"flagged": r.flagged or r.text, "why": r.why, "fix": r.fix})
+    return {"check_id": rec["check_id"], "route": verdict.route, "pack": verdict.pack,
+            "pack_version": verdict.pack_version, "findings": findings[:3]}
 
 
 # ---------------------------------------------------------------- certificate
@@ -215,17 +252,22 @@ def main() -> None:
     if os.environ.get("TLS_CERT_SECRET_URI"):
         _watch_certificate(os.environ["TLS_CERT_SECRET_URI"], version,
                            float(os.environ.get("CERT_CHECK_SECONDS", "300")))
-    handler = GatewayHandler(Checker(), build_delivery(cert, key), store_from_env(),
+    checker = Checker()
+    notices = service_from_env(checker.pack)
+    if notices is not None:
+        notices.start(float(os.environ.get("NOTICE_POLL_SECONDS", "10")))
+    handler = GatewayHandler(checker, build_delivery(cert, key), store_from_env(),
                              check_timeout=float(os.environ.get("CHECK_TIMEOUT", "30")),
-                             allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None)
+                             allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None, notices=notices)
     tls = _tls_context(cert, key)
     ctl = Controller(handler, hostname="0.0.0.0", port=int(os.environ.get("LISTEN_PORT", "2525")),
                      server_hostname=os.environ.get("GATEWAY_HOSTNAME"),
                      tls_context=tls, require_starttls=tls is not None)
     ctl.start()
-    log.info("listening on %s:%s, STARTTLS %s, delivery %s, holds %s, model %s, pack %s", ctl.hostname,
+    log.info("listening on %s:%s, STARTTLS %s, delivery %s, holds %s, model %s, pack %s, return %s", ctl.hostname,
              ctl.port, "on" if tls else "off", type(handler.delivery).__name__, type(handler.holds).__name__,
-             handler.checker.client.name, handler.checker.pack.get("pack"))
+             handler.checker.client.name, handler.checker.pack.get("pack"),
+             "notice when the mailbox permission is present, else ndr" if notices else "ndr")
     try:
         asyncio.get_event_loop().run_forever()
     except KeyboardInterrupt:

@@ -1,0 +1,119 @@
+From: compliance@quillfield.example
+To: jordan.lee@quillfield.example
+Subject: Your email was not sent
+X-Compliance-Notice: ref=7d55f7d5
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============5487531625223909996=="
+
+--===============5487531625223909996==
+Content-Type: multipart/alternative;
+ boundary="===============1925592319659171044=="
+
+--===============1925592319659171044==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+The compliance check returned it to you. Nobody else received it.
+
+Addressed to: a.rivera@example.org
+
+Finding
+  Flagged: A promise or an implied guarantee about results.
+  Why: No one can promise investment results, and promissory claims are not a=
+llowed.
+  Fix: Remove the promise; describe the fund with block QF-DESC-01 and the ri=
+sk disclosure QF-RISK-01.
+
+Your original email is attached.
+
+Next step
+  Change the email as described, then send it again. Your supervising princip=
+al can help.
+
+Open the approved communications library: https://intranet.quillfield.example=
+/approved-communications
+Ask Supervision about this email: https://crm.quillfield.example/supervision/=
+cases/new?ref=3D7d55f7d5
+
+Reference: 7d55f7d5
+
+Supervision, Quillfield Securities. Questions about this notice go to your br=
+anch supervisor.
+
+--===============1925592319659171044==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html><html lang=3D"en"><head><meta charset=3D"utf-8">
+<meta name=3D"viewport" content=3D"width=3Ddevice-width"><title>Your email wa=
+s not sent</title></head>
+<body style=3D"margin:0;padding:24px 12px;background:#f3f4f4">
+<table role=3D"presentation" cellpadding=3D"0" cellspacing=3D"0" width=3D"100=
+%" style=3D"max-width:600px;margin:0 auto;background:#ffffff;border:1px solid=
+ #d6dadb">
+<tr><td style=3D"padding:20px 28px;background:#22365c;font-family:Segoe UI,Ar=
+ial,sans-serif;font-size:20px;font-weight:600;color:#ffffff">Quillfield Secur=
+ities</td></tr>
+<tr><td style=3D"padding:28px;font-family:Segoe UI,Arial,sans-serif;font-size=
+:16px;line-height:1.5;color:#1d2425">
+<h1 style=3D"margin:0 0 12px;font-size:24px;line-height:1.25;color:#1d2425">Y=
+our email was not sent</h1>
+<p style=3D"margin:0 0 16px">The compliance check returned it to you. Nobody =
+else received it.</p>
+<p style=3D"margin:0 0 20px"><strong>Addressed to:</strong> a.rivera@example.=
+org</p>
+<table role=3D"presentation" style=3D"border-collapse:collapse;margin:0 0 14p=
+x;border-left:4px solid #9a5b00;padding-left:12px;width:100%"><tr><td style=
+=3D"padding:0 0 0 12px"><table role=3D"presentation" style=3D"border-collapse=
+:collapse"><tr><th scope=3D"row" style=3D"text-align:left;vertical-align:top;=
+padding:4px 16px 4px 0;width:72px;font-weight:600">Flagged</th><td style=3D"p=
+adding:4px 0">A promise or an implied guarantee about results.</td></tr><tr><=
+th scope=3D"row" style=3D"text-align:left;vertical-align:top;padding:4px 16px=
+ 4px 0;width:72px;font-weight:600">Why</th><td style=3D"padding:4px 0">No one=
+ can promise investment results, and promissory claims are not allowed.</td><=
+/tr><tr><th scope=3D"row" style=3D"text-align:left;vertical-align:top;padding=
+:4px 16px 4px 0;width:72px;font-weight:600">Fix</th><td style=3D"padding:4px =
+0">Remove the promise; describe the fund with block QF-DESC-01 and the risk d=
+isclosure QF-RISK-01.</td></tr></table></td></tr></table>
+<p style=3D"margin:6px 0 20px">Your original email is attached.</p>
+<h2 style=3D"margin:0 0 6px;font-size:17px">Next step</h2>
+<p style=3D"margin:0 0 16px">Change the email as described, then send it agai=
+n. Your supervising principal can help.</p>
+<p style=3D"margin:0 0 8px"><a href=3D"https://intranet.quillfield.example/ap=
+proved-communications" style=3D"color:#22365c;font-weight:600;text-decoration=
+:underline">Open the approved communications library</a></p><p style=3D"margi=
+n:0 0 8px"><a href=3D"https://crm.quillfield.example/supervision/cases/new?re=
+f=3D7d55f7d5" style=3D"color:#22365c;font-weight:600;text-decoration:underlin=
+e">Ask Supervision about this email</a></p>
+<p style=3D"margin:18px 0 0;font-size:14px;color:#4b5557">Reference: 7d55f7d5=
+</p>
+</td></tr>
+<tr><td style=3D"padding:16px 28px;border-top:1px solid #d6dadb;font-family:S=
+egoe UI,Arial,sans-serif;font-size:13px;color:#4b5557">Supervision, Quillfiel=
+d Securities. Questions about this notice go to your branch supervisor.</td><=
+/tr>
+</table></body></html>
+
+--===============1925592319659171044==--
+
+--===============5487531625223909996==
+Content-Type: message/rfc822
+Content-Transfer-Encoding: 8bit
+Content-Disposition: attachment; filename="Original email.eml"
+MIME-Version: 1.0
+
+From: jordan.lee@quillfield.example
+To: a.rivera@example.org
+Subject: The note
+Date: Tue, 29 Dec 2026 09:12:00 -0500
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hi Ms. Rivera,
+Honestly I can't see a way this note loses you money. Worst case you just get=
+ your principal back in 2029.
+Jordan
+
+--===============5487531625223909996==--

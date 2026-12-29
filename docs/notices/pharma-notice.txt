@@ -1,0 +1,20 @@
+The compliance check returned it to you. Nobody else received it.
+
+Addressed to: dr.moss@clinic.example
+
+Finding
+  Flagged: A product claim without the safety information.
+  Why: Every claim about Product A needs the important safety information next to it.
+  Fix: Add block PA-ISI-01 from the content library in the CRM.
+
+Your original email is attached.
+
+Next step
+  Change the email as described, using approved content where you can, then send it again.
+
+Open the approved content library: https://library.fernhill.example/approved-content
+Ask Compliance about this email: https://crm.fernhill.example/compliance/cases/new?ref=1ae88acc
+
+Reference: 1ae88acc
+
+Compliance, Fernhill Pharma. Questions about this notice go to the Compliance team.

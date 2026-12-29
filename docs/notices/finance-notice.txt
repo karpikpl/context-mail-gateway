@@ -1,0 +1,20 @@
+The compliance check returned it to you. Nobody else received it.
+
+Addressed to: a.rivera@example.org
+
+Finding
+  Flagged: A promise or an implied guarantee about results.
+  Why: No one can promise investment results, and promissory claims are not allowed.
+  Fix: Remove the promise; describe the fund with block QF-DESC-01 and the risk disclosure QF-RISK-01.
+
+Your original email is attached.
+
+Next step
+  Change the email as described, then send it again. Your supervising principal can help.
+
+Open the approved communications library: https://intranet.quillfield.example/approved-communications
+Ask Supervision about this email: https://crm.quillfield.example/supervision/cases/new?ref=7d55f7d5
+
+Reference: 7d55f7d5
+
+Supervision, Quillfield Securities. Questions about this notice go to your branch supervisor.

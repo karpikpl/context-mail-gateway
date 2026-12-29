@@ -1,0 +1,118 @@
+From: compliance@fernhill.example
+To: sam.rivera@fernhill.example
+Subject: Your email was not sent
+X-Compliance-Notice: ref=1ae88acc
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============6298435058521223245=="
+
+--===============6298435058521223245==
+Content-Type: multipart/alternative;
+ boundary="===============2212054352471007262=="
+
+--===============2212054352471007262==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+The compliance check returned it to you. Nobody else received it.
+
+Addressed to: dr.moss@clinic.example
+
+Finding
+  Flagged: A product claim without the safety information.
+  Why: Every claim about Product A needs the important safety information nex=
+t to it.
+  Fix: Add block PA-ISI-01 from the content library in the CRM.
+
+Your original email is attached.
+
+Next step
+  Change the email as described, using approved content where you can, then s=
+end it again.
+
+Open the approved content library: https://library.fernhill.example/approved-=
+content
+Ask Compliance about this email: https://crm.fernhill.example/compliance/case=
+s/new?ref=3D1ae88acc
+
+Reference: 1ae88acc
+
+Compliance, Fernhill Pharma. Questions about this notice go to the Compliance=
+ team.
+
+--===============2212054352471007262==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html><html lang=3D"en"><head><meta charset=3D"utf-8">
+<meta name=3D"viewport" content=3D"width=3Ddevice-width"><title>Your email wa=
+s not sent</title></head>
+<body style=3D"margin:0;padding:24px 12px;background:#f3f4f4">
+<table role=3D"presentation" cellpadding=3D"0" cellspacing=3D"0" width=3D"100=
+%" style=3D"max-width:600px;margin:0 auto;background:#ffffff;border:1px solid=
+ #d6dadb">
+<tr><td style=3D"padding:20px 28px;background:#1f4e5f;font-family:Segoe UI,Ar=
+ial,sans-serif;font-size:20px;font-weight:600;color:#ffffff">Fernhill Pharma<=
+/td></tr>
+<tr><td style=3D"padding:28px;font-family:Segoe UI,Arial,sans-serif;font-size=
+:16px;line-height:1.5;color:#1d2425">
+<h1 style=3D"margin:0 0 12px;font-size:24px;line-height:1.25;color:#1d2425">Y=
+our email was not sent</h1>
+<p style=3D"margin:0 0 16px">The compliance check returned it to you. Nobody =
+else received it.</p>
+<p style=3D"margin:0 0 20px"><strong>Addressed to:</strong> dr.moss@clinic.ex=
+ample</p>
+<table role=3D"presentation" style=3D"border-collapse:collapse;margin:0 0 14p=
+x;border-left:4px solid #8a3b12;padding-left:12px;width:100%"><tr><td style=
+=3D"padding:0 0 0 12px"><table role=3D"presentation" style=3D"border-collapse=
+:collapse"><tr><th scope=3D"row" style=3D"text-align:left;vertical-align:top;=
+padding:4px 16px 4px 0;width:72px;font-weight:600">Flagged</th><td style=3D"p=
+adding:4px 0">A product claim without the safety information.</td></tr><tr><t=
+h scope=3D"row" style=3D"text-align:left;vertical-align:top;padding:4px 16px =
+4px 0;width:72px;font-weight:600">Why</th><td style=3D"padding:4px 0">Every c=
+laim about Product A needs the important safety information next to it.</td><=
+/tr><tr><th scope=3D"row" style=3D"text-align:left;vertical-align:top;padding=
+:4px 16px 4px 0;width:72px;font-weight:600">Fix</th><td style=3D"padding:4px =
+0">Add block PA-ISI-01 from the content library in the CRM.</td></tr></table>=
+</td></tr></table>
+<p style=3D"margin:6px 0 20px">Your original email is attached.</p>
+<h2 style=3D"margin:0 0 6px;font-size:17px">Next step</h2>
+<p style=3D"margin:0 0 16px">Change the email as described, using approved co=
+ntent where you can, then send it again.</p>
+<p style=3D"margin:0 0 8px"><a href=3D"https://library.fernhill.example/appro=
+ved-content" style=3D"color:#1f4e5f;font-weight:600;text-decoration:underline=
+">Open the approved content library</a></p><p style=3D"margin:0 0 8px"><a hre=
+f=3D"https://crm.fernhill.example/compliance/cases/new?ref=3D1ae88acc" style=
+=3D"color:#1f4e5f;font-weight:600;text-decoration:underline">Ask Compliance a=
+bout this email</a></p>
+<p style=3D"margin:18px 0 0;font-size:14px;color:#4b5557">Reference: 1ae88acc=
+</p>
+</td></tr>
+<tr><td style=3D"padding:16px 28px;border-top:1px solid #d6dadb;font-family:S=
+egoe UI,Arial,sans-serif;font-size:13px;color:#4b5557">Compliance, Fernhill P=
+harma. Questions about this notice go to the Compliance team.</td></tr>
+</table></body></html>
+
+--===============2212054352471007262==--
+
+--===============6298435058521223245==
+Content-Type: message/rfc822
+Content-Transfer-Encoding: 8bit
+Content-Disposition: attachment; filename="Original email.eml"
+MIME-Version: 1.0
+
+From: sam.rivera@fernhill.example
+To: dr.moss@clinic.example
+Subject: Study summary
+Date: Tue, 29 Dec 2026 09:12:00 -0500
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hi Dr. Moss,
+As promised, the study summary from Thursday:
+In the invented study FX-201, more adults on Product A than on placebo reache=
+d clear or almost clear skin at week 16.
+Sam
+
+--===============6298435058521223245==--

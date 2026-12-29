@@ -10,6 +10,8 @@ param allowedTenantId string
 param certificateVaultId string = ''
 param certificateSecretName string = ''
 param smtpHostname string = ''
+param returnMode string = 'notice'
+param noticeMailbox string = ''
 
 param vnetPrefix string = '10.40.0.0/16'
 param appSubnetPrefix string = '10.40.0.0/23'
@@ -317,6 +319,8 @@ var settings = concat([
   { name: 'TLS_CERT_SECRET_URI', value: certSecretUri }
   { name: 'DELIVERY', value: empty(relayHost) ? 'mock' : 'smtp' }
   { name: 'RELAY_HOST', value: relayHost }
+  { name: 'RETURN_MODE', value: returnMode }
+  { name: 'NOTICE_MAILBOX', value: noticeMailbox }
 ], empty(allowedTenantId) ? [] : [
   { name: 'ALLOWED_TENANT_ID', value: allowedTenantId }
 ], usePlaceholder ? [
@@ -373,3 +377,4 @@ output keyVaultName string = vault.name
 output holdBlobUrl string = storage.properties.primaryEndpoints.blob
 output environmentName string = env.name
 output smtpHostname string = hostName
+output identityClientId string = identity.properties.clientId

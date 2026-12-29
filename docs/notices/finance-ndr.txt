@@ -1,0 +1,19 @@
+From: postmaster@quillfield.example
+To: jordan.lee@quillfield.example
+Subject: Undeliverable: The note
+
+Your message to a.rivera@example.org couldn't be delivered.
+[Exchange's own explanation for a 5.7.1 rejection goes here. It is generic.]
+
+a.rivera@example.org
+Remote server returned an error:
+
+    550 5.7.1 Not sent: the compliance check returned this email to you. Flagged: A promise or an implied guarantee about results. Why: No one can promise investment results, and promissory claims are not allowed. Fix: Remove the promise; describe the fund with block QF-DESC-01 and the risk disclosure QF-RISK-01. Then send it again. Ref 7d55f7d5
+
+Diagnostic information for administrators:
+Generating server: <your-tenant-server>.outlook.com
+a.rivera@example.org
+Remote server returned '550 5.7.1 Not sent: the compliance check returned this email to you. Flagged: A promise or an implied guarantee about results. Why: No one can promise investment results, and promissory claims are not allowed. Fix: Remove the promise; describe the fund with block QF-DESC-01 and the risk disclosure QF-RISK-01. Then send it again. Ref 7d55f7d5'
+
+Original message headers: [attached]
+Original message: [attached, so the rep can fix it and send it again]

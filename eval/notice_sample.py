@@ -1,17 +1,16 @@
-"""Render what a rep sees when the gateway returns an email.
+"""Render what a rep sees when the gateway returns an email, in both modes.
 
-    uv run python eval/ndr_sample.py              # decision model, if FOUNDRY_ENDPOINT is set
-    MODEL=mock uv run python eval/ndr_sample.py   # offline
+    uv run python eval/notice_sample.py              # decision model, if FOUNDRY_ENDPOINT is set
+    MODEL=mock uv run python eval/notice_sample.py   # offline
 
-Runs two synthetic emails through the real check, takes the exact SMTP line
-the gateway would answer with, and renders it the way a non-delivery report
-shows it: Exchange's own generic text on top, the gateway's line in the
-details. Writes docs/ndr/<name>.txt, .html and, when headless Chrome is
-installed, .png.
+Runs two synthetic emails through the real check and writes, to docs/notices/:
 
-The layout is simplified and carries no product branding. What it shows
-exactly is the gateway's line. A real report from a test tenant
-(28 Dec 2026) showed the gateway's text in the report's error line the same way.
+- <pack>-notice.html, .txt, .eml and .png: the branded notice (RETURN_MODE=notice),
+  rendered by the gateway's own template code, the same MIME that Graph sends;
+- <pack>-ndr.html, .txt and .png: the 550 line inside a simplified bounce
+  (RETURN_MODE=ndr, and the fallback until the mailbox permission exists).
+
+PNGs need headless Chrome. All names and addresses are invented.
 """
 from __future__ import annotations
 
@@ -30,13 +29,15 @@ sys.path.insert(0, str(ROOT))
 from checker.check import Checker, load_pack  # noqa: E402
 from checker.model import client_from_env  # noqa: E402
 from checker.notice import reject_line  # noqa: E402
+from gateway.notices import Notice, mime_message, render as render_notice  # noqa: E402
+from gateway.server import notice_record  # noqa: E402
 
-OUT = ROOT / "docs" / "ndr"
+OUT = ROOT / "docs" / "notices"
 
 SAMPLES = [
-    ("pharma-returned", "pharma", "sam.rivera@fernhill.example", "dr.moss@clinic.example", "Product A",
-     "Hi Dr. Moss,\n{PA-IND-01}\n{PA-ISI-01}\nIn my experience it's the safest option out there.\nSam"),
-    ("finance-returned", "finance", "jordan.lee@quillfield.example", "a.rivera@example.org", "The note",
+    ("pharma", "pharma", "sam.rivera@fernhill.example", "dr.moss@clinic.example", "Study summary",
+     "Hi Dr. Moss,\nAs promised, the study summary from Thursday:\n{PA-EFF-02}\nSam"),
+    ("finance", "finance", "jordan.lee@quillfield.example", "a.rivera@example.org", "The note",
      "Hi Ms. Rivera,\nHonestly I can't see a way this note loses you money. Worst case you just get your "
      "principal back in 2029.\nJordan"),
 ]
@@ -115,9 +116,28 @@ def _trim(png: Path) -> None:
     except ImportError:
         return
     img = Image.open(png).convert("RGB")
-    box = ImageChops.difference(img, Image.new("RGB", img.size, "white")).getbbox()
+    bg = img.getpixel((2, img.height - 2))
+    box = ImageChops.difference(img, Image.new("RGB", img.size, bg)).getbbox()
     if box:
         img.crop((0, 0, img.width, min(img.height, box[3] + 24))).save(png)
+
+
+def shoot(chrome: str | None, page: Path, width: int) -> None:
+    if not chrome:
+        return
+    png = page.with_suffix(".png")
+    subprocess.run([chrome, "--headless", "--disable-gpu", "--no-sandbox", "--hide-scrollbars",
+                    f"--screenshot={png}", f"--window-size={width},1400", page.as_uri()],
+                   check=True, capture_output=True, timeout=60)
+    _trim(png)
+
+
+def original(sender: str, rcpt: str, subject: str, body: str) -> bytes:
+    m = EmailMessage()
+    m["From"], m["To"], m["Subject"] = sender, rcpt, subject
+    m["Date"] = "Tue, 29 Dec 2026 09:12:00 -0500"
+    m.set_content(body)
+    return m.as_bytes()
 
 
 def main() -> None:
@@ -130,15 +150,20 @@ def main() -> None:
         if v.outcome != "return":
             print(f"{name}: check said {v.route}, not return; skipped")
             continue
-        line = reject_line(v, str(uuid.uuid4()))
+        check_id = str(uuid.uuid4())
+        line = reject_line(v, check_id)
         text, page = render(name, sender, rcpt, subject, line, v.model or client.name)
-        (OUT / f"{name}.txt").write_text(text)
-        (OUT / f"{name}.html").write_text(page)
-        if chrome:
-            subprocess.run([chrome, "--headless", "--disable-gpu", "--no-sandbox", "--hide-scrollbars",
-                            f"--screenshot={OUT / (name + '.png')}", "--window-size=880,600",
-                            (OUT / f"{name}.html").as_uri()], check=True, capture_output=True, timeout=60)
-            _trim(OUT / f"{name}.png")
+        (OUT / f"{name}-ndr.txt").write_text(text)
+        (OUT / f"{name}-ndr.html").write_text(page)
+        shoot(chrome, OUT / f"{name}-ndr.html", 880)
+        raw = original(sender, rcpt, subject, body_with_blocks(pack, body))
+        n = Notice(check_id, "returned", sender, [rcpt], raw, notice_record({"check_id": check_id}, v))
+        mailbox = f"compliance@{sender.split('@')[1]}"
+        _, html_notice, text_notice = render_notice(n, pack)
+        (OUT / f"{name}-notice.html").write_text(html_notice)
+        (OUT / f"{name}-notice.txt").write_text(text_notice)
+        (OUT / f"{name}-notice.eml").write_bytes(mime_message(n, pack, mailbox))
+        shoot(chrome, OUT / f"{name}-notice.html", 680)
         print(f"{name}: {line}")
 
 

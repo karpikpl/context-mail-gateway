@@ -111,3 +111,17 @@ approved_attachments:
 # Written before the eval emails, by the same author, so read its score as an
 # illustration, not a benchmark.
 baseline_keywords: '\b(off[- ]label|side effects?|adverse|rash|hospitali[sz]ed|pregnan\w*|dinner|lunch|gift|tickets?|honorari\w+|speaker|co-?pay|prior auth\w*|discount|better than|versus|guarantee\w*|cure\w*|safest|unapproved)\b'
+
+# The email the rep gets when an email is returned (RETURN_MODE=notice).
+# Links may use {ref}, the check reference. Placeholder links: replace them.
+notice:
+  company: Fernhill Pharma
+  brand_colour: "#1f4e5f"     # header; white text on it, contrast 9.1:1
+  accent_colour: "#8a3b12"    # finding bar
+  library_url: https://library.fernhill.example/approved-content
+  library_label: Open the approved content library
+  case_url: https://crm.fernhill.example/compliance/cases/new?ref={ref}
+  case_label: Ask Compliance about this email
+  next_step: Change the email as described, using approved content where you can, then send it again.
+  footer: Compliance, Fernhill Pharma. Questions about this notice go to the Compliance team.
+  notify_on_hold: false       # true sends a short "held for review, no action needed" notice

@@ -18,5 +18,5 @@ done
 uv run python eval/adversarial.py --model decision --steps --save
 uv run python eval/adversarial.py --model openai-decisions --defences none,all --save
 uv run python eval/adversarial.py --model chat --defences none,all --save
-uv run python eval/ndr_sample.py
+uv run python eval/notice_sample.py
 uv run python eval/show_request.py

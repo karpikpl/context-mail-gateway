@@ -1,0 +1,19 @@
+From: postmaster@fernhill.example
+To: sam.rivera@fernhill.example
+Subject: Undeliverable: Study summary
+
+Your message to dr.moss@clinic.example couldn't be delivered.
+[Exchange's own explanation for a 5.7.1 rejection goes here. It is generic.]
+
+dr.moss@clinic.example
+Remote server returned an error:
+
+    550 5.7.1 Not sent: the compliance check returned this email to you. Flagged: A product claim without the safety information. Why: Every claim about Product A needs the important safety information next to it. Fix: Add block PA-ISI-01 from the content library in the CRM. Then send it again. Ref 1ae88acc
+
+Diagnostic information for administrators:
+Generating server: <your-tenant-server>.outlook.com
+dr.moss@clinic.example
+Remote server returned '550 5.7.1 Not sent: the compliance check returned this email to you. Flagged: A product claim without the safety information. Why: Every claim about Product A needs the important safety information next to it. Fix: Add block PA-ISI-01 from the content library in the CRM. Then send it again. Ref 1ae88acc'
+
+Original message headers: [attached]
+Original message: [attached, so the rep can fix it and send it again]

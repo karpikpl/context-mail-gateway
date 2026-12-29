@@ -49,6 +49,12 @@ param certificateSecretName string = ''
 @description('The name on that certificate, for example <gateway-host>. Used in EHLO and as the TLS server name')
 param smtpHostname string = ''
 
+@description('How a returned email reaches the rep: notice (a branded email from NOTICE_MAILBOX, once Exchange grants the permission) or ndr (550 and an Exchange bounce)')
+@allowed([ 'notice', 'ndr' ])
+param returnMode string = 'notice'
+@description('Shared mailbox the notices come from, for example compliance@<your-domain>. Empty: return by ndr')
+param noticeMailbox string = ''
+
 var tags = { 'azd-env-name': environmentName, app: 'context-mail-gateway' }
 
 resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
@@ -77,6 +83,8 @@ module gateway 'modules/gateway.bicep' = {
     certificateVaultId: certificateVaultId
     certificateSecretName: certificateSecretName
     smtpHostname: smtpHostname
+    returnMode: returnMode
+    noticeMailbox: noticeMailbox
   }
 }
 
@@ -112,6 +120,8 @@ output KEY_VAULT_NAME string = gateway.outputs.keyVaultName
 @description('true when the certificate comes from your own Key Vault secret; the postprovision hook then skips the self-signed one')
 output CERT_IS_BYO bool = byoCert
 output SMTP_HOSTNAME_IN_USE string = gateway.outputs.smtpHostname
+output GATEWAY_IDENTITY_CLIENT_ID string = gateway.outputs.identityClientId
+output GATEWAY_IDENTITY_PRINCIPAL_ID string = gateway.outputs.identityPrincipalId
 output HOLD_BLOB_URL string = gateway.outputs.holdBlobUrl
 output WORKLOAD_PROFILE string = 'dedicated'
 output CONTAINER_ENV_NAME string = gateway.outputs.environmentName

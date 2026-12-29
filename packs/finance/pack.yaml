@@ -149,3 +149,17 @@ approved_attachments: {}
 
 # For comparison only: the kind of lexicon a keyword surveillance policy uses.
 baseline_keywords: '\b(guarantee\w*|can''?t lose|complain\w*|whatsapp|text me|personal (cell|phone|email)|risk[- ]free|no risk|sure thing|double|outperform\w*|beat\w*|best|tickets?|dinner|lunch|gift|promise\w*|safe)\b'
+
+# The email the rep gets when an email is returned (RETURN_MODE=notice).
+# Links may use {ref}, the check reference. Placeholder links: replace them.
+notice:
+  company: Quillfield Securities
+  brand_colour: "#22365c"     # header; white text on it, contrast 12.0:1
+  accent_colour: "#9a5b00"    # finding bar
+  library_url: https://intranet.quillfield.example/approved-communications
+  library_label: Open the approved communications library
+  case_url: https://crm.quillfield.example/supervision/cases/new?ref={ref}
+  case_label: Ask Supervision about this email
+  next_step: Change the email as described, then send it again. Your supervising principal can help.
+  footer: Supervision, Quillfield Securities. Questions about this notice go to your branch supervisor.
+  notify_on_hold: false       # true sends a short "held for review, no action needed" notice
