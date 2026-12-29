@@ -49,11 +49,14 @@ param certificateSecretName string = ''
 @description('The name on that certificate, for example <gateway-host>. Used in EHLO and as the TLS server name')
 param smtpHostname string = ''
 
-@description('How a returned email reaches the rep: notice (a branded email from NOTICE_MAILBOX, once Exchange grants the permission) or ndr (550 and an Exchange bounce)')
+@description('How a returned email reaches the rep: notice (a branded email from NOTICE_FROM) or ndr (550 and an Exchange bounce)')
 @allowed([ 'notice', 'ndr' ])
 param returnMode string = 'notice'
-@description('Shared mailbox the notices come from, for example compliance@<your-domain>. Empty: return by ndr')
-param noticeMailbox string = ''
+@description('Address the notices come from, for example compliance@<your-domain>, on an accepted domain. Empty: return by ndr')
+param noticeFrom string = ''
+@description('How notices are sent: smtp (the gateway relay to Exchange, no extra permission) or graph (sendMail as NOTICE_FROM, needs Mail.Send scoped to that mailbox)')
+@allowed([ 'smtp', 'graph' ])
+param noticeTransport string = 'smtp'
 
 var tags = { 'azd-env-name': environmentName, app: 'context-mail-gateway' }
 
@@ -84,7 +87,8 @@ module gateway 'modules/gateway.bicep' = {
     certificateSecretName: certificateSecretName
     smtpHostname: smtpHostname
     returnMode: returnMode
-    noticeMailbox: noticeMailbox
+    noticeFrom: noticeFrom
+    noticeTransport: noticeTransport
   }
 }
 

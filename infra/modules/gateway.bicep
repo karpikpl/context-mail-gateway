@@ -11,7 +11,8 @@ param certificateVaultId string = ''
 param certificateSecretName string = ''
 param smtpHostname string = ''
 param returnMode string = 'notice'
-param noticeMailbox string = ''
+param noticeFrom string = ''
+param noticeTransport string = 'smtp'
 
 param vnetPrefix string = '10.40.0.0/16'
 param appSubnetPrefix string = '10.40.0.0/23'
@@ -320,7 +321,8 @@ var settings = concat([
   { name: 'DELIVERY', value: empty(relayHost) ? 'mock' : 'smtp' }
   { name: 'RELAY_HOST', value: relayHost }
   { name: 'RETURN_MODE', value: returnMode }
-  { name: 'NOTICE_MAILBOX', value: noticeMailbox }
+  { name: 'NOTICE_FROM', value: noticeFrom }
+  { name: 'NOTICE_TRANSPORT', value: noticeTransport }
 ], empty(allowedTenantId) ? [] : [
   { name: 'ALLOWED_TENANT_ID', value: allowedTenantId }
 ], usePlaceholder ? [

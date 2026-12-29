@@ -17,6 +17,7 @@
     "certificateSecretName": { "value": "${CERT_SECRET_NAME=}" },
     "smtpHostname": { "value": "${SMTP_HOSTNAME=}" },
     "returnMode": { "value": "${RETURN_MODE=notice}" },
-    "noticeMailbox": { "value": "${NOTICE_MAILBOX=}" }
+    "noticeFrom": { "value": "${NOTICE_FROM=}" },
+    "noticeTransport": { "value": "${NOTICE_TRANSPORT=smtp}" }
   }
 }

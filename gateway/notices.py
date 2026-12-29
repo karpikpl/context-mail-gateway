@@ -7,15 +7,21 @@ rep gets one plain email from a compliance mailbox ("Your email was not
 sent") with what was flagged, why, how to fix it, and the original attached.
 If the write fails, the gateway answers 451 and Exchange retries.
 
-A worker in the gateway sends pending notices through Microsoft Graph
-`sendMail` as a shared mailbox (NOTICE_MAILBOX), with the gateway's managed
-identity. Exchange RBAC for Applications scopes its `Application Mail.Send`
-to that one mailbox. Until that permission exists the gateway falls back to
-`ndr` (550 with the reason) and logs why; mail is never failed for it.
+A worker in the gateway sends pending notices, from NOTICE_FROM to the rep,
+one of two ways (NOTICE_TRANSPORT):
 
-Delivery is at least once. Graph answers 202 when it accepts a message; if
-the gateway stops between that 202 and marking the notice sent, the notice
-is sent again after the lease runs out.
+- smtp (default): over the gateway's return leg, the relay to Exchange on 25
+  with STARTTLS and the gateway's certificate, the path approved mail takes.
+  No extra permission.
+- graph: Microsoft Graph `sendMail` as the NOTICE_FROM mailbox, with the
+  managed identity, which leaves a copy in that mailbox's Sent Items. Exchange
+  RBAC for Applications scopes `Application Mail.Send` to that one mailbox.
+  Until that permission exists the gateway falls back to `ndr` (550 with the
+  reason) and logs why; mail is never failed for it.
+
+Delivery is at least once. If the gateway stops between the relay or Graph
+accepting a notice and marking it sent, the notice is sent again after the
+lease runs out.
 """
 from __future__ import annotations
 
@@ -387,7 +393,7 @@ class GraphSender:
         return requests.post(self.URL.format(mailbox=self.mailbox), json=payload, timeout=self.timeout,
                              headers=headers)
 
-    def send(self, mime: bytes) -> None:
+    def send(self, mime: bytes, to: str) -> None:
         try:
             r = self._post(mime=mime)
         except Exception as e:  # network or credential
@@ -408,6 +414,27 @@ class GraphSender:
         if r.status_code in (400, 202):
             return True, f"HTTP {r.status_code}"
         return False, f"HTTP {r.status_code}: {r.text[:160]}"
+
+
+class SmtpSender:
+    """Through the gateway's own relay to Exchange: from NOTICE_FROM to the rep."""
+
+    def __init__(self, delivery, from_addr: str):
+        self.delivery, self.mailbox = delivery, from_addr
+
+    def probe(self) -> tuple[bool, str]:
+        return True, "smtp relay"
+
+    def send(self, mime: bytes, to: str) -> None:
+        from .delivery import DeliveryError
+        try:
+            self.delivery.deliver(self.mailbox, [to], mime)
+        except DeliveryError as e:
+            raise NoticeSendError(str(e)) from e
+
+    @property
+    def last_reply(self) -> str:
+        return getattr(self.delivery, "last_reply", "")
 
 
 class NoticeService:
@@ -448,7 +475,7 @@ class NoticeService:
             if not self.store.lease(n, now):
                 continue
             try:
-                self.sender.send(mime_message(n, self.pack, getattr(self.sender, "mailbox", "")))
+                self.sender.send(mime_message(n, self.pack, getattr(self.sender, "mailbox", "")), n.mail_from)
             except NoticeSendError as e:
                 n.attempts += 1
                 n.last_error = str(e)[:300]
@@ -468,7 +495,8 @@ class NoticeService:
             n.attempts += 1
             self.store.save(n)
             sent += 1
-            log.info("notice %s sent", n.id)
+            log.info("notice %s for check %s sent %s", n.id, n.record.get("check_id", "")[:8],
+                     getattr(self.sender, "last_reply", "") or "")
         return sent
 
     def start(self, every: float = 10.0) -> None:
@@ -484,15 +512,25 @@ class NoticeService:
         threading.Thread(target=loop, daemon=True, name="notices").start()
 
 
-def service_from_env(pack: dict) -> NoticeService | None:
+def service_from_env(pack: dict, delivery=None) -> NoticeService | None:
     mode = os.environ.get("RETURN_MODE", "notice").lower()
-    mailbox = os.environ.get("NOTICE_MAILBOX", "").strip()
+    transport = os.environ.get("NOTICE_TRANSPORT", "smtp").lower()
+    from_addr = (os.environ.get("NOTICE_FROM") or os.environ.get("NOTICE_MAILBOX") or "").strip()
     if mode == "ndr":
         return None
     if mode != "notice":
         raise SystemExit(f"RETURN_MODE must be notice or ndr, not {mode!r}")
-    if not mailbox:
-        log.warning("RETURN_MODE=notice but NOTICE_MAILBOX is not set; returning by NDR")
+    if not from_addr:
+        log.warning("RETURN_MODE=notice but NOTICE_FROM is not set; returning by NDR")
         return None
-    return NoticeService(notice_store_from_env(), GraphSender(mailbox), pack,
+    if transport == "graph":
+        sender = GraphSender(from_addr)
+    elif transport == "smtp":
+        if delivery is None:
+            log.warning("NOTICE_TRANSPORT=smtp needs the relay; returning by NDR")
+            return None
+        sender = SmtpSender(delivery, from_addr)
+    else:
+        raise SystemExit(f"NOTICE_TRANSPORT must be smtp or graph, not {transport!r}")
+    return NoticeService(notice_store_from_env(), sender, pack,
                          probe_every=float(os.environ.get("NOTICE_PROBE_SECONDS", "300")))

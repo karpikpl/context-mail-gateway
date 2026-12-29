@@ -22,22 +22,35 @@ class MockDelivery:
         self.sent.append((mail_from, list(rcpt_tos), content))
 
 
+class _ReplySMTP(smtplib.SMTP):
+    """smtplib.SMTP that remembers the reply to DATA."""
+
+    def data(self, msg):
+        code, resp = super().data(msg)
+        self.last_data_reply = (code, resp)
+        return code, resp
+
+
 class SmtpRelay:
     def __init__(self, host: str, port: int = 25, cert: str | None = None, key: str | None = None,
                  helo: str | None = None, timeout: float = 30.0, starttls: bool = True):
         self.host, self.port, self.helo, self.timeout = host, port, helo, timeout
         self.starttls = starttls
+        self.last_reply = ""
         self.ctx = ssl.create_default_context()
         if cert:
             self.ctx.load_cert_chain(cert, key)
 
     def deliver(self, mail_from: str, rcpt_tos: list[str], content: bytes) -> None:
         try:
-            with smtplib.SMTP(self.host, self.port, local_hostname=self.helo, timeout=self.timeout) as s:
+            with _ReplySMTP(self.host, self.port, local_hostname=self.helo, timeout=self.timeout) as s:
                 if self.starttls:
                     s.starttls(context=self.ctx)
                     s.ehlo()
                 refused = s.sendmail(mail_from, rcpt_tos, content)
+                # The server's answer to the data, kept for the log (queue ID).
+                self.last_reply = f"{s.last_data_reply[0]} {s.last_data_reply[1].decode(errors='replace')}" \
+                    if hasattr(s, "last_data_reply") else ""
         except (smtplib.SMTPException, OSError) as e:
             raise DeliveryError(str(e)) from e
         if refused:

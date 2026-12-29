@@ -4,11 +4,11 @@ Exchange Online's outbound connector delivers here. For each message we run
 the check and answer in the same SMTP session:
 
 - send:   relay back to Exchange with an audit header, then 250
-- return: in notice mode (the default, once the mailbox permission exists),
-          store the original and a pending notice, then 250; a worker emails
-          the rep a branded notice with the original attached. In ndr mode,
-          or until the permission exists, 550 5.7.1 with what was flagged,
-          why and how to fix it, and Exchange bounces the message
+- return: in notice mode (the default), store the original and a pending
+          notice, then 250; a worker emails the rep a branded notice with the
+          original attached, over the relay or Graph. In ndr mode, 550 5.7.1
+          with what was flagged, why and how to fix it, and Exchange bounces
+          the message
 - hold:   write it to durable storage, then 250. A person decides later.
           If the write fails, 451
 - any failure in the check or the relay: 451 4.3.0. Exchange keeps the
@@ -255,10 +255,11 @@ def main() -> None:
         _watch_certificate(os.environ["TLS_CERT_SECRET_URI"], version,
                            float(os.environ.get("CERT_CHECK_SECONDS", "300")))
     checker = Checker()
-    notices = service_from_env(checker.pack)
+    delivery = build_delivery(cert, key)
+    notices = service_from_env(checker.pack, delivery)
     if notices is not None:
         notices.start(float(os.environ.get("NOTICE_POLL_SECONDS", "10")))
-    handler = GatewayHandler(checker, build_delivery(cert, key), store_from_env(),
+    handler = GatewayHandler(checker, delivery, store_from_env(),
                              check_timeout=float(os.environ.get("CHECK_TIMEOUT", "30")),
                              allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None, notices=notices)
     tls = _tls_context(cert, key)
@@ -269,7 +270,7 @@ def main() -> None:
     log.info("listening on %s:%s, STARTTLS %s, delivery %s, holds %s, model %s, pack %s, return %s", ctl.hostname,
              ctl.port, "on" if tls else "off", type(handler.delivery).__name__, type(handler.holds).__name__,
              handler.checker.client.name, handler.checker.pack.get("pack"),
-             "notice when the mailbox permission is present, else ndr" if notices else "ndr")
+             f"notice by {type(notices.sender).__name__}" if notices else "ndr")
     try:
         asyncio.get_event_loop().run_forever()
     except KeyboardInterrupt:

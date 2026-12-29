@@ -30,7 +30,7 @@ class FakeSender:
     def probe(self):
         return (self.ready, "HTTP 400" if self.ready else "HTTP 403: ErrorAccessDenied")
 
-    def send(self, mime: bytes) -> None:
+    def send(self, mime: bytes, to: str) -> None:
         if self.fail:
             self.fail -= 1
             raise NoticeSendError("HTTP 503", permanent=self.permanent)
@@ -183,3 +183,31 @@ def test_hold_notice_is_off_by_default():
     assert n.kind == "held"
     _, _, text = render(n, svc.pack)
     assert "No action is needed" in text and "attached" not in text
+
+
+def test_smtp_transport_sends_through_the_relay_from_notice_from_to_the_rep():
+    from gateway.notices import SmtpSender
+    relay = MockDelivery()
+    svc = service(sender=SmtpSender(relay, "compliance@fernhill.example"))
+    h = GatewayHandler(Checker(client=MockDecisionClient()), relay, notices=svc)
+    assert smtp(h).startswith("250 ")
+    assert relay.sent == []  # the original is not delivered
+    assert svc.run_once() == 1
+    [(mail_from, rcpts, mime)] = relay.sent
+    assert mail_from == "compliance@fernhill.example" and rcpts == [REP]
+    m = message_from_bytes(mime, policy=policy.default)
+    assert m["From"] == "compliance@fernhill.example" and m["Subject"] == "Your email was not sent"
+
+
+def test_smtp_relay_failure_is_retried():
+    from gateway.delivery import DeliveryError
+    from gateway.notices import SmtpSender
+
+    class Down(MockDelivery):
+        def deliver(self, *a):
+            raise DeliveryError("451 try later")
+    svc = service(sender=SmtpSender(Down(), "compliance@fernhill.example"))
+    smtp(handler(svc))
+    assert svc.run_once() == 0
+    [n] = svc.store.items.values()
+    assert n.state == "pending" and n.attempts == 1 and "451" in n.last_error and svc.active
