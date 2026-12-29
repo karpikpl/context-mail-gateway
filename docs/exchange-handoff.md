@@ -98,4 +98,4 @@ Estimate from Azure list prices for East US 2 (Azure Retail Prices API and the p
 | Container registry, Basic | 0.17 | 0.17 |
 | Three private DNS zones, Key Vault, storage, Log Analytics | under 0.20 | under 0.10 |
 | **Total** | **about 12.45** | **about 4.95** |
-| Model calls | per email, see the README results (Microsoft-Decision-1.1: about $0.015 to $0.025 per 1,000 emails) | 0 |
+| Model calls | per email (Microsoft-Decision-1.1, measured: $0.019 to $0.028 per 1,000 emails, [evaluation.md](evaluation.md#throughput-and-cost)) | 0 |

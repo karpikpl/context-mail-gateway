@@ -24,7 +24,7 @@ This repo is a reference for doing it before delivery, and for measuring whether
 
 ## How it works
 
-![A rep, then EXCHANGE RULE, then YOUR GATEWAY with DECISION MODEL below it, then SEND, RETURN and HOLD, and a doctor after SEND](images/flow.png)
+![A rep, then EXCHANGE RULE, then GATEWAY with DECISION MODEL below it, then SEND, RETURN and HOLD, and a doctor after SEND](images/flow.png)
 
 1. **Exchange routes the mail.** A transport rule sends external email from one group to a connector that points at the gateway. It works the same from Outlook on a laptop, a phone, or a Copilot draft, because the check sits in the mail flow, not in the client. The rule fails closed (`-RuleErrorAction Defer`) and its loop guard is the gateway's fixed egress IP, not a header.
 2. **The gateway reads what the recipient would see**: visible HTML text, readable attachments. Hidden text, files and images it can't read, encoding tricks and text addressed to a model are held for a person without a model call.

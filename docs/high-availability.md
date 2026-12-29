@@ -6,6 +6,8 @@ The rule that drives every choice: **after the gateway answers 250, Exchange for
 
 ## The design
 
+![Exchange Online sends to Traffic Manager, which routes to the gateway in region 1, with region 2 on standby. Each region has a gateway, a decision model and a NAT IP that relays back to Exchange; both gateways share one hold store](../images/two-regions.png)
+
 ```mermaid
 flowchart LR
   subgraph EXO["Exchange Online"]

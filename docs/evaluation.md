@@ -218,6 +218,34 @@ With every defence on, all three models caught all 44 and held the same two cont
 
 Measured from inside Azure, in the gateway's own environment, Microsoft-Decision-1.1 answered in about 0.10 to 0.11 s at the median and 0.13 to 0.17 s at p95. The whole gateway, in the deployed smoke test, took 0.10 s to 0.54 s from the end of the SMTP data to its answer (`docs/exchange-handoff.md`). The clients keep one connection open and cache the token; on a developer machine, a resolver that doesn't answer adds its timeout to every new connection, so local runs aren't used for latency here.
 
+## Throughput and cost
+
+`eval/load.py`, run on 29 Dec 2026 as a temporary Container Apps job in the gateway's environment (1 vCPU, 2 GiB, the same image as the gateway), with the frozen 0.3 packs and their 60 test emails each, cycled to 300 messages per run. Nothing was delivered and no mail reached Exchange. Two paths:
+
+- **Gateway:** the gateway's own SMTP handler on localhost, with STARTTLS, the tenant check, mock delivery, returns answered by NDR and holds written to a separate blob container and table, deleted after the run. Its thread pool is capped at 8, what the gateway gets on its 4-vCPU node.
+- **Check only:** the check on each message, no SMTP and no storage.
+
+The gateway's own decision model deployment allows 50 requests a minute. To measure the gateway rather than that limit, these runs used a temporary deployment of the same model with 4,000 a minute.
+
+| Path | Pack | At a time | End to end p50, p95, max | Model call p50, p95 | Emails a second | Unavailable (451) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gateway | Pharma | 1 | 0.12 s, 0.17 s, 15.9 s | 0.10 s, 0.13 s | 3.6 | 0 of 300 |
+| Gateway | Pharma | 5 | 0.13 s, 0.20 s, 17.7 s | 0.11 s, 0.16 s | 17.8 | 0 of 300 |
+| Gateway | Pharma | 20 | 0.41 s, 0.62 s, 0.74 s | 0.11 s, 0.18 s | 46.6 | 1 of 300 |
+| Gateway | Finance | 1 | 0.13 s, 0.17 s, 11.9 s | 0.11 s, 0.15 s | 4.3 | 0 of 300 |
+| Gateway | Finance | 5 | 0.14 s, 0.21 s, 1.7 s | 0.11 s, 0.15 s | 33.6 | 0 of 300 |
+| Gateway | Finance | 20 | 0.37 s, 0.52 s, 18.5 s | 0.11 s, 0.16 s | 51.5 | 0 of 300 |
+| Check only | Pharma | 20 | 0.11 s, 0.23 s, 17.6 s | 0.11 s, 0.24 s | 180.8 | 1 of 300 |
+| Check only | Finance | 20 | 0.11 s, 0.22 s, 6.9 s | 0.11 s, 0.22 s | 173.8 | 0 of 300 |
+
+Emails a second counts the middle 80% of completions, so a single slow last call doesn't set it. End to end percentiles leave out the unavailable answers.
+
+- **One replica handles about 50 emails a second** at 20 at a time, with p95 under 0.65 s. The check alone reaches about 175 a second, so the gateway's limit is its own: 8 threads, 1 vCPU (about 15 ms of CPU per email, including the test client's TLS) and the hold writes.
+- **No 429s at 4,000 requests a minute.** The tail comes from the model service: 0 to 4 calls in 300 took over 5 s, the slowest 18.3 s. A call that passes 20 s gives up and the gateway answers 451, so Exchange retries later; that happened to 1 of 1,800 gateway emails and 4 of 1,800 checks.
+- **At the deployment's 50 requests a minute, the quota is the limit** (60 emails per run, check only): about 0.9 to 1.2 emails a second at any concurrency. At 20 at a time, p95 was 18.9 to 19.6 s, with 700 to 738 rate-limit retries, and 19 and 22 of 60 emails timed out (451, retried by Exchange). Capacity is a setting on the deployment and has no standing cost: size it to the peak before a pilot.
+- **Tokens:** 434 per pharma email and 632 per finance email, nearly all input. **Model cost per 1,000 emails:** $0.019 pharma, $0.028 finance ($0.046 per million input tokens, `eval/prices.yaml`).
+- **Infrastructure:** about $12.45 a day running and $4.95 scaled down, from list prices for East US 2 ([exchange-handoff.md](exchange-handoff.md#what-it-costs); the Container Apps meters rechecked on 29 Dec 2026). The infrastructure, not the model, sets the cost per email: at 2,400 emails a working day, about $7 per 1,000 emails, of which the model is $0.02.
+
 ## How to rerun
 
 ```bash
@@ -229,6 +257,7 @@ export OPENAI_DECISIONS_ENDPOINT=https://<resource-in-a-decisions-api-region>.op
 uv run python eval/tune.py --pack pharma                        # tuning set only: run the wording, fit the cut-offs
 uv run python eval/run.py --pack pharma --model decision --data packs/pharma/test.jsonl --save
 uv run python eval/report.py                                    # the tables, from the newest result files
+LOAD_LEVELS=1,5,20 LOAD_N=300 uv run python eval/load.py         # throughput; run it inside Azure, not on a laptop
 ```
 
 From Azure: `eval/azure_eval.py` as a Container Apps job in the gateway's environment (`EVAL_DATA=test`), with the gateway's identity. It needs Cognitive Services User on the Foundry resource and Cognitive Services OpenAI Contributor on the Decisions API resource. Its JSON lines from the job log are saved as `eval/results/*-azure.json`.
@@ -250,6 +279,7 @@ Result files keep IDs, routes, probabilities, tokens and timings, not email text
 - `eval/results/2026-12-29T0257Z-finance-test-0.3-tuned-openai-decisions-azure.json`
 - `eval/results/2026-12-29T0257Z-finance-test-0.3-tuned-chat-azure.json`
 - `eval/results/2026-12-29T0313Z-sensitivity-finance-decision.json`
+- `eval/results/2026-12-29T0740Z-load-capacity-4000.jsonl` and `eval/results/2026-12-29T0627Z-load-capacity-50.jsonl` (throughput)
 - `eval/results/2026-12-29T0323Z-adversarial-decision-steps.json`
 - `eval/results/2026-12-29T0314Z-adversarial-openai-decisions.json`
 - `eval/results/2026-12-29T0318Z-adversarial-chat.json`
