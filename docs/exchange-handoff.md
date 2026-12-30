@@ -93,6 +93,8 @@ Checked on 28 Dec 2026: `list` from the job returned the smoke test's hold. The 
 
 `release <id> <officer>` relays the held message to Exchange; `reject <id> <officer>` closes it. The job needs the gateway's settings for release, copied from the app: `DELIVERY`, `RELAY_HOST` and `TLS_CERT_SECRET_URI`, or with the Graph relay `DELIVERY`, `RELAY_TRANSPORT=graph` and `APPROVED_TOKEN_SECRET_URI`. Without `DELIVERY` the command refuses to release: it would otherwise hand the message to the mock and mark the hold released with nothing sent. It prints the delivery used and its reply (`250 ...` from the relay, `202 Accepted request-id=...` from Graph); if delivery fails the hold stays pending.
 
+`archive <id>...` takes test holds out of the live store without losing them: the original and the full stored row are copied to `holds/archive/<id>.eml` and `.json` in the same private storage, then the row and the live blob are removed; it prints what a reviewer saw and the decision. Pass the IDs as separate arguments.
+
 `list` prints what a reviewer sees, one JSON line per pending hold: the queue, when it arrived, how many recipients, the reasons (what was flagged and why) and the redacted text, the same text the model read, with names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens. No sender or recipient addresses. The original is kept for release. `reveal <id> <officer> <reason>` prints it, and records who, when and why on the hold and in the log; it refuses an empty reason. The redaction is pattern based: names without a title, and identifiers in other formats, get through.
 
 ## Scale down after the tests, scale up for the demo

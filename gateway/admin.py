@@ -58,7 +58,12 @@ def main(argv: list[str]) -> int:
     if argv[0] == "archive" and len(argv) >= 2:
         # Prints what a reviewer saw and the decision, never addresses or text
         # beyond the redacted review text; the original stays in private storage.
-        from gateway.officer import hold_view
+        from gateway.officer import hold_view, set_pack
+        try:
+            from checker.check import load_pack
+            set_pack(load_pack())
+        except Exception:
+            pass   # titles fall back to the stored words
         for hid in argv[1:]:
             h = store.get(hid)
             view = hold_view(h, full=True)
