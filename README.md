@@ -283,6 +283,7 @@ How to report a problem, the full list of controls and the known limits: [SECURI
 - **Partial delivery isn't handled.** If Exchange refuses some recipients on the return leg, the gateway answers 451 and Exchange retries all of them; a permanently bad recipient is retried until Exchange gives up after 24 hours.
 - **Redaction is pattern based.** Names without a title, and identifiers in other formats, get through, to the model and to the reviewer.
 - **Sending on port 25 from Container Apps works in tests but Microsoft calls it unsupported.** For production, send from Functions with VNet integration or another supported path.
+- **Before production, harden the deployment:** Azure Monitor alerts on held-mail age, 451 rate and checker errors; a budget on the resource group; Key Vault purge protection; an IP restriction on the officer API; and `ALLOWED_TENANT_ID` required with `EXO_CLIENT_CERT=require` as the defaults. The reference leaves these as documented choices so it can be tried in a test tenant.
 - **Microsoft-Decision-1.1 is a hosted model.** Check its data handling and abuse-monitoring terms before sending it real email, even redacted.
 
 All examples are invented. Fernhill Pharma, Quillfield Securities, Product A and the Quillfield Balanced Fund don't exist. Nothing here is legal advice.
