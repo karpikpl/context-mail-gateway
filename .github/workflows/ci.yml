@@ -37,6 +37,25 @@ jobs:
           uv run python eval/run.py --pack finance --model keywords --data packs/finance/test.jsonl > /dev/null
           uv run python eval/adversarial.py --model mock
 
+  test-image-python:
+    # The Python the container image uses. Seven TLS session tests for the
+    # Exchange client certificate check run only where Python links OpenSSL as
+    # a shared library, which this image does.
+    name: Tests on the image's Python
+    runs-on: ubuntu-latest
+    container: python:3.13-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install from the lock file
+        run: |
+          pip install --quiet uv
+          uv sync --locked
+      - name: Tests, with none of the TLS session tests skipped
+        run: |
+          uv run pytest -q -rs tests/test_exo_cert.py | tee exo.txt
+          ! grep -q skipped exo.txt
+          uv run pytest -q
+
   infra:
     name: Bicep builds
     runs-on: ubuntu-latest

@@ -168,7 +168,7 @@ uv run python eval/run.py --pack finance --model keywords --data packs/finance/t
 uv run python eval/report.py                    # prints the tables below from the result files in eval/results/
 ```
 
-The model rows need a Foundry deployment: [docs/evaluation.md](docs/evaluation.md#how-to-rerun). CI (`.github/workflows/ci.yml`) runs the lint, the tests on Python 3.11 and 3.13, the offline evals, a Bicep build and the image build on every push and pull request.
+The model rows need a Foundry deployment: [docs/evaluation.md](docs/evaluation.md#how-to-rerun). CI (`.github/workflows/ci.yml`) runs the lint, the tests on Python 3.11 and 3.13 and again on the image's Python with no TLS test skipped, the offline evals, a Bicep build and the image build, on every push and pull request.
 
 ## Results
 

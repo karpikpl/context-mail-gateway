@@ -10,7 +10,7 @@ uv run ruff check .     # lint: pycodestyle, pyflakes, bugbear and the bandit se
 uv run pytest           # mock model, no Azure, a few seconds
 ```
 
-CI runs the same three commands on Python 3.11 and 3.13, builds `infra/main.bicep`, builds the container image, and runs the offline evals. A pull request needs all of them green.
+CI runs the same three commands on Python 3.11 and 3.13, runs the tests again on the image's Python (where the TLS session tests are not skipped), builds `infra/main.bicep`, builds the container image, and runs the offline evals. A pull request needs all of them green.
 
 ## Rules of the house
 

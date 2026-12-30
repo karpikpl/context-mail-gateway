@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -36,6 +37,7 @@ def test_file_store_survives_a_restart(tmp_path):
     assert d.sent and FileHoldStore(tmp_path).pending() == []
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can write to a read-only folder")
 def test_file_store_write_failure_raises(tmp_path):
     s = FileHoldStore(tmp_path)
     (tmp_path).chmod(0o500)
