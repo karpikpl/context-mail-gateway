@@ -4,6 +4,7 @@
     python gateway/admin.py release <hold-id> <officer>
     python gateway/admin.py reject <hold-id> <officer>
     python gateway/admin.py reveal <hold-id> <officer> <reason> # the original, logged
+    python gateway/admin.py archive <hold-id>...                # test data out of the live store, kept
 
 A reviewer sees the redacted text, the same text the model read (names with a
 title, email addresses, phone numbers and ten-digit IDs replaced by tokens),
@@ -53,6 +54,16 @@ def main(argv: list[str]) -> int:
     if not argv or argv[0] == "list":
         for h in store.pending():
             print(json.dumps(review_view(h)))
+        return 0
+    if argv[0] == "archive" and len(argv) >= 2:
+        # Prints what a reviewer saw and the decision, never addresses or text
+        # beyond the redacted review text; the original stays in private storage.
+        from gateway.officer import hold_view
+        for hid in argv[1:]:
+            h = store.get(hid)
+            view = hold_view(h, full=True)
+            where = store.archive(hid)
+            print("ARCHIVED " + json.dumps({**view, "archived_to": where}))
         return 0
     if argv[0] == "reveal" and len(argv) >= 4:
         sys.stdout.write(store.reveal(argv[1], argv[2], " ".join(argv[3:])).decode("utf-8", "replace"))

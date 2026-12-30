@@ -201,6 +201,12 @@ class MemoryHoldStore(_Decisions):
     def recent(self, limit: int = 100) -> list[Held]:
         return sorted(self._items.values(), key=lambda h: h.received)[-limit:]
 
+    def archive(self, hold_id: str) -> str:
+        h = self._items.pop(hold_id)
+        self.archived = getattr(self, "archived", {})
+        self.archived[hold_id] = h
+        return f"memory:{hold_id}"
+
     def put(self, queue, mail_from, rcpt_tos, content, record) -> Held:
         h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
         self._items[h.id] = h
@@ -265,6 +271,16 @@ class FileHoldStore(_Decisions):
     def recent(self, limit: int = 100) -> list[Held]:
         out = [self.get(m.parent.name) for m in self.root.glob("*/meta.json")]
         return sorted(out, key=lambda h: h.received)[-limit:]
+
+    def archive(self, hold_id: str) -> str:
+        """Out of the live store, kept: <root>/_archive/<id>/."""
+        src = self.root / hold_id
+        if not (src / "meta.json").exists():
+            raise KeyError(hold_id)
+        dest = self.root / "_archive" / hold_id
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(src, dest)
+        return str(dest)
 
     def pending(self, queue=None) -> list[Held]:
         out = []
@@ -340,6 +356,19 @@ class AzureHoldStore(_Decisions):
         except HttpResponseError:
             raise AlreadyDecided(self.get(h.id))
         return cur
+
+    def archive(self, hold_id: str) -> str:
+        """Out of the live store, kept in the same private storage: the original
+        to archive/<id>.eml and the full row to archive/<id>.json, then the row
+        and the live blob are removed. Copies are written before anything is removed."""
+        e = self.table.get_entity("hold", hold_id)
+        content = self.container.download_blob(f"{hold_id}.eml").readall()
+        row = {k: v for k, v in dict(e).items()}
+        self.container.upload_blob(f"archive/{hold_id}.eml", content, overwrite=True)
+        self.container.upload_blob(f"archive/{hold_id}.json", json.dumps(row, default=str).encode(), overwrite=True)
+        self.table.delete_entity("hold", hold_id)
+        self.container.delete_blob(f"{hold_id}.eml")
+        return f"holds/archive/{hold_id}"
 
     def recent(self, limit: int = 100) -> list[Held]:
         rows = list(self.table.query_entities("PartitionKey eq 'hold'"))

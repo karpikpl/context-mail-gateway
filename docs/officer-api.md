@@ -55,10 +55,12 @@ What is waiting, oldest first.
       "sender": "rep@<your-domain>",
       "recipients": {"count": 1, "domains": ["<doctor-domain>"]},
       "reasons": [
-        {"source": "model", "rule": "offers_value", "route": "hold_compliance",
-         "flagged": "An offer of something of value to a doctor",
-         "why": "Gifts and meals to prescribers are limited by the Anti-Kickback Statute and the PhRMA Code",
-         "fix": "Remove the offer, or route it through the approved programme", "soft": false}
+        {"source": "model", "rule": "email_type", "rules": ["email_type", "offers_value"], "route": "hold_compliance",
+         "title": "An offer of something of value",
+         "why": "Meals, gifts, travel and fees for doctors are limited by the Anti-Kickback Statute and the PhRMA Code, and are reported under Open Payments",
+         "fix": "Remove the offer. Meals and speaker events go through an approved programme, not a rep's email",
+         "detail": "email type value_transfer at 0.96; offers_value at 1.00, threshold 0.30",
+         "flagged": "An offer of something of value", "soft": false}
       ],
       "decision": null
     }
@@ -66,14 +68,15 @@ What is waiting, oldest first.
 }
 ```
 
-- `rule` is the check that set the route: a question ID from the pack (`source: model`), a rule ID (`rules`), an approved-text block ID (`approved`) or a signal such as hidden text (`signal`).
+- Each reason is one finding, in plain words for the reviewer: `title` (what was found), `why` (why it matters), `fix` (what the rep should change; empty when there is nothing for the rep to do). They come from the pack: its `reason_text` mapping for the model's findings, otherwise the words the pack or the check already gives. `detail` keeps what the check computed (the model's answer and score, the rule's own text) for audit; don't show it as the reason. Two checks that found the same thing share one reason: `rules` lists them. `flagged` is the same as `title`, kept for callers written before 30 Dec.
+- `rule` is the first check that set the route: a question ID from the pack (`source: model`), a rule ID (`rules`), an approved-text block ID (`approved`) or a signal such as hidden text (`signal`).
 - `subject` is the email's subject, redacted like the body: names with a title, email addresses, phone numbers and ten-digit IDs become tokens. Its tokens are numbered on their own, so `[NAME1]` in the subject need not be `[NAME1]` in `redacted_text`.
 - `sender` is the rep. Recipients are given as a count and domains only; their addresses stay in the store for release.
 - `message_id` is the email's own `Message-ID`, so a screen can match the hold to the email it sent.
 
 ### `GET /api/holds/{id}`
 
-One hold: everything in the list item, plus `redacted_text`, the email as the decision model read it, with names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens such as `[NAME1]` and `[EMAIL1]`, exactly as the store keeps it. The original is not returned. `404` if there is no such hold.
+One hold: everything in the list item, plus `redacted_text`, the email as the decision model read it, with names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens such as `[NAME1]` and `[EMAIL1]`, exactly as the store keeps it. The original is not returned. `404` if there is no such hold. `redacted_text` is `null`, with `text_note` saying why, for a hold stored by a gateway build that didn't keep the redacted text (before 29 Dec 2026); an empty string means the email had no readable text.
 
 ### `POST /api/holds/{id}/release`
 

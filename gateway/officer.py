@@ -128,7 +128,35 @@ def redacted_subject(content: bytes) -> str:
     return redact(" ".join(subject.split()))[0]
 
 
-def hold_view(h: Held, full: bool = False) -> dict:
+_PACK: dict | None = None   # the gateway's pack, for plain-language reasons (set at start)
+
+
+def set_pack(pack: dict | None) -> None:
+    global _PACK
+    _PACK = pack
+
+
+def reviewer_reasons(record: dict, pack: dict | None) -> list[dict]:
+    """Each finding once, in plain words (checker/explain.py). Two checks that
+    found the same thing (the email's type and a flag, say) share one item;
+    `rules` lists both, `rule` is the first."""
+    from checker.explain import explain
+    out: list[dict] = []
+    for x in record.get("reasons", []):
+        e = explain(x, record, pack)
+        same = next((o for o in out if o["title"] == e["title"] and o["route"] == x.get("route")), None)
+        if same:
+            same["rules"].append(x.get("id"))
+            same["detail"] = f"{same['detail']}; {e['detail']}"
+            same["soft"] = same["soft"] and bool(x.get("soft"))
+            continue
+        out.append({"source": x.get("source"), "rule": x.get("id"), "rules": [x.get("id")], "route": x.get("route"),
+                    "title": e["title"], "why": e["why"], "fix": e["fix"], "detail": e["detail"],
+                    "flagged": e["title"], "soft": bool(x.get("soft"))})
+    return out
+
+
+def hold_view(h: Held, full: bool = False, pack: dict | None = None) -> dict:
     """What a reviewer sees. No recipient addresses and no original text."""
     r = h.record
     domains = sorted({a.rsplit("@", 1)[-1].lower() for a in h.rcpt_tos if "@" in a})
@@ -138,15 +166,16 @@ def hold_view(h: Held, full: bool = False) -> dict:
         "check_id": r.get("check_id"), "message_id": r.get("message_id"),
         "pack": r.get("pack"), "pack_version": r.get("pack_version"), "sender": h.mail_from,
         "recipients": {"count": len(h.rcpt_tos), "domains": domains},
-        "reasons": [{"source": x.get("source"), "rule": x.get("id"), "route": x.get("route"),
-                     "flagged": x.get("flagged") or x.get("text"), "why": x.get("why", ""),
-                     "fix": x.get("fix", ""), "soft": bool(x.get("soft"))} for x in r.get("reasons", [])],
+        "reasons": reviewer_reasons(r, pack if pack is not None else _PACK),
         "decision": None,
     }
     if h.decision in ("released", "returned", "rejected"):
         out["decision"] = r.get("decision") or {"action": h.decision, "by": {"label": h.decided_by}}
     if full:
-        out["redacted_text"] = r.get("review_text", "")
+        # Holds stored by gateway builds before 29 Dec 2026 have no review text.
+        out["redacted_text"] = r.get("review_text")
+        if out["redacted_text"] is None:
+            out["text_note"] = "The gateway that held this email did not keep its redacted text."
     return out
 
 
@@ -315,6 +344,11 @@ def api_from_env() -> OfficerApi:
     if not os.environ.get("DELIVERY"):
         raise SystemExit("the officer API needs DELIVERY (smtp, or mock to test); use the gateway's settings")
     cert, key, _ = _cert_files()
+    try:
+        from checker.check import load_pack
+        set_pack(load_pack())
+    except Exception as e:   # the API still works; reasons fall back to the stored words
+        log.warning("pack not loaded for reason titles: %s", type(e).__name__)
     return OfficerApi(store_from_env(), build_delivery(cert, key), notice_store_from_env(), auth)
 
 

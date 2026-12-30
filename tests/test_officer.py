@@ -169,3 +169,76 @@ def test_over_http(api):
         assert e.value.code == 401
     finally:
         srv.shutdown()
+
+
+# ---- plain-language reasons, missing text, archive
+
+MODEL_RECORD = {"check_id": "c2", "route": "hold_compliance", "review_text": "x",
+                "answers": {"email_type": {"value_transfer": 0.96, "logistics": 0.04}, "offers_value": {"true": 1.0}},
+                "reasons": [{"source": "model", "id": "email_type", "route": "hold_compliance",
+                             "text": "email type value_transfer at 0.96", "flagged": "", "why": "", "fix": "", "soft": False},
+                            {"source": "model", "id": "offers_value", "route": "hold_compliance",
+                             "text": "offers_value at 1.00, threshold 0.30", "flagged": "", "why": "", "fix": "", "soft": False}]}
+
+
+def test_model_reasons_read_as_one_plain_finding():
+    from checker.check import load_pack
+    from gateway.officer import reviewer_reasons
+    [r] = reviewer_reasons(MODEL_RECORD, load_pack("pharma"))
+    assert r["title"] == "An offer of something of value" == r["flagged"]
+    assert "Anti-Kickback" in r["why"] and r["fix"].startswith("Remove the offer")
+    assert r["rules"] == ["email_type", "offers_value"] and r["rule"] == "email_type"
+    assert "value_transfer at 0.96" in r["detail"] and "offers_value at 1.00" in r["detail"]
+
+
+def test_an_option_without_mapping_gets_a_title_and_its_criteria():
+    from checker.explain import explain
+    pack = {"questions": [{"id": "email_type", "type": "choice",
+                           "options": {"gift_card": {"criteria": "Offers a gift card.", "route": "hold_compliance"}}}]}
+    e = explain({"source": "model", "id": "email_type", "text": "email type gift_card at 0.91"}, {}, pack)
+    assert e["title"] == "Gift card" and e["why"] == "Offers a gift card." and e["detail"].endswith("0.91")
+
+
+def test_unsure_type_and_signals_read_plainly():
+    from checker.explain import explain
+    from checker.check import load_pack
+    pack = load_pack("pharma")
+    u = explain({"source": "model", "id": "email_type", "text": "model unsure of the email type (top other at 0.40)"}, {}, pack)
+    assert u["title"].startswith("The check couldn't tell")
+    s = explain({"source": "signal", "id": "language", "text": "language the check doesn't read",
+                 "flagged": "an email in a language the check doesn't read", "why": "the questions are in English",
+                 "fix": "write in English"}, {}, pack)
+    assert s == {"title": "An email in a language the check doesn't read", "why": "The questions are in English",
+                 "fix": "Write in English", "detail": "language the check doesn't read"}
+
+
+def test_a_hold_stored_without_review_text_says_so(api):
+    h = api.store.put("hold_compliance", "rep@example.com", ["dr@example.org"], RAW, {"route": "hold_compliance"})
+    status, body = call(api, "GET", f"/api/holds/{h.id}", token())
+    assert status == 200 and body["redacted_text"] is None and "did not keep" in body["text_note"]
+
+
+def test_archive_takes_a_hold_out_of_the_live_store_and_keeps_it(tmp_path):
+    from gateway.holds import FileHoldStore
+    s = FileHoldStore(tmp_path)
+    h = s.put("hold_compliance", "rep@example.com", ["dr@example.org"], RAW, dict(RECORD))
+    where = s.archive(h.id)
+    assert s.pending() == [] and s.recent() == []
+    assert (tmp_path / "_archive" / h.id / "message.eml").read_bytes() == RAW and where.endswith(h.id)
+
+
+def test_azure_archive_copies_before_it_removes():
+    from tests.test_notice_holds import FakeContainer, FakeTable
+    from gateway.holds import AzureHoldStore
+
+    class Table(FakeTable):
+        def delete_entity(self, pk, rk): del self.rows[rk]
+
+    class Container(FakeContainer):
+        def delete_blob(self, name): del self.blobs[name]
+
+    s = AzureHoldStore("https://x.blob.core.windows.net", container=Container(), table=Table())
+    h = s.put("hold_compliance", "rep@example.com", ["dr@example.org"], RAW, dict(RECORD))
+    assert s.archive(h.id) == f"holds/archive/{h.id}"
+    assert s.container.blobs[f"archive/{h.id}.eml"] == RAW and h.id in s.container.blobs[f"archive/{h.id}.json"].decode()
+    assert f"{h.id}.eml" not in s.container.blobs and h.id not in s.table.rows
