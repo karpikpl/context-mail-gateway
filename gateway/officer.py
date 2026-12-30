@@ -113,13 +113,29 @@ STATUS = {None: "pending", "released": "released", "returned": "returned", "reje
           "releasing": "in_progress", "returning": "in_progress"}
 
 
+def redacted_subject(content: bytes) -> str:
+    """The email's subject with names, addresses, phone numbers and ten-digit
+    IDs replaced by tokens, as the hold store keeps the body. Its tokens are
+    numbered on their own: [NAME1] here need not be [NAME1] in the body."""
+    from email import policy
+    from email.parser import BytesHeaderParser
+
+    from checker.redact import redact
+    try:
+        subject = str(BytesHeaderParser(policy=policy.default).parsebytes(content).get("Subject", "") or "")
+    except Exception:
+        return ""
+    return redact(" ".join(subject.split()))[0]
+
+
 def hold_view(h: Held, full: bool = False) -> dict:
     """What a reviewer sees. No recipient addresses and no original text."""
     r = h.record
     domains = sorted({a.rsplit("@", 1)[-1].lower() for a in h.rcpt_tos if "@" in a})
     out = {
         "id": h.id, "status": STATUS.get(h.decision, h.decision), "received": _iso(h.received),
-        "route": h.queue, "check_id": r.get("check_id"), "message_id": r.get("message_id"),
+        "route": h.queue, "subject": redacted_subject(h.content),
+        "check_id": r.get("check_id"), "message_id": r.get("message_id"),
         "pack": r.get("pack"), "pack_version": r.get("pack_version"), "sender": h.mail_from,
         "recipients": {"count": len(h.rcpt_tos), "domains": domains},
         "reasons": [{"source": x.get("source"), "rule": x.get("id"), "route": x.get("route"),

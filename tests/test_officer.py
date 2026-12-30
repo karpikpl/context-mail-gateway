@@ -17,7 +17,7 @@ AUD = "api://officer-test"
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
-RAW = (b"From: rep@example.com\r\nTo: dr@example.org\r\nSubject: Lunch\r\n"
+RAW = (b"From: rep@example.com\r\nTo: dr@example.org\r\nSubject: Lunch with Dr. Lee, call 617-555-0123\r\n"
        b"Message-ID: <m1@example.com>\r\nX-Gateway-Check: held; id=c1; route=hold_compliance\r\n\r\n"
        b"Happy to cover lunch for your team.\r\n")
 RECORD = {"check_id": "c1", "message_id": "<m1@example.com>", "route": "hold_compliance", "pack": "pharma",
@@ -85,6 +85,7 @@ def test_list_shows_reasons_and_rule_without_recipient_addresses(api):
     assert h["recipients"] == {"count": 1, "domains": ["example.org"]}
     assert h["reasons"][0]["rule"] == "offers_value" and h["reasons"][0]["flagged"]
     assert "dr@example.org" not in json.dumps(body) and "redacted_text" not in h
+    assert h["subject"] == "Lunch with Dr. [NAME1], call [PHONE1]" and "617" not in h["subject"] and "Lee" not in h["subject"]
 
 
 def test_get_one_has_the_redacted_text_not_the_original(api):

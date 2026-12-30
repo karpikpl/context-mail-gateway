@@ -47,6 +47,7 @@ What is waiting, oldest first.
       "status": "pending",
       "received": "2026-12-30T05:47:31Z",
       "route": "hold_compliance",
+      "subject": "Dinner next week with Dr. [NAME1]",
       "check_id": "0b6f2c1e-...",
       "message_id": "<...@...>",
       "pack": "pharma",
@@ -66,12 +67,13 @@ What is waiting, oldest first.
 ```
 
 - `rule` is the check that set the route: a question ID from the pack (`source: model`), a rule ID (`rules`), an approved-text block ID (`approved`) or a signal such as hidden text (`signal`).
+- `subject` is the email's subject, redacted like the body: names with a title, email addresses, phone numbers and ten-digit IDs become tokens. Its tokens are numbered on their own, so `[NAME1]` in the subject need not be `[NAME1]` in `redacted_text`.
 - `sender` is the rep. Recipients are given as a count and domains only; their addresses stay in the store for release.
 - `message_id` is the email's own `Message-ID`, so a screen can match the hold to the email it sent.
 
 ### `GET /api/holds/{id}`
 
-One hold: everything in the list item, plus `redacted_text`, the email as the decision model read it, with names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens such as `[NAME_1]` and `[EMAIL_1]`, exactly as the store keeps it. The original is not returned. `404` if there is no such hold.
+One hold: everything in the list item, plus `redacted_text`, the email as the decision model read it, with names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens such as `[NAME1]` and `[EMAIL1]`, exactly as the store keeps it. The original is not returned. `404` if there is no such hold.
 
 ### `POST /api/holds/{id}/release`
 
