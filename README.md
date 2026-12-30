@@ -180,6 +180,9 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 
 | Page | What |
 | --- | --- |
+| [docs/user-guide.md](docs/user-guide.md) | What senders, reviewers, recipients and Exchange admins see and do |
+| [docs/operator-guide.md](docs/operator-guide.md) | Order of work, settings, identities and permissions, failure behaviour, reset and remove |
+| [docs/scenarios.md](docs/scenarios.md) | Sample scenarios with the test or measurement that proves each one |
 | [docs/evaluation.md](docs/evaluation.md) | Data, routing rule, tuning log, test-set tables, sensitivity to wording, how to rerun |
 | [docs/adversarial.md](docs/adversarial.md) | The 56 adversarial emails, each defence, before and after, and the research behind the techniques |
 | [docs/decision-model.md](docs/decision-model.md) | Order of the checks, the questions, the real requests, cut-offs and routing, what Microsoft documents |

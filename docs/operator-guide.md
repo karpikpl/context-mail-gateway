@@ -1,0 +1,65 @@
+# Operator guide: deploy, configure, identities, reset
+
+One page for the person who runs the gateway. It links to the detailed pages rather than repeating them.
+
+Related pages: [user guide](user-guide.md), [sample scenarios](scenarios.md), [exchange-setup.md](exchange-setup.md), [exchange-handoff.md](exchange-handoff.md), [high-availability.md](high-availability.md), [infra/README.md](../infra/README.md).
+
+## Order of work
+
+1. **Certificate.** A public CA certificate for `<gateway-host>`, a name that is an accepted domain in the tenant, stored as a Key Vault secret. Exchange validates it on the way out and identifies the gateway by it on the way back.
+2. **Deploy** with `azd up` (prerequisites and commands in the [README](../README.md#deploy-with-azd)). Collect `GATEWAY_FQDN` and `GATEWAY_EGRESS_IP`; point `<gateway-host>` at the FQDN with a CNAME.
+3. **Check the egress IP's reputation** before Exchange sees it. A new cloud IP can already be on a blocklist; Exchange refuses mail from a listed IP on the return leg unless it recognises the gateway by its inbound connector.
+4. **Exchange** (an Exchange admin): accepted domain, outbound connector with domain validation, certificate-based inbound connector, the transport rule with `-RuleErrorAction Defer` and the egress IP as its only exception. Scripts with placeholders: `infra/exchange/`.
+5. **Smoke test** from inside the gateway's environment (`eval/azure_smoke.py` as a Container Apps job), then one real message from a test mailbox.
+6. **Tighten:** `EXO_CLIENT_CERT=require` once the log shows Exchange's client certificate as valid.
+
+## Settings
+
+| Group | Settings | Notes |
+| --- | --- | --- |
+| Check | `PACK`, `MODEL` (`decision` or `foundry`, `chat`, `mock`), `FOUNDRY_ENDPOINT`, `DECISION_DEPLOYMENT`, `MODEL_TIMEOUT`, `CHECK_TIMEOUT`, `CHUNK_CHARS`, `DEFENCES` | Wording and cut-offs live in the pack and are frozen together |
+| Who may connect | `ALLOWED_TENANT_ID`, `EXO_CLIENT_CERT` (`log` or `require`), the ingress allow-list `allowedSmtpSourceRanges` | Three checks, outermost first ([exchange-setup.md](exchange-setup.md#who-can-connect-to-the-gateway)) |
+| TLS | `TLS_CERT_SECRET_URI` (or `TLS_CERT`, `TLS_KEY`, `TLS_CERT_PEM`), `GATEWAY_HOSTNAME`, `CERT_CHECK_SECONDS` | A new secret version is picked up within 5 minutes |
+| Delivery | `DELIVERY`, `RELAY_HOST`, `RELAY_PORT`, `RELAY_STARTTLS`, `RELAY_TRANSPORT` (`smtp` or `graph`), `APPROVED_TOKEN_SECRET_URI`, `APPROVED_TOKEN_TTL` | `graph` is a stopgap while the relay IP has no reputation |
+| Holds | `HOLD_STORE`, `HOLD_BLOB_URL`, `HOLD_TABLE_URL`, `HOLD_DIR` | Written before the gateway answers `250` |
+| Notices | `RETURN_MODE` (`notice` or `ndr`), `NOTICE_FROM`, `NOTICE_TRANSPORT` (`smtp` or `graph`), `NOTICE_MAILBOX`, `NOTICE_POLL_SECONDS`, `NOTICE_PROBE_SECONDS` | Graph recommended until the relay IP is recognised |
+
+## Identities and permissions
+
+| Who | Permission | Why |
+| --- | --- | --- |
+| Gateway user-assigned identity | AcrPull; read on the one certificate secret (through a private endpoint); Blob and Table data roles on the hold store; Cognitive Services User on the Foundry resource | Image, certificate, holds and notices, the decision model. No keys anywhere |
+| Same, only with `NOTICE_TRANSPORT=graph` | `Application Mail.Send`, scoped with Exchange RBAC for Applications to the one notice mailbox | Never a tenant-wide Graph grant. [Setup](exchange-setup.md#return-notices-over-the-relay-or-graph-with-mailsend-for-one-mailbox) |
+| Same, only with `RELAY_TRANSPORT=graph` | `Mail.Send` scoped to the field group; a header exception on the rule for `X-CMG-Approved`, whose value is a Key Vault secret to rotate | [Setup](exchange-setup.md#approved-mail-over-graph-relay_transportgraph) |
+| Exchange admin | Creates the connectors and the rule | `azd` never touches Exchange |
+| Reviewers | Run the admin command as a job in the gateway's environment | The hold store is reachable only from the gateway's VNet |
+
+## Day-to-day
+
+- **Holds:** `python gateway/admin.py list`, `release <id> <officer>`, `reject <id> <officer>`, `reveal <id> <officer> <reason>`. Release refuses to run without `DELIVERY`. [How to run it as a job](exchange-handoff.md#holds-list-release-reject-reveal).
+- **Logs:** paths, verdicts, rule IDs and timings; never email text. Query `ContainerAppConsoleLogs` in the Log Analytics workspace.
+- **Certificate renewal:** put a new version in the same secret; the gateway restarts itself to load it.
+- **Exchange ranges:** refresh the ingress allow-list with `infra/exo-smtp-ranges.sh`.
+- **Scale down and up:** [exchange-handoff.md](exchange-handoff.md#scale-down-after-the-tests-scale-up-for-the-demo).
+
+## Failure behaviour
+
+| What fails | What the gateway answers | What happens to the mail |
+| --- | --- | --- |
+| The model or the check | `451` | Exchange keeps the message queued and retries for up to 24 hours. Nothing goes out unchecked |
+| The hold or notice store | `451` | The same |
+| The return leg (Exchange refuses the relay) | `451` | The same. A permanent refusal for some recipients also gives `451` for all; a bad recipient is retried until Exchange gives up |
+| The transport rule can't be processed | (Exchange) | `-RuleErrorAction Defer` keeps the message instead of sending it unrouted |
+| A notice can't be sent | (worker) | Retried with back-off up to an hour apart; marked `failed` after 24 hours and logged for an operator |
+
+## Reset and remove
+
+| What | How |
+| --- | --- |
+| Exchange routing | `infra/exchange/remove-all.ps1`: the rule first, so no mail is routed to a connector that is about to go, then the connectors and the notice mailbox's scoped permission (the mailbox itself is kept) |
+| Held mail | Release or reject each hold before removing storage |
+| Everything in Azure | `azd down --purge` |
+
+## Known limits
+
+The [README's limits](../README.md#limits) apply: a reference, not a product; one region and one replica in the deployed reference; no officer UI; partial delivery isn't handled; redaction is pattern based; sending on port 25 from Container Apps worked in tests but Microsoft calls it unsupported.
