@@ -20,6 +20,7 @@
     "noticeFrom": { "value": "${NOTICE_FROM=}" },
     "noticeTransport": { "value": "${NOTICE_TRANSPORT=smtp}" },
     "relayTransport": { "value": "${RELAY_TRANSPORT=smtp}" },
-    "exoClientCert": { "value": "${EXO_CLIENT_CERT=log}" }
+    "exoClientCert": { "value": "${EXO_CLIENT_CERT=log}" },
+    "natPublicIpName": { "value": "${NAT_PUBLIC_IP_NAME=pip-cmg-nat}" }
   }
 }

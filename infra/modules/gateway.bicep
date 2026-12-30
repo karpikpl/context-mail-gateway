@@ -16,6 +16,8 @@ param noticeTransport string = 'smtp'
 param relayTransport string = 'smtp'
 param allowedSmtpSourceRanges array = []
 param exoClientCert string = 'log'
+@description('Name of the NAT gateway public IP. Change it to move outbound mail to a new IP, for example when the old one is listed on a DNS blocklist: allocate the new IP, add it to Exchange first, then deploy.')
+param natPublicIpName string = 'pip-cmg-nat'
 
 param vnetPrefix string = '10.40.0.0/16'
 param appSubnetPrefix string = '10.40.0.0/23'
@@ -50,7 +52,7 @@ resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' 
 // ------------------------------------------------------------ network
 
 resource natIp 'Microsoft.Network/publicIPAddresses@2024-05-01' = {
-  name: 'pip-cmg-nat'
+  name: natPublicIpName
   location: location
   tags: tags
   sku: { name: 'Standard' }

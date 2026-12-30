@@ -63,6 +63,8 @@ param allowedSmtpSourceRanges array = [
 @description('Ask the connecting client for its TLS certificate and check it is Exchange Online: off, log (accept and log) or require')
 @allowed([ 'off', 'log', 'require' ])
 param exoClientCert string = 'log'
+@description('Name of the NAT gateway public IP (the gateway\'s fixed egress IP).')
+param natPublicIpName string = 'pip-cmg-nat'
 
 @description('How a returned email reaches the rep: notice (a branded email from NOTICE_FROM) or ndr (550 and an Exchange bounce)')
 @allowed([ 'notice', 'ndr' ])
@@ -110,6 +112,7 @@ module gateway 'modules/gateway.bicep' = {
     relayTransport: relayTransport
     allowedSmtpSourceRanges: allowedSmtpSourceRanges
     exoClientCert: exoClientCert
+    natPublicIpName: natPublicIpName
   }
 }
 
