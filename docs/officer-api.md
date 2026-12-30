@@ -53,7 +53,8 @@ What is waiting, oldest first.
       "pack": "pharma",
       "pack_version": "0.3",
       "sender": "rep@<your-domain>",
-      "recipients": {"count": 1, "domains": ["<doctor-domain>"]},
+      "recipients": {"count": 1, "domains": ["<doctor-domain>"],
+                     "to": [{"name": "Dr. Ana Lee", "address": "ana.lee@<doctor-domain>"}], "cc": [], "other": []},
       "reasons": [
         {"source": "model", "rule": "email_type", "rules": ["email_type", "offers_value"], "route": "hold_compliance",
          "title": "An offer of something of value",
@@ -71,12 +72,17 @@ What is waiting, oldest first.
 - Each reason is one finding, in plain words for the reviewer: `title` (what was found), `why` (why it matters), `fix` (what the rep should change; empty when there is nothing for the rep to do). They come from the pack: its `reason_text` mapping for the model's findings, otherwise the words the pack or the check already gives. `detail` keeps what the check computed (the model's answer and score, the rule's own text) for audit; don't show it as the reason. Two checks that found the same thing share one reason: `rules` lists them. `flagged` is the same as `title`, kept for callers written before 30 Dec.
 - `rule` is the first check that set the route: a question ID from the pack (`source: model`), a rule ID (`rules`), an approved-text block ID (`approved`) or a signal such as hidden text (`signal`).
 - `subject` is the email's subject, redacted like the body: names with a title, email addresses, phone numbers and ten-digit IDs become tokens. Its tokens are numbered on their own, so `[NAME1]` in the subject need not be `[NAME1]` in `redacted_text`.
-- `sender` is the rep. Recipients are given as a count and domains only; their addresses stay in the store for release.
+- `sender` is the rep. `recipients` says who receives the email if it is released: `to` and `cc` from the email's headers, each `{name, address}`, and `other`, any envelope recipient the headers don't show (a Bcc), with an empty name. `count` and `domains` summarise all of them. Every caller holds `Holds.Review`, the role that may release to these people, so the addresses are shown in full.
 - `message_id` is the email's own `Message-ID`, so a screen can match the hold to the email it sent.
 
 ### `GET /api/holds/{id}`
 
-One hold: everything in the list item, plus `redacted_text`, the email as the decision model read it, with names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens such as `[NAME1]` and `[EMAIL1]`, exactly as the store keeps it. The original is not returned. `404` if there is no such hold. `redacted_text` is `null`, with `text_note` saying why, for a hold stored by a gateway build that didn't keep the redacted text (before 29 Dec 2026); an empty string means the email had no readable text.
+One hold: everything in the list item, plus:
+
+- `redacted_text`: the body as the recipient reads it, with its line and paragraph breaks, spaces collapsed within a line, names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens such as `[NAME1]` and `[EMAIL1]`. The subject is not in it (it is `subject`), and neither is text hidden from the reader. It is derived from the stored original when it is read, so every hold shows it, older ones included. Its tokens are numbered on their own.
+- `model_text`: what the decision model read, for audit: one line, the subject first, approved text as `[APPROVED:<id>]` markers. `null` for holds stored before 29 Dec 2026.
+
+The original is not returned. `404` if there is no such hold. If the stored original can't be read, `redacted_text` falls back to `model_text`, and `text_note` says so when neither exists; an empty string means the email had no readable text.
 
 ### `POST /api/holds/{id}/release`
 

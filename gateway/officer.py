@@ -156,26 +156,69 @@ def reviewer_reasons(record: dict, pack: dict | None) -> list[dict]:
     return out
 
 
-def hold_view(h: Held, full: bool = False, pack: dict | None = None) -> dict:
-    """What a reviewer sees. No recipient addresses and no original text."""
-    r = h.record
+def recipients_view(h: Held, headers) -> dict:
+    """Who the email goes to if it is released: the To and Cc headers with
+    their names, and any envelope recipient the headers don't show (Bcc).
+    Callers hold Holds.Review, the role that may release to them."""
+    from email.utils import getaddresses
+
+    def people(name: str) -> list[dict]:
+        vals = [str(v) for v in (headers.get_all(name) or [])] if headers is not None else []
+        return [{"name": n, "address": a} for n, a in getaddresses(vals) if a]
+
+    to, cc = people("To"), people("Cc")
+    shown = {x["address"].lower() for x in to + cc}
+    other = [{"name": "", "address": a} for a in h.rcpt_tos if a and a.lower() not in shown]
     domains = sorted({a.rsplit("@", 1)[-1].lower() for a in h.rcpt_tos if "@" in a})
+    return {"count": len(h.rcpt_tos), "domains": domains, "to": to, "cc": cc, "other": other}
+
+
+def reviewer_text(h: Held) -> str | None:
+    """The email body as the recipient reads it, line and paragraph breaks kept,
+    names and identifiers as tokens; derived from the stored original at read
+    time, so every hold shows it. None if the original can't be read."""
+    from email import policy
+    from email.parser import BytesParser
+
+    from checker.extract import readable_text
+    from checker.redact import redact
+    try:
+        return redact(readable_text(BytesParser(policy=policy.default).parsebytes(h.content)))[0]
+    except Exception as e:
+        log.warning("reviewer text for hold %s not derived: %s", h.id, type(e).__name__)
+        return None
+
+
+def hold_view(h: Held, full: bool = False, pack: dict | None = None) -> dict:
+    """What a reviewer sees: the redacted text, the reasons and who it goes to.
+    The original is never returned."""
+    from email import policy
+    from email.parser import BytesHeaderParser
+    r = h.record
+    try:
+        headers = BytesHeaderParser(policy=policy.default).parsebytes(h.content)
+    except Exception:
+        headers = None
     out = {
         "id": h.id, "status": STATUS.get(h.decision, h.decision), "received": _iso(h.received),
         "route": h.queue, "subject": redacted_subject(h.content),
         "check_id": r.get("check_id"), "message_id": r.get("message_id"),
         "pack": r.get("pack"), "pack_version": r.get("pack_version"), "sender": h.mail_from,
-        "recipients": {"count": len(h.rcpt_tos), "domains": domains},
+        "recipients": recipients_view(h, headers),
         "reasons": reviewer_reasons(r, pack if pack is not None else _PACK),
         "decision": None,
     }
     if h.decision in ("released", "returned", "rejected"):
         out["decision"] = r.get("decision") or {"action": h.decision, "by": {"label": h.decided_by}}
     if full:
-        # Holds stored by gateway builds before 29 Dec 2026 have no review text.
-        out["redacted_text"] = r.get("review_text")
+        out["redacted_text"] = reviewer_text(h)
+        # What the decision model read: one line, subject first, approved text as markers.
+        # Holds stored by gateway builds before 29 Dec 2026 don't have it.
+        out["model_text"] = r.get("review_text")
         if out["redacted_text"] is None:
-            out["text_note"] = "The gateway that held this email did not keep its redacted text."
+            out["redacted_text"] = r.get("review_text")
+        if out["redacted_text"] is None:
+            out["text_note"] = "The text of this email can't be read from the stored original."
     return out
 
 

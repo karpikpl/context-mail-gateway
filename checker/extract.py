@@ -64,6 +64,14 @@ class _Visible(HTMLParser):
         self.images = 0
         self.image_srcs: list[str] = []
 
+    # What a block boundary leaves in the visible text. The check needs only a
+    # line break; _Readable marks lines and paragraphs for a reviewer.
+    def _open(self, tag: str) -> str:
+        return "\n"
+
+    def _close(self, tag: str) -> str:
+        return "\n"
+
     def _state(self) -> tuple[bool, str]:
         return (self.stack[-1][1], self.stack[-1][2]) if self.stack else (False, "white")
 
@@ -76,7 +84,7 @@ class _Visible(HTMLParser):
             self.images += 1   # a remote image: its pixels can carry text the check can't read
             self.image_srcs.append(attrs.get("src", "").strip())
         if tag in _BLOCK and not hidden:
-            self.visible.append("\n")
+            self.visible.append(self._open(tag))
         if tag in _VOID:
             return
         self.stack.append((tag, hidden or tag in _SKIP or _hides(attrs, bg), bg))
@@ -87,7 +95,7 @@ class _Visible(HTMLParser):
                 del self.stack[i:]
                 break
         if tag in _BLOCK:
-            self.visible.append("\n")
+            self.visible.append(self._close(tag))
 
     def handle_data(self, data):
         hidden, _ = self._state()
@@ -190,3 +198,60 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
         if a.text:
             body += f"\n[attachment {a.filename}]\n{a.text}"
     return Extracted(subject, body, " ".join(h for h in hidden if h), atts, images, urls)
+
+
+# ------------------------------------------------------------------ for a reviewer
+
+_SOFT, _HARD, _PARA = "\x00", "\x01", "\x02"
+_PARA_END = {"p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "table", "blockquote", "pre", "hr"}
+
+
+class _Readable(_Visible):
+    """Visible text with its lines and paragraphs, as a person reads the email:
+    a block boundary is a line break, <br> a newline, the end of a paragraph,
+    heading, list or table a blank line."""
+
+    def _open(self, tag: str) -> str:
+        return _HARD if tag == "br" else _SOFT
+
+    def _close(self, tag: str) -> str:
+        return _PARA if tag in _PARA_END else _SOFT
+
+
+def _layout(raw: str) -> str:
+    out, i = [], 0
+    for m in re.finditer(f"[{_SOFT}{_HARD}{_PARA}\\s]*[{_SOFT}{_HARD}{_PARA}][{_SOFT}{_HARD}{_PARA}\\s]*", raw):
+        out.append(raw[i:m.start()])
+        run = m.group(0)
+        hard = run.count(_HARD) + run.count("\n")
+        n = 2 if _PARA in run else min(2, hard + (1 if _SOFT in run else 0)) or 1
+        out.append("\n" * n)
+        i = m.end()
+    out.append(raw[i:])
+    return "".join(out)
+
+
+def _tidy(text: str) -> str:
+    lines = [re.sub(r"[ \t\r\f\v\u00a0]+", " ", ln).strip() for ln in text.split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def readable_text(msg: EmailMessage) -> str:
+    """The body as the recipient reads it, with line and paragraph breaks: the
+    HTML part's visible text, or the plain part when there is no HTML. Hidden
+    text and the subject are left out. For a reviewer only; the check reads
+    extract()."""
+    htmls, plains = [], []
+    for part in msg.walk():
+        if part.is_multipart() or part.get_content_disposition() == "attachment":
+            continue
+        ctype = part.get_content_type()
+        if ctype == "text/html":
+            p = _Readable()
+            p.feed(part.get_content())
+            # A newline in HTML source is a space to the reader; breaks come from the markup.
+            raw = re.sub(r"[\r\n]+", " ", "".join(p.visible))
+            htmls.append(_tidy(_layout(raw)))
+        elif ctype == "text/plain":
+            plains.append(_tidy(part.get_content()))
+    return "\n\n".join(t for t in (htmls or plains) if t)
