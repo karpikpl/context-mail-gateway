@@ -77,6 +77,8 @@ One hold: everything in the list item, plus `redacted_text`, the email as the de
 
 Sends the held email on. The gateway relays the stored original to Exchange over its return leg (the path approved mail takes), with the audit header changed to `released; id=<hold id>`. Exchange signs and delivers it as it does approved mail.
 
+A released email can still land in the recipient's junk folder: that is the recipient's spam filter judging the content, not the route. In a test tenant on 30 Dec 2026, a held email released by the command-line job reached the recipient with SPF, DKIM (the sender's domain), DMARC and composite authentication all passing, the same as an approved email that reached the inbox, and was filed as junk with spam confidence level 5 (`SFV:SPM`). It offered the doctor a meal, the reason it was held, and was released ten hours after it was written.
+
 Body (all optional):
 
 ```json
