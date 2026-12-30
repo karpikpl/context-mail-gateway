@@ -1,0 +1,143 @@
+# Officer API: held mail over HTTPS, for a review screen
+
+The gateway holds an email for a person when a check needs one. Until now the person was a command-line job (`gateway/admin.py`). This API lets a review screen, such as a CRM's held-email page, work from the same hold store: list what is waiting, read one hold, release it, or return it to the rep with a reason. Every decision records who made it, taken from the caller's Entra token, not from a field the caller types.
+
+Status: contract. The server is `gateway/officer.py`; it runs as a second container app in the gateway's environment.
+
+## Where it runs
+
+| What | Value |
+| --- | --- |
+| Process | `python -m gateway.officer`, same image and settings as the gateway (hold store, delivery, certificate, notices) |
+| Host | A second container app, `cmg-officer`, in the gateway's Container Apps environment, on the same Dedicated profile. Release relays to Exchange, so it must leave by the gateway's fixed egress IP, like approved mail |
+| Ingress | HTTPS, external, target port 8080. Base URL: `azd env get-value OFFICER_API_URL` |
+| Hold store | The same blob container and table as the gateway (private endpoints), read and written with the gateway's managed identity |
+
+## Who may call it
+
+Every call except `GET /healthz` needs `Authorization: Bearer <Entra access token>` for the officer API's app registration (audience `api://<officer-api-client-id>` or the client ID). The API checks the signature, issuer (the tenant in `OFFICER_API_TENANT_ID`), audience and expiry, then:
+
+| Caller | Token | Must contain | Recorded as the decision maker |
+| --- | --- | --- | --- |
+| A signed-in compliance officer, through the review screen (recommended) | Delegated: the screen asks for scope `api://<officer-api-client-id>/Holds.Review` for the signed-in user (authorization code or on-behalf-of flow) | `scp` includes `Holds.Review` and `roles` includes `Holds.Review`. Assign the app role to the compliance officers' group | `{"type": "user", "oid", "upn", "name"}` from the token |
+| An app or managed identity, for example a test runner | App-only (client credentials) | `roles` includes `Holds.Review` and no `scp`. Assign the app role to the app's service principal | `{"type": "app", "oid", "app_id"}` from the token. If the body names an `officer`, it is stored as `asserted_officer`, marked as not authenticated |
+
+No role: `403`. No token, a bad one or one for another tenant: `401`. The app role `Holds.Review` allows both users and applications (`allowedMemberTypes: ["User", "Application"]`).
+
+## Endpoints
+
+All bodies are JSON (`Content-Type: application/json`). Times are ISO 8601 UTC.
+
+### `GET /api/holds`
+
+What is waiting, oldest first.
+
+| Query | Default | Meaning |
+| --- | --- | --- |
+| `status` | `pending` | `pending` or `all` |
+| `limit` | `100` | At most 500 |
+
+`200`:
+
+```json
+{
+  "holds": [
+    {
+      "id": "3f1c9a52-8d47-4b0e-9a61-2c5e7d1b40aa",
+      "status": "pending",
+      "received": "2026-12-30T05:47:31Z",
+      "route": "hold_compliance",
+      "check_id": "0b6f2c1e-...",
+      "message_id": "<...@...>",
+      "pack": "pharma",
+      "pack_version": "0.3",
+      "sender": "rep@<your-domain>",
+      "recipients": {"count": 1, "domains": ["<doctor-domain>"]},
+      "reasons": [
+        {"source": "model", "rule": "offers_value", "route": "hold_compliance",
+         "flagged": "An offer of something of value to a doctor",
+         "why": "Gifts and meals to prescribers are limited by the Anti-Kickback Statute and the PhRMA Code",
+         "fix": "Remove the offer, or route it through the approved programme", "soft": false}
+      ],
+      "decision": null
+    }
+  ]
+}
+```
+
+- `rule` is the check that set the route: a question ID from the pack (`source: model`), a rule ID (`rules`), an approved-text block ID (`approved`) or a signal such as hidden text (`signal`).
+- `sender` is the rep. Recipients are given as a count and domains only; their addresses stay in the store for release.
+- `message_id` is the email's own `Message-ID`, so a screen can match the hold to the email it sent.
+
+### `GET /api/holds/{id}`
+
+One hold: everything in the list item, plus `redacted_text`, the email as the decision model read it, with names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens such as `[NAME_1]` and `[EMAIL_1]`, exactly as the store keeps it. The original is not returned. `404` if there is no such hold.
+
+### `POST /api/holds/{id}/release`
+
+Sends the held email on. The gateway relays the stored original to Exchange over its return leg (the path approved mail takes), with the audit header changed to `released; id=<hold id>`. Exchange signs and delivers it as it does approved mail.
+
+Body (all optional):
+
+```json
+{"note": "Checked with the rep: the lunch is a registered programme event", "officer": "only for app callers"}
+```
+
+`200`: the hold with `status: "released"` and
+
+```json
+"decision": {
+  "action": "release", "at": "2026-12-30T16:02:11Z",
+  "by": {"type": "user", "oid": "…", "upn": "officer@<your-domain>", "name": "…"},
+  "note": "…",
+  "delivery": {"transport": "SmtpRelay", "reply": "250 2.6.0 <…> Queued mail for delivery"}
+}
+```
+
+| Error | When | The hold |
+| --- | --- | --- |
+| `409 already_decided` | Released or returned before; the body has the earlier `decision` | Unchanged |
+| `502 delivery_failed` | Exchange or Graph did not take it; the body has the reply | Still pending, safe to retry |
+| `404 not_found` | No such hold | |
+
+### `POST /api/holds/{id}/return`
+
+Does not send the email. The rep gets the gateway's branded notice ("Your email was not sent") from the compliance mailbox, with the reviewer's reason, the check's findings and the original attached. The notice is queued in the same store and sent by the gateway's notice worker within about `NOTICE_POLL_SECONDS`.
+
+Body:
+
+```json
+{"reason": "Please remove the offer of lunch and send again without it", "officer": "only for app callers"}
+```
+
+`reason` is required, 1 to 1,000 characters; it is shown to the rep. `200`: the hold with `status: "returned"` and a `decision` with `action: "return"`, `reason` and `notice_id`. `400 reason_required`, `404`, `409` as above.
+
+### `GET /healthz`
+
+No token. `200 {"ok": true}` when the hold store answers, `503` when it does not.
+
+## Errors
+
+Every error body is `{"error": "<code>", "message": "<plain words>"}`. Codes: `unauthenticated` (401), `forbidden` (403), `not_found` (404), `already_decided` (409), `reason_required` (400), `bad_request` (400), `delivery_failed` (502), `store_unavailable` (503).
+
+## What it records
+
+On the hold: `decision`, `decided_by` (the `upn`, or `app:<app_id>`) and the full `decision` object above in its record. In the log: one line per decision with the hold ID, action, actor type and actor ID, never the email's text or addresses. Reads are logged with the actor and hold ID.
+
+## Not in this API
+
+- **Reveal the original.** It stays a separate, logged command-line action (`admin.py reveal`) that needs a reason.
+- **Edit and send.** A reviewer who wants a change returns the email with a reason; the rep sends a new one, which is checked again.
+- **Bulk actions, paging tokens, webhooks.** A screen polls `GET /api/holds`.
+
+## Settings
+
+| Setting | Meaning |
+| --- | --- |
+| `OFFICER_API_TENANT_ID` | The Entra tenant whose tokens are accepted |
+| `OFFICER_API_AUDIENCE` | Comma-separated accepted audiences: the app ID URI and the client ID |
+| `OFFICER_API_ROLE` | Default `Holds.Review` |
+| `OFFICER_API_PORT` | Default `8080` |
+| `OFFICER_API_AUTH` | `entra` (default). `off` only for local development; it refuses to start with `off` when `HOLD_STORE=azure` |
+
+The hold store, delivery and notice settings are the gateway's own ([operator guide](operator-guide.md#settings)).
