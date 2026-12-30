@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install from the lock file
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Tests (mock model, no Azure)
+        run: uv run pytest -q
+      - name: Offline eval (keyword baseline and mock model, no Azure)
+        run: |
+          uv run python eval/run.py --pack pharma --model keywords --data packs/pharma/test.jsonl > /dev/null
+          uv run python eval/run.py --pack finance --model keywords --data packs/finance/test.jsonl > /dev/null
+          uv run python eval/adversarial.py --model mock
+
+  infra:
+    name: Bicep builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build infra/main.bicep
+        run: az bicep build --file infra/main.bicep --stdout > /dev/null
+
+  image:
+    name: Container image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        run: docker build -t context-mail-gateway:ci .
+      - name: Runs as a non-root user
+        run: test "$(docker run --rm context-mail-gateway:ci id -u)" != "0"

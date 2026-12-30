@@ -41,6 +41,54 @@ A pack is one folder: the questions, cut-offs, routes, approved text, approved a
 
 Side effect reports are out of scope: they arrive by inbound mail and calls, and this gateway reads outbound mail only.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    rep(["Sender in Outlook"]) --> exo["Exchange Online<br/>transport rule and connectors"]
+    exo -- "SMTP 25, STARTTLS" --> gw
+    subgraph aca ["Azure Container Apps environment, fixed egress IP"]
+        gw["Gateway<br/>gateway/server.py"]
+        officer["Officer API<br/>gateway/officer.py"]
+    end
+    gw --> checker["Checker<br/>extract, approved text, rules, redaction, routing"]
+    checker -- "redacted text, typed questions" --> model[("Decision model<br/>Azure AI Foundry")]
+    model -- "probabilities" --> checker
+    gw -- "send: relay" --> exo
+    gw -- "hold, return" --> store[("Blob and Table storage<br/>held mail, pending notices")]
+    gw -- "notice to the sender" --> exo
+    reviewer(["Reviewer's screen"]) -- "HTTPS, Entra token" --> officer
+    officer --> store
+    officer -- "release: relay" --> exo
+    exo --> rcpt(["Recipient"])
+    kv[("Key Vault<br/>certificate")] -.-> gw
+```
+
+| Part | Code | What it does |
+| --- | --- | --- |
+| SMTP front | `gateway/server.py` | Takes mail from Exchange Online, runs the check inside the SMTP session and answers `250`, `550` or `451` |
+| Checker | `checker/` | Reads what the recipient would see, matches approved text word for word, runs the pack's rules, redacts, asks the model, and routes in code (`checker/routing.py`) |
+| Pack | `packs/<name>/` | The questions, cut-offs, routes, approved text and notice wording for one use. Data, not code |
+| Model clients | `checker/model.py` | Decision model, Decisions API, chat with structured output, and a mock for tests |
+| Hold store | `gateway/holds.py` | Held mail and its decision record: Azure Blob and Table, files, or memory |
+| Notices | `gateway/notices.py` | Stores a return before `250`, then a worker emails the sender what was flagged and how to fix it |
+| Delivery | `gateway/delivery.py` | Relays approved mail back to Exchange over SMTP with the gateway's certificate, or through Graph |
+| Officer API | `gateway/officer.py` | Lists, reads, releases and returns held mail over HTTPS for a review screen, with Entra tokens ([docs/officer-api.md](docs/officer-api.md)) |
+| Infrastructure | `infra/`, `azure.yaml` | Bicep for `azd up`: network with a fixed egress IP, Container Apps, Key Vault, storage, registry, logs |
+
+What the gateway answers, and why nothing goes out unchecked:
+
+| What happened | SMTP answer | What Exchange does |
+| --- | --- | --- |
+| Checked and relayed | `250` | Done; the relayed copy is delivered |
+| Returned, notice mode | `250`, after the original and the notice are stored | Done; the sender gets the notice |
+| Returned, `RETURN_MODE=ndr` | `550 5.7.1` with the reason | Bounces it to the sender |
+| Held | `250`, after the hold is stored | Done; a reviewer decides |
+| Mail from another tenant | `550 5.7.1` | Bounces it |
+| Model down, slow or unreadable answer; hold or notice not stored; relay refused; any other error | `451 4.3.0` | Keeps the message queued and retries |
+
+Each row has a test: `tests/test_gateway.py`, `tests/test_fail_closed.py`, `tests/test_notices.py` and `tests/test_notice_holds.py`.
+
 ## Deploy with azd
 
 ### Prerequisites
@@ -100,16 +148,27 @@ Estimated cost from Azure list prices (East US 2, 28 Dec 2026): about **$12.45 a
 
 ### Hand over to Exchange
 
-Set the accepted domain for `<gateway-host>`, the outbound connector (domain validation), the certificate-based inbound connector (no sender IPs), the transport rule (with `-RuleErrorAction Defer` and the egress IP as its only exception) Only for Graph notices: `Application Mail.Send` for the gateway's identity, scoped to one mailbox with Exchange RBAC for Applications, never a tenant-wide Graph grant. Scripts with placeholders are in `infra/exchange/`; the reasons and the pitfalls are in [docs/exchange-setup.md](docs/exchange-setup.md). The current deployment's values and test status: [docs/exchange-handoff.md](docs/exchange-handoff.md).
+Set the accepted domain for `<gateway-host>`, the outbound connector (domain validation), the certificate-based inbound connector (no sender IPs), the transport rule (with `-RuleErrorAction Defer` and the egress IP as its only exception). Only for Graph notices: `Application Mail.Send` for the gateway's identity, scoped to one mailbox with Exchange RBAC for Applications, never a tenant-wide Graph grant. Scripts with placeholders are in `infra/exchange/`; the reasons and the pitfalls are in [docs/exchange-setup.md](docs/exchange-setup.md). The current deployment's values and test status: [docs/exchange-handoff.md](docs/exchange-handoff.md).
 
 ### Run it locally
 
 ```bash
-uv sync
-uv run pytest                                   # 149 tests, mock model, no Azure (7 TLS session tests run only where Python links OpenSSL as a shared library, as in the image)
+uv sync                                         # Python 3.11 or later
+uv run pytest                                   # mock model, no Azure, a few seconds (7 TLS session tests run only where Python links OpenSSL as a shared library, as in the image)
+uv run ruff check .                             # lint
 MODEL=mock uv run python -m gateway             # SMTP on 2525, mock delivery, holds in memory
 docker compose up --build                       # gateway plus a catch-all mailbox at http://localhost:8025
 ```
+
+Two evals run offline, with no Azure sign-in, and reproduce the keyword rows of the tables below from the committed test sets:
+
+```bash
+uv run python eval/run.py --pack pharma --model keywords --data packs/pharma/test.jsonl
+uv run python eval/run.py --pack finance --model keywords --data packs/finance/test.jsonl
+uv run python eval/report.py                    # prints the tables below from the result files in eval/results/
+```
+
+The model rows need a Foundry deployment: [docs/evaluation.md](docs/evaluation.md#how-to-rerun). CI (`.github/workflows/ci.yml`) runs the lint, the tests on Python 3.11 and 3.13, the offline evals, a Bicep build and the image build on every push and pull request.
 
 ## Results
 
@@ -187,21 +246,24 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 | [docs/adversarial.md](docs/adversarial.md) | The 56 adversarial emails, each defence, before and after, and the research behind the techniques |
 | [docs/decision-model.md](docs/decision-model.md) | Order of the checks, the questions, the real requests, cut-offs and routing, what Microsoft documents |
 | [docs/rejected-email.md](docs/rejected-email.md) | The return notice and the NDR fallback, samples, how notices are sent |
+| [docs/officer-api.md](docs/officer-api.md) | The HTTPS API a review screen uses to list, read, release and return held mail, and who may call it |
 | [docs/exchange-setup.md](docs/exchange-setup.md) | Connectors, the transport rule, the loop guard, port 25, common pitfalls |
 | [docs/exchange-handoff.md](docs/exchange-handoff.md) | What a deployment hands to the Exchange administrator: values to collect, what to set, the smoke test, scale commands, cost |
 | [docs/high-availability.md](docs/high-availability.md) | Two-region blueprint: Traffic Manager on TCP 25, NAT IP per region, shared hold store, RTO and RPO |
 | [infra/README.md](infra/README.md) | What each infrastructure file makes |
+| [SECURITY.md](SECURITY.md) | How to report a problem, what the design defends against, known limits |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Set up, the checks CI runs, the rules a change must keep |
 
 ## Repo map
 
 | Path | What |
 | --- | --- |
 | `checker/` | Extract, reveal, approved text, stage 0, redaction, model clients (decision model, Decisions API, chat, mock), routing, the rep notice |
-| `gateway/` | SMTP front (aiosmtpd), durable hold store (Azure Blob and Table, file, memory), loop guard model, hold admin command, return notices (store, worker, Graph sender, template) |
+| `gateway/` | SMTP front (aiosmtpd), durable hold store (Azure Blob and Table, file, memory), loop guard model, hold admin command, officer API (HTTPS, Entra tokens), Exchange client certificate check, delivery (SMTP relay, Graph), return notices (store, worker, Graph sender, template) |
 | `packs/` | One folder per pack: questions, approved text, labelled emails, paraphrases for the sensitivity test |
 | `eval/` | Eval, tuning (`tune.py`), the 0.2 packs before tuning (`baselines/`), adversarial set, sensitivity test, report, notice and NDR samples, in-Azure runners; results in `eval/results/` |
 | `infra/` | `azd` Bicep, the postprovision hook, Exchange scripts |
-| `tests/` | Routing, approved text, defences, holds, notices, gateway, loop guard |
+| `tests/` | Routing, approved text, defences, fail-closed behaviour, holds, notices, gateway, officer API, client certificate, Graph relay, private packs, loop guard |
 
 ## Security notes
 
@@ -210,10 +272,13 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 - **Notices: Graph while the relay IP has no reputation.** Until Exchange recognises the gateway on the return leg, it checks the egress IP's reputation, and a new cloud IP is refused (`550 5.7.1 ... Spamhaus` in the test tenant). `NOTICE_TRANSPORT=graph` sends notices from the compliance mailbox instead, with `Mail.Send` scoped to that mailbox.
 - **Approved mail: Graph as a stopgap.** The same refusal hits approved mail relayed on 25. `RELAY_TRANSPORT=graph` submits it through Graph `sendMail` as the sender, with an `X-CMG-Approved` header whose value, a Key Vault secret, the routing rule excepts. It is re-submitted rather than relayed, leaves a copy in the sender's Sent Items, needs `Mail.Send` scoped to the field group, and its header is a shared secret to rotate; switch back to `smtp` when the certificate connector is enabled ([docs/exchange-setup.md](docs/exchange-setup.md#approved-mail-over-graph-relay_transportgraph)).
 - **No keys.** The managed identity reads the certificate, writes holds and calls the model; Key Vault and storage have public network access off.
+- **Releasing held mail needs an Entra token.** The officer API checks the signature, tenant, audience, app role and scope on every call, and records the decision maker from the token ([docs/officer-api.md](docs/officer-api.md)).
+
+How to report a problem, the full list of controls and the known limits: [SECURITY.md](SECURITY.md).
 
 ## Limits
 
-- **A reference, not a product.** No officer queue UI (`python gateway/admin.py` stands in), no idempotent relay, and a return notice can arrive twice if the gateway stops between Graph accepting it and marking it sent.
+- **A reference, not a product.** No review screen (the officer API and `python gateway/admin.py` stand in), no idempotent relay, and a return notice can arrive twice if the gateway stops between Graph accepting it and marking it sent.
 - **One region, one replica** in the deployed reference. The two-region design is on paper: [docs/high-availability.md](docs/high-availability.md).
 - **Partial delivery isn't handled.** If Exchange refuses some recipients on the return leg, the gateway answers 451 and Exchange retries all of them; a permanently bad recipient is retried until Exchange gives up after 24 hours.
 - **Redaction is pattern based.** Names without a title, and identifiers in other formats, get through, to the model and to the reviewer.
