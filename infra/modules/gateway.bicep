@@ -16,6 +16,12 @@ param noticeTransport string = 'smtp'
 param relayTransport string = 'smtp'
 param allowedSmtpSourceRanges array = []
 param exoClientCert string = 'log'
+@description('Officer API (docs/officer-api.md): client ID of its Entra app registration. Empty: no officer API app')
+param officerApiClientId string = ''
+@description('Officer API image. Empty: the gateway image')
+param officerImage string = ''
+@description('Officer API: the Entra tenant whose tokens it accepts. Empty: this subscription\'s tenant')
+param officerApiTenantId string = ''
 @description('Name of the NAT gateway public IP. Change it to move outbound mail to a new IP, for example when the old one is listed on a DNS blocklist: allocate the new IP, add it to Exchange first, then deploy.')
 param natPublicIpName string = 'pip-cmg-nat'
 
@@ -388,7 +394,62 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
   dependsOn: [ envLogs, registryPull, vaultSecretsUser, holdsBlobRole, holdsTableRole, vaultEndpointDns, storageEndpointDns, dnsLinks ]
 }
 
+// ------------------------------------------------------------ officer API
+
+// The review screen's API over the same hold store. Same image, settings and
+// identity as the gateway, on the same Dedicated profile: a release relays to
+// Exchange, so it must leave by the fixed egress IP like approved mail.
+var officerOn = !empty(officerApiClientId)
+var officerSettings = concat(settings, [
+  { name: 'OFFICER_API_PORT', value: '8080' }
+  { name: 'OFFICER_API_TENANT_ID', value: empty(officerApiTenantId) ? subscription().tenantId : officerApiTenantId }
+  { name: 'OFFICER_API_AUDIENCE', value: 'api://${officerApiClientId},${officerApiClientId}' }
+])
+
+resource officer 'Microsoft.App/containerApps@2024-03-01' = if (officerOn) {
+  name: 'cmg-officer'
+  location: location
+  tags: union(tags, { 'azd-service-name': 'officer' })
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: { '${identity.id}': {} }
+  }
+  properties: {
+    environmentId: env.id
+    workloadProfileName: 'dedicated'
+    configuration: {
+      activeRevisionsMode: 'Single'
+      ingress: {
+        external: true
+        transport: 'http'
+        targetPort: 8080
+        allowInsecure: false
+      }
+      registries: [ { server: registry.properties.loginServer, identity: identity.id } ]
+    }
+    template: {
+      containers: [
+        {
+          name: 'officer'
+          image: usePlaceholder ? placeholderImage : (empty(officerImage) ? gatewayImage : officerImage)
+          command: usePlaceholder ? [] : [ '/app/.venv/bin/python', '-m', 'gateway.officer' ]
+          env: usePlaceholder ? [ { name: 'ASPNETCORE_HTTP_PORTS', value: '8080' } ] : officerSettings
+          probes: [
+            { type: 'Startup', tcpSocket: { port: 8080 }, periodSeconds: 2, failureThreshold: 60 }
+            { type: 'Liveness', tcpSocket: { port: 8080 }, periodSeconds: 10 }
+          ]
+          resources: { cpu: json('0.5'), memory: '1Gi' }
+        }
+      ]
+      scale: { minReplicas: 1, maxReplicas: 1 }
+    }
+  }
+  dependsOn: [ app ]
+}
+
 output appName string = app.name
+output officerUrl string = officerOn ? 'https://${officer!.properties.configuration.ingress.fqdn}' : ''
+output officerAppName string = officerOn ? officer.name : ''
 output fqdn string = app.properties.configuration.ingress.fqdn
 output egressIp string = natIp.properties.ipAddress
 output identityPrincipalId string = identity.properties.principalId

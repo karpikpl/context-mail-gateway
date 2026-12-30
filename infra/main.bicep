@@ -66,6 +66,11 @@ param exoClientCert string = 'log'
 @description('Name of the NAT gateway public IP (the gateway\'s fixed egress IP).')
 param natPublicIpName string = 'pip-cmg-nat'
 
+@description('Officer API: client ID of its Entra app registration (infra/officer-app.sh). Empty: no officer API')
+param officerApiClientId string = ''
+@description('Set by azd for the officer service. Empty: the gateway image')
+param officerImage string = ''
+
 @description('How a returned email reaches the rep: notice (a branded email from NOTICE_FROM) or ndr (550 and an Exchange bounce)')
 @allowed([ 'notice', 'ndr' ])
 param returnMode string = 'notice'
@@ -113,6 +118,8 @@ module gateway 'modules/gateway.bicep' = {
     allowedSmtpSourceRanges: allowedSmtpSourceRanges
     exoClientCert: exoClientCert
     natPublicIpName: natPublicIpName
+    officerApiClientId: officerApiClientId
+    officerImage: officerImage
   }
 }
 
@@ -153,3 +160,5 @@ output GATEWAY_IDENTITY_PRINCIPAL_ID string = gateway.outputs.identityPrincipalI
 output HOLD_BLOB_URL string = gateway.outputs.holdBlobUrl
 output WORKLOAD_PROFILE string = 'dedicated'
 output CONTAINER_ENV_NAME string = gateway.outputs.environmentName
+@description('The officer API base URL (docs/officer-api.md); empty without OFFICER_API_CLIENT_ID')
+output OFFICER_API_URL string = gateway.outputs.officerUrl

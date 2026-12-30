@@ -17,8 +17,8 @@ RELAY_TRANSPORT=graph and APPROVED_TOKEN_SECRET_URI). Release refuses to run
 without DELIVERY: unset, it would hand the message to the mock and mark the
 hold released with nothing sent. In Azure the hold store is
 reachable only from inside the VNet, so run it as a Container Apps job in the
-gateway's environment (docs/exchange-handoff.md). There is no officer UI in
-this repo; this is the stand-in.
+gateway's environment (docs/exchange-handoff.md). A review screen uses the
+officer API instead (gateway/officer.py, docs/officer-api.md).
 """
 from __future__ import annotations
 

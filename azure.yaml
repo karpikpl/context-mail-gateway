@@ -15,6 +15,15 @@ services:
     docker:
       path: Dockerfile
       context: .
+  # The officer API (docs/officer-api.md): the same image, started with
+  # `python -m gateway.officer`. Created only when OFFICER_API_CLIENT_ID is set.
+  officer:
+    project: .
+    language: python
+    host: containerapp
+    docker:
+      path: Dockerfile
+      context: .
 hooks:
   postprovision:
     posix:

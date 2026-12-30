@@ -1,0 +1,328 @@
+"""Officer API: held mail over HTTPS, for a review screen.
+
+    python -m gateway.officer          # listens on OFFICER_API_PORT (8080)
+
+    GET  /api/holds[?status=pending|all&limit=100]
+    GET  /api/holds/{id}
+    POST /api/holds/{id}/release      {"note": "...", "officer": "..."}
+    POST /api/holds/{id}/return       {"reason": "...", "officer": "..."}
+    GET  /healthz
+
+Contract: docs/officer-api.md. Every call but /healthz needs an Entra access
+token for the API's app registration with the app role OFFICER_API_ROLE
+(Holds.Review); a delegated token must also carry the scope OFFICER_API_SCOPE
+(Holds.Access). The decision maker is taken from the token: a signed-in user
+(delegated token) or an app (app-only token). An `officer` named in the body
+by an app is kept as asserted_officer and marked as not authenticated.
+
+Uses the gateway's own settings for the hold store, delivery and notices, so a
+release goes back to Exchange the way approved mail does.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import sys
+import time
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+from .holds import AlreadyDecided, Held
+
+log = logging.getLogger("gateway.officer")
+
+MAX_BODY = 16 * 1024
+MAX_REASON = 1000
+HOLD_PATH = re.compile(r"^/api/holds/([0-9a-fA-F-]{36})(?:/(release|return))?$")
+
+
+class AuthError(Exception):
+    def __init__(self, status: int, code: str, message: str):
+        super().__init__(message)
+        self.status, self.code = status, code
+
+
+# ------------------------------------------------------------------ tokens
+
+class EntraTokens:
+    """Validates Entra access tokens: RS256 signature from the tenant's keys,
+    issuer (v1 or v2 for the one tenant), audience, expiry, then the app role.
+    Returns who called, for the decision record."""
+
+    def __init__(self, tenant: str, audiences: list[str], role: str = "Holds.Review", key_for=None,
+                 scope: str = "Holds.Access"):
+        if not tenant or not audiences:
+            raise SystemExit("OFFICER_API_TENANT_ID and OFFICER_API_AUDIENCE are required")
+        self.tenant, self.audiences, self.role, self.scope = tenant.lower(), audiences, role, scope
+        self.issuers = {f"https://login.microsoftonline.com/{self.tenant}/v2.0", f"https://sts.windows.net/{self.tenant}/"}
+        self._key_for = key_for or self._jwks_key
+
+    def _jwks_key(self, token: str):
+        import jwt
+        if not hasattr(self, "_jwks"):
+            self._jwks = jwt.PyJWKClient(
+                f"https://login.microsoftonline.com/{self.tenant}/discovery/v2.0/keys", cache_keys=True, lifespan=3600)
+        return self._jwks.get_signing_key_from_jwt(token).key
+
+    def actor(self, authorization: str | None) -> dict:
+        import jwt
+        if not authorization or not authorization.lower().startswith("bearer "):
+            raise AuthError(401, "unauthenticated", "A bearer token is required")
+        token = authorization.split(" ", 1)[1].strip()
+        try:
+            claims = jwt.decode(token, self._key_for(token), algorithms=["RS256"], audience=self.audiences,
+                                options={"require": ["exp", "iss", "aud", "tid", "oid"]}, leeway=60)
+        except Exception as e:
+            raise AuthError(401, "unauthenticated", f"The token was not accepted ({type(e).__name__})") from e
+        if claims.get("iss") not in self.issuers or str(claims.get("tid", "")).lower() != self.tenant:
+            raise AuthError(401, "unauthenticated", "The token is from another tenant")
+        roles = claims.get("roles") or []
+        scopes = (claims.get("scp") or "").split()
+        if self.role not in roles:
+            raise AuthError(403, "forbidden", f"The caller does not have the {self.role} role")
+        if scopes:   # delegated: a signed-in person, through an app that asked for the scope
+            if self.scope not in scopes:
+                raise AuthError(403, "forbidden", f"The token was not issued for the {self.scope} scope")
+            return {"type": "user", "oid": claims["oid"],
+                    "upn": claims.get("preferred_username") or claims.get("upn") or claims.get("unique_name", ""),
+                    "name": claims.get("name", ""), "via_app": claims.get("azp") or claims.get("appid", "")}
+        return {"type": "app", "oid": claims["oid"], "app_id": claims.get("azp") or claims.get("appid", "")}
+
+
+class NoAuth:
+    """Local development only."""
+
+    def actor(self, authorization):
+        return {"type": "user", "oid": "local", "upn": "local-reviewer", "name": "Local reviewer"}
+
+
+def actor_label(actor: dict) -> str:
+    return actor.get("upn") or actor["oid"] if actor["type"] == "user" else f"app:{actor.get('app_id') or actor['oid']}"
+
+
+# ------------------------------------------------------------------ views
+
+def _iso(t: float | None) -> str | None:
+    return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if t else None
+
+
+STATUS = {None: "pending", "released": "released", "returned": "returned", "rejected": "rejected",
+          "releasing": "in_progress", "returning": "in_progress"}
+
+
+def hold_view(h: Held, full: bool = False) -> dict:
+    """What a reviewer sees. No recipient addresses and no original text."""
+    r = h.record
+    domains = sorted({a.rsplit("@", 1)[-1].lower() for a in h.rcpt_tos if "@" in a})
+    out = {
+        "id": h.id, "status": STATUS.get(h.decision, h.decision), "received": _iso(h.received),
+        "route": h.queue, "check_id": r.get("check_id"), "message_id": r.get("message_id"),
+        "pack": r.get("pack"), "pack_version": r.get("pack_version"), "sender": h.mail_from,
+        "recipients": {"count": len(h.rcpt_tos), "domains": domains},
+        "reasons": [{"source": x.get("source"), "rule": x.get("id"), "route": x.get("route"),
+                     "flagged": x.get("flagged") or x.get("text"), "why": x.get("why", ""),
+                     "fix": x.get("fix", ""), "soft": bool(x.get("soft"))} for x in r.get("reasons", [])],
+        "decision": None,
+    }
+    if h.decision in ("released", "returned", "rejected"):
+        out["decision"] = r.get("decision") or {"action": h.decision, "by": {"label": h.decided_by}}
+    if full:
+        out["redacted_text"] = r.get("review_text", "")
+    return out
+
+
+# ------------------------------------------------------------------ the service
+
+class OfficerApi:
+    """The operations, without HTTP. Each returns (status, body)."""
+
+    def __init__(self, store, delivery, notices, auth):
+        self.store, self.delivery, self.notices, self.auth = store, delivery, notices, auth
+
+    def _get(self, hold_id: str) -> Held | None:
+        try:
+            return self.store.get(hold_id)
+        except Exception as e:
+            if type(e).__name__ in ("KeyError", "ResourceNotFoundError", "FileNotFoundError"):
+                return None
+            raise
+
+    def handle(self, method: str, path: str, authorization: str | None, body: bytes) -> tuple[int, dict]:
+        url = urlparse(path)
+        if method == "GET" and url.path == "/healthz":
+            return self.health()
+        try:
+            actor = self.auth.actor(authorization)
+        except AuthError as e:
+            return e.status, {"error": e.code, "message": str(e)}
+        if method == "GET" and url.path == "/api/holds":
+            return self.list(actor, parse_qs(url.query))
+        m = HOLD_PATH.match(url.path)
+        if not m:
+            return 404, {"error": "not_found", "message": "No such endpoint"}
+        hold_id, action = m.group(1).lower(), m.group(2)
+        if method == "GET" and action is None:
+            return self.one(actor, hold_id)
+        if method != "POST" or action is None:
+            return 405, {"error": "bad_request", "message": "Method not allowed"}
+        try:
+            data = json.loads(body or b"{}")
+            if not isinstance(data, dict):
+                raise ValueError
+        except ValueError:
+            return 400, {"error": "bad_request", "message": "The body must be a JSON object"}
+        return self.release(actor, hold_id, data) if action == "release" else self.return_(actor, hold_id, data)
+
+    def health(self):
+        try:
+            self.store.recent(1)
+        except Exception as e:
+            return 503, {"error": "store_unavailable", "message": type(e).__name__}
+        return 200, {"ok": True}
+
+    def list(self, actor, q):
+        status = (q.get("status") or ["pending"])[0]
+        try:
+            limit = max(1, min(int((q.get("limit") or ["100"])[0]), 500))
+        except ValueError:
+            return 400, {"error": "bad_request", "message": "limit must be a number"}
+        if status not in ("pending", "all"):
+            return 400, {"error": "bad_request", "message": "status must be pending or all"}
+        holds = self.store.pending()[:limit] if status == "pending" else self.store.recent(limit)
+        log.info("officer list %s", json.dumps({"by": actor_label(actor), "status": status, "count": len(holds)}))
+        return 200, {"holds": [hold_view(h) for h in holds]}
+
+    def one(self, actor, hold_id):
+        h = self._get(hold_id)
+        if h is None:
+            return 404, {"error": "not_found", "message": "No such hold"}
+        log.info("officer read %s", json.dumps({"by": actor_label(actor), "hold": hold_id}))
+        return 200, hold_view(h, full=True)
+
+    @staticmethod
+    def _detail(actor, action, data, **extra) -> dict:
+        d = {"action": action, "at": _iso(time.time()), "by": actor, **extra}
+        if actor["type"] == "app" and str(data.get("officer") or "").strip():
+            d["asserted_officer"] = {"value": str(data["officer"]).strip()[:200], "authenticated": False}
+        return d
+
+    def release(self, actor, hold_id, data):
+        if self._get(hold_id) is None:
+            return 404, {"error": "not_found", "message": "No such hold"}
+        note = str(data.get("note") or "").strip()[:MAX_REASON]
+        detail = self._detail(actor, "release", data, **({"note": note} if note else {}))
+        from .delivery import DeliveryError
+        try:
+            h = self.store.release(hold_id, actor_label(actor), self.delivery, detail)
+        except AlreadyDecided as e:
+            return 409, {"error": "already_decided", "message": str(e), "hold": hold_view(e.held)}
+        except DeliveryError as e:
+            log.warning("officer release %s not delivered: %s", hold_id, e)
+            return 502, {"error": "delivery_failed", "message": str(e)[:300],
+                         "hold": hold_view(self.store.get(hold_id))}
+        log.info("officer decision %s", json.dumps({"hold": hold_id, "action": "release", "actor_type": actor["type"],
+                                                    "actor": actor_label(actor),
+                                                    "reply": h.record.get("decision", {}).get("delivery", {}).get("reply", "")}))
+        return 200, hold_view(h)
+
+    def return_(self, actor, hold_id, data):
+        reason = str(data.get("reason") or "").strip()
+        if not reason or len(reason) > MAX_REASON:
+            return 400, {"error": "reason_required", "message": f"A reason of 1 to {MAX_REASON} characters is required"}
+        if self._get(hold_id) is None:
+            return 404, {"error": "not_found", "message": "No such hold"}
+        if self.notices is None:
+            return 503, {"error": "store_unavailable", "message": "No notice store configured"}
+        detail = self._detail(actor, "return", data, reason=reason)
+        try:
+            h, n = self.store.return_to_sender(hold_id, actor_label(actor), reason, self.notices, detail)
+        except AlreadyDecided as e:
+            return 409, {"error": "already_decided", "message": str(e), "hold": hold_view(e.held)}
+        log.info("officer decision %s", json.dumps({"hold": hold_id, "action": "return", "actor_type": actor["type"],
+                                                    "actor": actor_label(actor), "notice": n.id}))
+        return 200, hold_view(h)
+
+
+def make_handler(api: OfficerApi):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "officer-api"
+        sys_version = ""
+
+        def _run(self, method):
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > MAX_BODY:
+                status, body = 400, {"error": "bad_request", "message": "Body too large"}
+            else:
+                raw = self.rfile.read(n) if n else b""
+                try:
+                    status, body = api.handle(method, self.path, self.headers.get("Authorization"), raw)
+                except Exception:
+                    log.exception("officer api error")
+                    status, body = 503, {"error": "store_unavailable", "message": "Try again"}
+            data = json.dumps(body).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            self._run("GET")
+
+        def do_POST(self):
+            self._run("POST")
+
+        def log_message(self, fmt, *args):   # the decisions are logged above, without tokens
+            pass
+
+    return Handler
+
+
+def api_from_env() -> OfficerApi:
+    from .holds import store_from_env
+    from .notices import notice_store_from_env
+    from .server import _cert_files, build_delivery
+    mode = os.environ.get("OFFICER_API_AUTH", "entra").lower()
+    if mode == "off":
+        if os.environ.get("HOLD_STORE") == "azure":
+            raise SystemExit("OFFICER_API_AUTH=off is for local development; it is refused with HOLD_STORE=azure")
+        auth = NoAuth()
+    else:
+        auth = EntraTokens(os.environ.get("OFFICER_API_TENANT_ID", ""),
+                           [a.strip() for a in os.environ.get("OFFICER_API_AUDIENCE", "").split(",") if a.strip()],
+                           os.environ.get("OFFICER_API_ROLE", "Holds.Review"),
+                           scope=os.environ.get("OFFICER_API_SCOPE", "Holds.Access"))
+    if not os.environ.get("DELIVERY"):
+        raise SystemExit("the officer API needs DELIVERY (smtp, or mock to test); use the gateway's settings")
+    cert, key, _ = _cert_files()
+    return OfficerApi(store_from_env(), build_delivery(cert, key), notice_store_from_env(), auth)
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("azure").setLevel(logging.WARNING)
+    api = api_from_env()
+    if os.environ.get("TLS_CERT_SECRET_URI"):
+        from .server import _key_vault_secret, _watch_certificate
+        try:
+            _, version = _key_vault_secret(os.environ["TLS_CERT_SECRET_URI"])
+        except Exception:
+            version = None
+        _watch_certificate(os.environ["TLS_CERT_SECRET_URI"], version,
+                           float(os.environ.get("CERT_CHECK_SECONDS", "300")))
+    port = int(os.environ.get("OFFICER_API_PORT", "8080"))
+    srv = ThreadingHTTPServer(("0.0.0.0", port), make_handler(api))
+    log.info("officer api on %s, auth %s, delivery %s, holds %s", port, type(api.auth).__name__,
+             type(api.delivery).__name__, type(api.store).__name__)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    sys.exit(main())

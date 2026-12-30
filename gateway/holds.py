@@ -49,16 +49,67 @@ class Held:
         return d
 
 
+def _abandoned(h: "Held") -> bool:
+    return h.decision in ("releasing", "returning") and \
+        time.time() - float(h.record.get("claimed_at", 0)) > CLAIM_SECONDS
+
+
 class HoldStore(Protocol):
     def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Held: ...
     def get(self, hold_id: str) -> Held: ...
     def pending(self, queue: str | None = None) -> list[Held]: ...
-    def release(self, hold_id: str, officer: str, delivery) -> Held: ...
+    def release(self, hold_id: str, officer: str, delivery, detail: dict | None = None) -> Held: ...
     def reject(self, hold_id: str, officer: str) -> Held: ...
+    def return_to_sender(self, hold_id: str, officer: str, reason: str, notices,
+                         detail: dict | None = None) -> tuple[Held, object]: ...
+    def recent(self, limit: int = 100) -> list[Held]: ...
+
+
+class AlreadyDecided(ValueError):
+    """Someone decided this hold first. `held` is its current state."""
+
+    def __init__(self, held: "Held"):
+        super().__init__(f"{held.id} already {held.decision}")
+        self.held = held
+
+
+# A claim (releasing, returning) older than this is treated as abandoned: the
+# process that took it stopped before it finished, so another may take it.
+CLAIM_SECONDS = 300
+
+
+def with_audit_header(content: bytes, value: str) -> bytes:
+    """The message with the gateway's audit header set to `value`, everything
+    else byte for byte."""
+    from .delivery import _split_headers
+    from .loopguard import AUDIT_HEADER
+    fields, nl, body = _split_headers(content)
+    kept = [raw for n, raw in fields if n.strip().lower() != AUDIT_HEADER.lower()]
+    return nl.join(kept + [f"{AUDIT_HEADER}: {value}".encode()]) + nl + nl + body
+
+
+def returned_findings(record: dict) -> list[dict]:
+    """Up to three findings for the rep's notice, from a hold's reasons."""
+    reasons = record.get("reasons") or []
+    route = record.get("route")
+    picked = [r for r in reasons if r.get("route") == route] or reasons
+    out, seen = [], set()
+    for r in picked:
+        key = r.get("flagged") or r.get("text")
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append({"flagged": key, "why": r.get("why", ""), "fix": r.get("fix", "")})
+    return out[:3]
 
 
 class _Decisions:
-    """Release and reject, shared by every store. Subclasses provide get and _save."""
+    """Release, return and reject, shared by every store. Subclasses provide
+    get, _save and _claim.
+
+    A decision first claims the hold (decision `releasing` or `returning`), so
+    two reviewers, or one double click, can't send it twice. If delivery fails
+    the claim is undone and the hold is pending again."""
 
     def get(self, hold_id: str) -> Held:  # pragma: no cover - overridden
         raise NotImplementedError
@@ -66,19 +117,61 @@ class _Decisions:
     def _save(self, h: Held) -> None:  # pragma: no cover - overridden
         raise NotImplementedError
 
-    def release(self, hold_id: str, officer: str, delivery) -> Held:
-        h = self.get(hold_id)
-        if h.decision is not None:
-            raise ValueError(f"{hold_id} already {h.decision}")
-        delivery.deliver(h.mail_from, h.rcpt_tos, h.content)
+    def _claim(self, h: Held, claim: str, officer: str) -> Held:
+        """Mark `h` as being decided, only if nobody else has. Raises AlreadyDecided."""
+        cur = self.get(h.id)
+        if cur.decision is not None and not _abandoned(cur):
+            raise AlreadyDecided(cur)
+        cur.decision, cur.decided_by = claim, officer
+        cur.record["claimed_at"] = time.time()
+        self._save(cur)
+        return cur
+
+    def _unclaim(self, h: Held) -> None:
+        h.decision, h.decided_by = None, None
+        h.record.pop("claimed_at", None)
+        self._save(h)
+
+    def release(self, hold_id: str, officer: str, delivery, detail: dict | None = None) -> Held:
+        h = self._claim(self.get(hold_id), "releasing", officer)
+        try:
+            delivery.deliver(h.mail_from, h.rcpt_tos, with_audit_header(h.content, f"released; id={h.id}"))
+        except Exception:
+            self._unclaim(h)
+            raise
         h.decision, h.decided_by = "released", officer
+        h.record.pop("claimed_at", None)
+        if detail is not None:
+            h.record["decision"] = {**detail, "delivery": {"transport": type(delivery).__name__,
+                                                           "reply": getattr(delivery, "last_reply", "")}}
         self._save(h)
         return h
+
+    def return_to_sender(self, hold_id: str, officer: str, reason: str, notices,
+                         detail: dict | None = None):
+        """Not sent. The rep gets the branded notice with the reviewer's reason,
+        sent by the gateway's notice worker. Returns (hold, notice)."""
+        if not reason or not reason.strip():
+            raise ValueError("a reason is required to return an email")
+        h = self._claim(self.get(hold_id), "returning", officer)
+        try:
+            n = notices.put("returned", h.mail_from, h.rcpt_tos, h.content, {
+                "check_id": h.record.get("check_id", h.id), "route": h.record.get("route", h.queue),
+                "pack": h.record.get("pack", ""), "pack_version": h.record.get("pack_version", ""),
+                "findings": returned_findings(h.record), "reviewer_note": reason.strip(), "hold_id": h.id})
+        except Exception:
+            self._unclaim(h)
+            raise
+        h.decision, h.decided_by = "returned", officer
+        h.record.pop("claimed_at", None)
+        h.record["decision"] = {**(detail or {}), "notice_id": n.id}
+        self._save(h)
+        return h, n
 
     def reject(self, hold_id: str, officer: str) -> Held:
         h = self.get(hold_id)
         if h.decision is not None:
-            raise ValueError(f"{hold_id} already {h.decision}")
+            raise AlreadyDecided(h)
         h.decision, h.decided_by = "rejected", officer
         self._save(h)
         return h
@@ -97,7 +190,16 @@ class _Decisions:
 
 class MemoryHoldStore(_Decisions):
     def __init__(self) -> None:
+        import threading
         self._items: dict[str, Held] = {}
+        self._lock = threading.Lock()
+
+    def _claim(self, h, claim, officer):
+        with self._lock:
+            return super()._claim(h, claim, officer)
+
+    def recent(self, limit: int = 100) -> list[Held]:
+        return sorted(self._items.values(), key=lambda h: h.received)[-limit:]
 
     def put(self, queue, mail_from, rcpt_tos, content, record) -> Held:
         h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
@@ -112,6 +214,11 @@ class MemoryHoldStore(_Decisions):
 
     def pending(self, queue=None) -> list[Held]:
         return [h for h in self._items.values() if h.decision is None and (queue is None or h.queue == queue)]
+
+
+import threading as _threading  # noqa: E402
+
+_FILE_LOCK = _threading.Lock()
 
 
 class FileHoldStore(_Decisions):
@@ -149,6 +256,15 @@ class FileHoldStore(_Decisions):
 
     def _save(self, h: Held) -> None:
         self._write(self.root / h.id / "meta.json", json.dumps(h.meta()).encode())
+
+    def _claim(self, h, claim, officer):
+        # One process per folder (development), so a thread lock is enough.
+        with _FILE_LOCK:
+            return super()._claim(h, claim, officer)
+
+    def recent(self, limit: int = 100) -> list[Held]:
+        out = [self.get(m.parent.name) for m in self.root.glob("*/meta.json")]
+        return sorted(out, key=lambda h: h.received)[-limit:]
 
     def pending(self, queue=None) -> list[Held]:
         out = []
@@ -197,9 +313,38 @@ class AzureHoldStore(_Decisions):
     def _from_entity(self, e: dict, content: bytes | None = None) -> Held:
         if content is None:
             content = self.container.download_blob(f"{e['RowKey']}.eml").readall()
-        return Held(e["RowKey"], e["queue"], e["mail_from"], json.loads(e["rcpt_tos"]), content,
-                    json.loads(e["record"]), float(e["received"]), e.get("decided_by") or None,
-                    e.get("decision") or None)
+        h = Held(e["RowKey"], e["queue"], e["mail_from"], json.loads(e["rcpt_tos"]), content,
+                 json.loads(e["record"]), float(e["received"]), e.get("decided_by") or None,
+                 e.get("decision") or None)
+        h._etag = (getattr(e, "metadata", None) or {}).get("etag")  # type: ignore[attr-defined]
+        return h
+
+    def _claim(self, h, claim, officer):
+        """An ETag-conditional update: if another reviewer changed the row since
+        we read it, theirs wins and this one gets AlreadyDecided."""
+        cur = self.get(h.id)
+        if cur.decision is not None and not _abandoned(cur):
+            raise AlreadyDecided(cur)
+        cur.decision, cur.decided_by = claim, officer
+        cur.record["claimed_at"] = time.time()
+        etag = getattr(cur, "_etag", None)
+        if etag is None:   # test doubles without ETags
+            self._save(cur)
+            return cur
+        from azure.core import MatchConditions
+        from azure.core.exceptions import HttpResponseError
+        from azure.data.tables import UpdateMode
+        try:
+            self.table.update_entity(self._entity(cur), mode=UpdateMode.REPLACE, etag=etag,
+                                     match_condition=MatchConditions.IfNotModified)
+        except HttpResponseError:
+            raise AlreadyDecided(self.get(h.id))
+        return cur
+
+    def recent(self, limit: int = 100) -> list[Held]:
+        rows = list(self.table.query_entities("PartitionKey eq 'hold'"))
+        rows.sort(key=lambda e: float(e["received"]))
+        return [self._from_entity(e) for e in rows[-limit:]]
 
     def get(self, hold_id: str) -> Held:
         return self._from_entity(self.table.get_entity("hold", hold_id))

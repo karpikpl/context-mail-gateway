@@ -2,7 +2,7 @@
 
 The gateway holds an email for a person when a check needs one. Until now the person was a command-line job (`gateway/admin.py`). This API lets a review screen, such as a CRM's held-email page, work from the same hold store: list what is waiting, read one hold, release it, or return it to the rep with a reason. Every decision records who made it, taken from the caller's Entra token, not from a field the caller types.
 
-Status: contract. The server is `gateway/officer.py`; it runs as a second container app in the gateway's environment.
+Status: contract. The server is `gateway/officer.py`; it runs as a second container app in the gateway's environment. The app registration: `infra/officer-app.sh`.
 
 ## Where it runs
 
@@ -19,10 +19,10 @@ Every call except `GET /healthz` needs `Authorization: Bearer <Entra access toke
 
 | Caller | Token | Must contain | Recorded as the decision maker |
 | --- | --- | --- | --- |
-| A signed-in compliance officer, through the review screen (recommended) | Delegated: the screen asks for scope `api://<officer-api-client-id>/Holds.Review` for the signed-in user (authorization code or on-behalf-of flow) | `scp` includes `Holds.Review` and `roles` includes `Holds.Review`. Assign the app role to the compliance officers' group | `{"type": "user", "oid", "upn", "name"}` from the token |
+| A signed-in compliance officer, through the review screen (recommended) | Delegated: the screen asks for scope `api://<officer-api-client-id>/Holds.Access` for the signed-in user (authorization code or on-behalf-of flow) | `scp` includes `Holds.Access` and `roles` includes `Holds.Review`. Assign the app role to the compliance officers' group | `{"type": "user", "oid", "upn", "name"}` from the token |
 | An app or managed identity, for example a test runner | App-only (client credentials) | `roles` includes `Holds.Review` and no `scp`. Assign the app role to the app's service principal | `{"type": "app", "oid", "app_id"}` from the token. If the body names an `officer`, it is stored as `asserted_officer`, marked as not authenticated |
 
-No role: `403`. No token, a bad one or one for another tenant: `401`. The app role `Holds.Review` allows both users and applications (`allowedMemberTypes: ["User", "Application"]`).
+No role, or a delegated token without the scope: `403`. Entra refuses a scope and an app role with the same value, hence two names. No token, a bad one or one for another tenant: `401`. The app role `Holds.Review` allows both users and applications (`allowedMemberTypes: ["User", "Application"]`).
 
 ## Endpoints
 
@@ -136,7 +136,8 @@ On the hold: `decision`, `decided_by` (the `upn`, or `app:<app_id>`) and the ful
 | --- | --- |
 | `OFFICER_API_TENANT_ID` | The Entra tenant whose tokens are accepted |
 | `OFFICER_API_AUDIENCE` | Comma-separated accepted audiences: the app ID URI and the client ID |
-| `OFFICER_API_ROLE` | Default `Holds.Review` |
+| `OFFICER_API_ROLE` | Default `Holds.Review` (the app role) |
+| `OFFICER_API_SCOPE` | Default `Holds.Access` (the delegated scope) |
 | `OFFICER_API_PORT` | Default `8080` |
 | `OFFICER_API_AUTH` | `entra` (default). `off` only for local development; it refuses to start with `off` when `HOLD_STORE=azure` |
 

@@ -282,8 +282,13 @@ def render(n: Notice, pack: dict) -> tuple[str, str, str]:
     attached = len(n.content) <= MAX_ATTACHMENT
     held = n.kind == "held"
     subject = "Your email is waiting for review" if held else "Your email was not sent"
-    lead = ("The compliance check is holding it for a reviewer before it goes out." if held
-            else "The compliance check returned it to you. Nobody else received it.")
+    note = (n.record.get("reviewer_note") or "").strip()
+    if held:
+        lead = "The compliance check is holding it for a reviewer before it goes out."
+    elif note:
+        lead = "A compliance reviewer returned it to you. Nobody else received it."
+    else:
+        lead = "The compliance check returned it to you. Nobody else received it."
     to = ", ".join(n.rcpt_tos)
     attach_line = ("Your original email is attached." if attached
                    else f"Your original email is too large to attach. Quote reference {ref} to get a copy.")
@@ -292,6 +297,8 @@ def render(n: Notice, pack: dict) -> tuple[str, str, str]:
     links = [(label, url) for label, url in links if url]
 
     lines = [lead, "", f"Addressed to: {to}", ""]
+    if note:
+        lines += ["Reviewer's note", f"  {note}", ""]
     for i, f in enumerate(findings, 1):
         head = f"Finding {i}" if len(findings) > 1 else "Finding"
         lines += [head, f"  Flagged: {f.get('flagged', '')}"]
@@ -334,6 +341,7 @@ def render(n: Notice, pack: dict) -> tuple[str, str, str]:
 <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;color:#1d2425">{e(subject)}</h1>
 <p style="margin:0 0 16px">{e(lead)}</p>
 <p style="margin:0 0 20px"><strong>Addressed to:</strong> {e(to)}</p>
+{f'<h2 style="margin:0 0 6px;font-size:17px">Reviewer&#39;s note</h2><p style="margin:0 0 20px">{e(note)}</p>' if note else ''}
 {''.join(rows)}
 {'' if held else f'<p style="margin:6px 0 20px">{e(attach_line)}</p>'}
 <h2 style="margin:0 0 6px;font-size:17px">Next step</h2>

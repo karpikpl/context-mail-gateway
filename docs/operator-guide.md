@@ -22,6 +22,7 @@ Related pages: [user guide](user-guide.md), [sample scenarios](scenarios.md), [e
 | TLS | `TLS_CERT_SECRET_URI` (or `TLS_CERT`, `TLS_KEY`, `TLS_CERT_PEM`), `GATEWAY_HOSTNAME`, `CERT_CHECK_SECONDS` | A new secret version is picked up within 5 minutes |
 | Delivery | `DELIVERY`, `RELAY_HOST`, `RELAY_PORT`, `RELAY_STARTTLS`, `RELAY_TRANSPORT` (`smtp` or `graph`), `APPROVED_TOKEN_SECRET_URI`, `APPROVED_TOKEN_TTL` | `graph` is a stopgap while the relay IP has no reputation |
 | Holds | `HOLD_STORE`, `HOLD_BLOB_URL`, `HOLD_TABLE_URL`, `HOLD_DIR` | Written before the gateway answers `250` |
+| Officer API | `OFFICER_API_TENANT_ID`, `OFFICER_API_AUDIENCE`, `OFFICER_API_ROLE`, `OFFICER_API_SCOPE`, `OFFICER_API_PORT`, `OFFICER_API_AUTH` | Set by Bicep when `OFFICER_API_CLIENT_ID` is in the azd environment |
 | Notices | `RETURN_MODE` (`notice` or `ndr`), `NOTICE_FROM`, `NOTICE_TRANSPORT` (`smtp` or `graph`), `NOTICE_MAILBOX`, `NOTICE_POLL_SECONDS`, `NOTICE_PROBE_SECONDS` | Graph recommended until the relay IP is recognised |
 
 ## Identities and permissions
@@ -32,11 +33,12 @@ Related pages: [user guide](user-guide.md), [sample scenarios](scenarios.md), [e
 | Same, only with `NOTICE_TRANSPORT=graph` | `Application Mail.Send`, scoped with Exchange RBAC for Applications to the one notice mailbox | Never a tenant-wide Graph grant. [Setup](exchange-setup.md#return-notices-over-the-relay-or-graph-with-mailsend-for-one-mailbox) |
 | Same, only with `RELAY_TRANSPORT=graph` | `Mail.Send` scoped to the field group; a header exception on the rule for `X-CMG-Approved`, whose value is a Key Vault secret to rotate | [Setup](exchange-setup.md#approved-mail-over-graph-relay_transportgraph) |
 | Exchange admin | Creates the connectors and the rule | `azd` never touches Exchange |
-| Reviewers | Run the admin command as a job in the gateway's environment | The hold store is reachable only from the gateway's VNet |
+| Reviewers | The app role `Holds.Review` on the officer API's app registration (`infra/officer-app.sh --assign-group <reviewers>`), used through a review screen; or the admin command as a job in the gateway's environment | The hold store is reachable only from the gateway's VNet. The API records the reviewer from their Entra token ([officer-api.md](officer-api.md)) |
+| Review screen (for example a CRM) | Delegated permission to scope `Holds.Access` of the officer API, with admin consent | Asks for a token for the signed-in reviewer |
 
 ## Day-to-day
 
-- **Holds:** `python gateway/admin.py list`, `release <id> <officer>`, `reject <id> <officer>`, `reveal <id> <officer> <reason>`. Release refuses to run without `DELIVERY`. [How to run it as a job](exchange-handoff.md#holds-list-release-reject-reveal).
+- **Holds:** through a review screen on the [officer API](officer-api.md) (`OFFICER_API_URL`), or `python gateway/admin.py list`, `release <id> <officer>`, `reject <id> <officer>`, `reveal <id> <officer> <reason>`. Release refuses to run without `DELIVERY`. [How to run it as a job](exchange-handoff.md#holds-list-release-reject-reveal).
 - **Logs:** paths, verdicts, rule IDs and timings; never email text. Query `ContainerAppConsoleLogs` in the Log Analytics workspace.
 - **Certificate renewal:** put a new version in the same secret; the gateway restarts itself to load it.
 - **Exchange ranges:** refresh the ingress allow-list with `infra/exo-smtp-ranges.sh`.

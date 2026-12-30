@@ -1,0 +1,170 @@
+import json
+import threading
+import time
+import urllib.request
+
+import jwt
+import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
+
+from gateway.delivery import DeliveryError, MockDelivery
+from gateway.holds import MemoryHoldStore
+from gateway.notices import MemoryNoticeStore, mime_message
+from gateway.officer import EntraTokens, OfficerApi, make_handler
+
+TENANT = "11111111-2222-3333-4444-555555555555"
+AUD = "api://officer-test"
+KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+RAW = (b"From: rep@example.com\r\nTo: dr@example.org\r\nSubject: Lunch\r\n"
+       b"Message-ID: <m1@example.com>\r\nX-Gateway-Check: held; id=c1; route=hold_compliance\r\n\r\n"
+       b"Happy to cover lunch for your team.\r\n")
+RECORD = {"check_id": "c1", "message_id": "<m1@example.com>", "route": "hold_compliance", "pack": "pharma",
+          "pack_version": "0.3", "review_text": "Happy to cover lunch for your team. [NAME_1]",
+          "reasons": [{"source": "model", "id": "offers_value", "route": "hold_compliance", "text": "offers_value",
+                       "flagged": "An offer of something of value", "why": "Gifts to prescribers are limited",
+                       "fix": "Remove the offer", "soft": False}]}
+
+
+def token(key=KEY, **claims):
+    base = {"iss": f"https://login.microsoftonline.com/{TENANT}/v2.0", "aud": AUD, "tid": TENANT,
+            "oid": "officer-oid", "exp": int(time.time()) + 600, "roles": ["Holds.Review"],
+            "scp": "Holds.Access", "preferred_username": "officer@example.com", "name": "Olive Officer",
+            "azp": "crm-app"}
+    base.update(claims)
+    base = {k: v for k, v in base.items() if v is not None}
+    return "Bearer " + jwt.encode(base, key, algorithm="RS256")
+
+
+class FlakyDelivery(MockDelivery):
+    def __init__(self, fail=True):
+        super().__init__()
+        self.fail = fail
+        self.last_reply = ""
+
+    def deliver(self, mail_from, rcpt_tos, content):
+        if self.fail:
+            raise DeliveryError("550 5.7.1 refused", code=550)
+        super().deliver(mail_from, rcpt_tos, content)
+        self.last_reply = "250 2.6.0 Queued mail for delivery"
+
+
+@pytest.fixture
+def api():
+    store, notices = MemoryHoldStore(), MemoryNoticeStore()
+    auth = EntraTokens(TENANT, [AUD], key_for=lambda t: KEY.public_key())
+    a = OfficerApi(store, FlakyDelivery(fail=False), notices, auth)
+    a.held = store.put("hold_compliance", "rep@example.com", ["dr@example.org"], RAW, dict(RECORD))
+    return a
+
+
+def call(api, method, path, auth=None, body=None):
+    return api.handle(method, path, auth, json.dumps(body).encode() if body is not None else b"")
+
+
+def test_no_token_bad_token_other_tenant_and_no_role(api):
+    assert call(api, "GET", "/api/holds")[0] == 401
+    assert call(api, "GET", "/api/holds", token(OTHER_KEY))[0] == 401
+    assert call(api, "GET", "/api/holds", token(aud="api://other"))[0] == 401
+    assert call(api, "GET", "/api/holds", token(tid="99999999-2222-3333-4444-555555555555"))[0] == 401
+    assert call(api, "GET", "/api/holds", token(exp=int(time.time()) - 3600))[0] == 401
+    assert call(api, "GET", "/api/holds", token(roles=[]))[0] == 403
+    assert call(api, "GET", "/api/holds", token(scp="User.Read"))[0] == 403
+
+
+def test_health_needs_no_token(api):
+    assert call(api, "GET", "/healthz") == (200, {"ok": True})
+
+
+def test_list_shows_reasons_and_rule_without_recipient_addresses(api):
+    status, body = call(api, "GET", "/api/holds", token())
+    assert status == 200
+    [h] = body["holds"]
+    assert h["status"] == "pending" and h["route"] == "hold_compliance" and h["sender"] == "rep@example.com"
+    assert h["recipients"] == {"count": 1, "domains": ["example.org"]}
+    assert h["reasons"][0]["rule"] == "offers_value" and h["reasons"][0]["flagged"]
+    assert "dr@example.org" not in json.dumps(body) and "redacted_text" not in h
+
+
+def test_get_one_has_the_redacted_text_not_the_original(api):
+    status, h = call(api, "GET", f"/api/holds/{api.held.id}", token())
+    assert status == 200 and h["redacted_text"].endswith("[NAME_1]")
+    assert "dr@example.org" not in json.dumps(h)
+    assert call(api, "GET", "/api/holds/00000000-0000-0000-0000-000000000000", token())[0] == 404
+
+
+def test_release_records_the_signed_in_officer_and_sends_once(api):
+    status, h = call(api, "POST", f"/api/holds/{api.held.id}/release", token(), {"note": "Registered event"})
+    assert status == 200 and h["status"] == "released"
+    d = h["decision"]
+    assert d["by"]["type"] == "user" and d["by"]["upn"] == "officer@example.com" and d["by"]["oid"] == "officer-oid"
+    assert d["note"] == "Registered event" and d["delivery"]["reply"].startswith("250")
+    [(frm, to, content)] = api.delivery.sent
+    assert frm == "rep@example.com" and to == ["dr@example.org"]
+    assert b"X-Gateway-Check: released; id=" + api.held.id.encode() in content
+    assert b"held; id=c1" not in content and content.endswith(b"Happy to cover lunch for your team.\r\n")
+    again = call(api, "POST", f"/api/holds/{api.held.id}/release", token())
+    assert again[0] == 409 and again[1]["error"] == "already_decided"
+    assert len(api.delivery.sent) == 1
+    assert api.store.get(api.held.id).decided_by == "officer@example.com"
+
+
+def test_failed_delivery_leaves_the_hold_pending(api):
+    api.delivery.fail = True
+    status, body = call(api, "POST", f"/api/holds/{api.held.id}/release", token())
+    assert status == 502 and body["error"] == "delivery_failed" and body["hold"]["status"] == "pending"
+    api.delivery.fail = False
+    assert call(api, "POST", f"/api/holds/{api.held.id}/release", token())[0] == 200
+
+
+def test_return_needs_a_reason_and_queues_the_notice_with_it(api):
+    assert call(api, "POST", f"/api/holds/{api.held.id}/return", token(), {})[0] == 400
+    status, h = call(api, "POST", f"/api/holds/{api.held.id}/return", token(), {"reason": "Remove the lunch offer"})
+    assert status == 200 and h["status"] == "returned" and h["decision"]["reason"] == "Remove the lunch offer"
+    assert api.delivery.sent == []
+    [n] = api.notices.items.values()
+    assert n.kind == "returned" and n.mail_from == "rep@example.com" and n.id == h["decision"]["notice_id"]
+    assert n.record["reviewer_note"] == "Remove the lunch offer" and n.record["findings"][0]["flagged"]
+    mime = mime_message(n, {}, "compliance@example.com")
+    assert b"Remove the lunch offer" in mime and b"A compliance reviewer returned it" in mime
+    assert call(api, "POST", f"/api/holds/{api.held.id}/release", token())[0] == 409
+
+
+def test_app_caller_is_recorded_as_the_app_and_a_named_officer_as_asserted(api):
+    app = token(scp=None, preferred_username=None, name=None, oid="app-oid", azp="runner-app")
+    status, h = call(api, "POST", f"/api/holds/{api.held.id}/release", app, {"officer": "someone"})
+    assert status == 200
+    assert h["decision"]["by"] == {"type": "app", "oid": "app-oid", "app_id": "runner-app"}
+    assert h["decision"]["asserted_officer"] == {"value": "someone", "authenticated": False}
+    assert api.store.get(api.held.id).decided_by == "app:runner-app"
+
+
+def test_a_user_cannot_assert_another_officer(api):
+    status, h = call(api, "POST", f"/api/holds/{api.held.id}/release", token(), {"officer": "someone-else"})
+    assert status == 200 and "asserted_officer" not in h["decision"]
+
+
+def test_list_all_includes_decided(api):
+    call(api, "POST", f"/api/holds/{api.held.id}/release", token())
+    assert call(api, "GET", "/api/holds", token())[1] == {"holds": []}
+    [h] = call(api, "GET", "/api/holds?status=all", token())[1]["holds"]
+    assert h["status"] == "released"
+
+
+def test_over_http(api):
+    from http.server import ThreadingHTTPServer
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(api))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+        req = urllib.request.Request(f"{base}/api/holds/{api.held.id}/release", method="POST",
+                                     data=b'{"note": "ok"}', headers={"Authorization": token(),
+                                                                      "Content-Type": "application/json"})
+        with urllib.request.urlopen(req) as r:
+            assert r.status == 200 and json.load(r)["status"] == "released"
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(f"{base}/api/holds")
+        assert e.value.code == 401
+    finally:
+        srv.shutdown()
