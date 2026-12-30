@@ -101,3 +101,68 @@ def test_an_edited_block_goes_back_to_the_sender_whatever_the_model_says(checker
     v = checker.check("", IND.replace("moderate to severe", "mild to severe") + "\n" + ISI)
     assert v.outcome == "return"
     assert [r.id for r in v.rep_reasons() if r.source == "approved"] == ["PA-IND-01"]
+
+
+# ---- a block inside another block (a safety text that repeats a claim sentence)
+
+CLAIM_IN_SAFETY = "Take the tablet with or without food."
+SAFETY_WITH_CLAIM = ("Important safety information: Product B can cause serious infections. "
+                     "\u2022 Tell patients to report fever or cough. " + CLAIM_IN_SAFETY +
+                     " \u2022 Do not start Product B during an active infection. See the full prescribing information.")
+
+
+def nested_blocks():
+    from checker.approved import Block
+    # Pack order puts the short claim first, as a real pack did (30 Dec 2026).
+    return [Block("PB-DOSE-01", "claim", CLAIM_IN_SAFETY), Block("PB-ISI-01", "safety", SAFETY_WITH_CLAIM)]
+
+
+def test_a_claim_inside_the_safety_text_does_not_break_the_safety_text():
+    r = check(f"Hi Dr. Moss,\n{CLAIM_IN_SAFETY}\n\n{SAFETY_WITH_CLAIM}\nBest, Sam", nested_blocks())
+    assert r.exact == ["PB-DOSE-01", "PB-ISI-01"] and not r.edited and not r.missing_safety
+    assert r.masked_text.count("[APPROVED:PB-ISI-01]") == 1 and r.masked_text.count("[APPROVED:PB-DOSE-01]") == 1
+
+
+def test_the_safety_text_on_its_own_counts_once_and_not_as_its_claim():
+    r = check(SAFETY_WITH_CLAIM, nested_blocks())
+    assert r.exact == ["PB-ISI-01"] and not r.edited
+
+
+def test_bullets_as_list_lines_still_match_word_for_word():
+    as_lines = SAFETY_WITH_CLAIM.replace(" \u2022 ", "\n\u2022 ")
+    r = check(f"{CLAIM_IN_SAFETY}\n{as_lines}", nested_blocks())
+    assert "PB-ISI-01" in r.exact and not r.edited
+
+
+def test_one_word_changed_in_the_safety_text_is_still_caught():
+    changed = SAFETY_WITH_CLAIM.replace("serious infections", "rare infections")
+    r = check(f"{CLAIM_IN_SAFETY}\n{changed}", nested_blocks())
+    assert "PB-ISI-01" not in r.exact and r.missing_safety
+    assert "PB-ISI-01" in [e.block_id for e in r.edited]
+
+
+def test_one_word_changed_in_the_nested_claim_on_its_own_is_still_caught():
+    r = check(f"{CLAIM_IN_SAFETY.replace('with or without', 'only with')}\n{SAFETY_WITH_CLAIM}", nested_blocks())
+    assert r.exact == ["PB-ISI-01"]
+    assert [e.block_id for e in r.edited] == ["PB-DOSE-01"]
+
+
+def test_one_word_changed_in_the_claim_inside_the_safety_text_is_still_caught():
+    changed = SAFETY_WITH_CLAIM.replace(CLAIM_IN_SAFETY, CLAIM_IN_SAFETY.replace("with or without", "only with"))
+    r = check(f"{CLAIM_IN_SAFETY}\n{changed}", nested_blocks())
+    assert "PB-ISI-01" not in r.exact and r.missing_safety
+
+
+def test_nested_blocks_through_an_html_list_email(checker, spy):
+    from checker.check import Checker
+    m = EmailMessage()
+    m["Subject"] = "Your question"
+    m.set_content("See the HTML part.")
+    items = "".join(f"<li>\u2022 {s.strip()}</li>" for s in SAFETY_WITH_CLAIM.split("\u2022")[1:])
+    head = SAFETY_WITH_CLAIM.split("\u2022")[0].strip()
+    m.add_alternative(f"<html><body><p>Hi Dr. Moss,</p><p>{CLAIM_IN_SAFETY}</p><p>{head}</p><ul>{items}</ul>"
+                      f"<p>Best, Sam</p></body></html>", subtype="html")
+    c = Checker(client=spy, pack={**checker.pack}, blocks=nested_blocks())
+    v = c.check_message(m)
+    assert v.approved_ids == ["PB-DOSE-01", "PB-ISI-01"]
+    assert not [r for r in v.reasons if r.source == "approved"]

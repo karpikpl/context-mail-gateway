@@ -48,14 +48,41 @@ def load_blocks(path: Path = DEFAULT_BLOCKS) -> list[Block]:
     return [Block(**b) for b in data["blocks"]]
 
 
+def exact_spans(text: str, blocks: list[Block]) -> list[tuple[int, int, Block]]:
+    """Where approved blocks occur word for word in normalised text, without overlap.
+
+    Longest block first: a block can contain another one (a safety text that
+    repeats a claim sentence), and the claim must not be masked out of the
+    middle of the safety text, or the safety text no longer matches and reads
+    as edited. A block inside a longer matched block is part of that block; the
+    same block elsewhere in the email still counts on its own."""
+    spans: list[tuple[int, int, Block]] = []
+    for b in sorted(blocks, key=lambda b: len(normalise(b.text)), reverse=True):
+        nb = normalise(b.text)
+        if not nb:
+            continue
+        start = 0
+        while (i := text.find(nb, start)) >= 0:
+            j = i + len(nb)
+            if all(j <= s or i >= e for s, e, _ in spans):
+                spans.append((i, j, b))
+                start = j
+            else:
+                start = i + 1
+    return sorted(spans, key=lambda s: s[0])
+
+
 def check(text: str, blocks: list[Block]) -> ApprovedResult:
     res = ApprovedResult()
-    masked = normalise(text)
-    for b in blocks:
-        nb = normalise(b.text)
-        if nb in masked:
-            res.exact.append(b.id)
-            masked = masked.replace(nb, f"[APPROVED:{b.id}]")
+    norm = normalise(text)
+    spans = exact_spans(norm, blocks)
+    found = {b.id for _, _, b in spans}
+    res.exact = list(dict.fromkeys(b.id for b in blocks if b.id in found))   # pack order, each once
+    masked, last = [], 0
+    for i, j, b in spans:
+        masked += [norm[last:i], f"[APPROVED:{b.id}]"]
+        last = j
+    masked = "".join(masked + [norm[last:]])
 
     block_sents = [(b, tokens(s)) for b in blocks for s in [b.text, *sentences(b.text)]]
     for sent in sentences(masked):
