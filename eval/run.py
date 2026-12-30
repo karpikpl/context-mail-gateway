@@ -27,7 +27,6 @@ import datetime as dt
 import json
 import os
 import re
-import statistics
 import sys
 import time
 from pathlib import Path

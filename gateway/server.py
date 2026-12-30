@@ -76,9 +76,11 @@ class GatewayHandler:
         if isinstance(error, TLSSetupException):
             cause = error.__cause__ or error
             log.warning("starttls failed: %s: %s", type(cause).__name__, str(cause)[:200])
-        else:
-            log.exception("smtp session error")
-        return f"500 Error: ({type(error).__name__}) {error}"
+            return f"500 Error: ({type(error).__name__}) {error}"
+        # Anything else is ours. The detail goes to the log, not to the client,
+        # and the answer is temporary, so Exchange keeps the message and retries.
+        log.exception("smtp session error")
+        return TEMPFAIL
 
     async def handle_DATA(self, server, session, envelope) -> str:
         msg = message_from_bytes(envelope.content, policy=policy.default)
@@ -242,7 +244,7 @@ def _watch_certificate(uri: str, version: str | None, every: float) -> None:
             time.sleep(every)
             try:
                 _, current = _key_vault_secret(uri)
-            except Exception:
+            except Exception:   # noqa: S112 (Key Vault not reachable: ask again next time)
                 continue
             if current != version:
                 log.warning("certificate version changed; restarting to load it")
@@ -298,12 +300,15 @@ def main() -> None:
     if notices is not None:
         notices.start(float(os.environ.get("NOTICE_POLL_SECONDS", "10")))
     exo_mode = exo_cert.mode_from_env()
+    if not isinstance(delivery, MockDelivery) and not os.environ.get("ALLOWED_TENANT_ID"):
+        log.warning("ALLOWED_TENANT_ID is not set: mail from any Microsoft 365 tenant that can connect is checked "
+                    "and relayed. Set it outside local tests")
     handler = GatewayHandler(checker, delivery, store_from_env(),
                              check_timeout=float(os.environ.get("CHECK_TIMEOUT", "30")),
                              allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None, notices=notices,
                              exo_cert_mode=exo_mode)
     tls = _tls_context(cert, key, exo_mode)
-    ctl = Controller(handler, hostname="0.0.0.0", port=int(os.environ.get("LISTEN_PORT", "2525")),
+    ctl = Controller(handler, hostname="0.0.0.0", port=int(os.environ.get("LISTEN_PORT", "2525")),   # noqa: S104 (in a container)
                      server_hostname=os.environ.get("GATEWAY_HOSTNAME"),
                      tls_context=tls, require_starttls=tls is not None)
     ctl.start()

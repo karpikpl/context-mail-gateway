@@ -73,6 +73,57 @@ def test_no_token_bad_token_other_tenant_and_no_role(api):
     assert call(api, "GET", "/api/holds", token(scp="User.Read"))[0] == 403
 
 
+def test_a_token_signed_another_way_is_refused(api):
+    # Algorithm confusion: an unsigned token, and one signed with a shared
+    # secret instead of the tenant's RSA key. Only RS256 is accepted.
+    claims = {"iss": f"https://login.microsoftonline.com/{TENANT}/v2.0", "aud": AUD, "tid": TENANT,
+              "oid": "officer-oid", "exp": int(time.time()) + 600, "roles": ["Holds.Review"], "scp": "Holds.Access"}
+    unsigned = "Bearer " + jwt.encode(claims, None, algorithm="none")
+    shared = "Bearer " + jwt.encode(claims, "a-shared-secret-of-at-least-32-bytes!", algorithm="HS256")
+    for bad in (unsigned, shared, "Bearer not-a-token", "Basic dXNlcjpwYXNz"):
+        assert call(api, "GET", "/api/holds", bad)[0] == 401
+
+
+def test_a_token_without_an_expiry_or_an_object_id_is_refused(api):
+    assert call(api, "GET", "/api/holds", token(exp=None))[0] == 401
+    assert call(api, "GET", "/api/holds", token(oid=None))[0] == 401
+
+
+def test_a_token_from_another_issuer_is_refused(api):
+    assert call(api, "GET", "/api/holds", token(iss="https://login.example.com/common/v2.0"))[0] == 401
+
+
+def test_every_endpoint_but_health_asks_for_a_token_first(api):
+    hold = f"/api/holds/{api.held.id}"
+    for method, path in (("GET", "/api/holds"), ("GET", hold), ("POST", f"{hold}/release"),
+                         ("POST", f"{hold}/return"), ("GET", "/api/anything-else"), ("POST", "/healthz")):
+        assert call(api, method, path, None, {"reason": "x"})[0] == 401, (method, path)
+    assert api.delivery.sent == []
+    assert call(api, "GET", hold, token())[1]["status"] == "pending"
+
+
+def test_a_caller_without_the_role_cannot_decide(api):
+    hold = f"/api/holds/{api.held.id}"
+    assert call(api, "POST", f"{hold}/release", token(roles=["Holds.Read"]))[0] == 403
+    assert call(api, "POST", f"{hold}/return", token(roles=[]), {"reason": "x"})[0] == 403
+    assert api.delivery.sent == [] and call(api, "GET", hold, token())[1]["status"] == "pending"
+
+
+def test_auth_off_is_refused_with_the_azure_store(monkeypatch):
+    from gateway.officer import api_from_env
+    monkeypatch.setenv("OFFICER_API_AUTH", "off")
+    monkeypatch.setenv("HOLD_STORE", "azure")
+    with pytest.raises(SystemExit):
+        api_from_env()
+
+
+def test_entra_auth_needs_a_tenant_and_an_audience():
+    with pytest.raises(SystemExit):
+        EntraTokens("", [AUD])
+    with pytest.raises(SystemExit):
+        EntraTokens(TENANT, [])
+
+
 def test_health_needs_no_token(api):
     assert call(api, "GET", "/healthz") == (200, {"ok": True})
 

@@ -354,7 +354,7 @@ class AzureHoldStore(_Decisions):
             self.table.update_entity(self._entity(cur), mode=UpdateMode.REPLACE, etag=etag,
                                      match_condition=MatchConditions.IfNotModified)
         except HttpResponseError:
-            raise AlreadyDecided(self.get(h.id))
+            raise AlreadyDecided(self.get(h.id)) from None
         return cur
 
     def archive(self, hold_id: str) -> str:

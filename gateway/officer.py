@@ -365,7 +365,7 @@ def main() -> None:
         _watch_certificate(os.environ["TLS_CERT_SECRET_URI"], version,
                            float(os.environ.get("CERT_CHECK_SECONDS", "300")))
     port = int(os.environ.get("OFFICER_API_PORT", "8080"))
-    srv = ThreadingHTTPServer(("0.0.0.0", port), make_handler(api))
+    srv = ThreadingHTTPServer(("0.0.0.0", port), make_handler(api))   # noqa: S104 (in a container, behind the platform ingress)
     log.info("officer api on %s, auth %s, delivery %s, holds %s", port, type(api.auth).__name__,
              type(api.delivery).__name__, type(api.store).__name__)
     try:

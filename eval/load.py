@@ -22,7 +22,6 @@ eval/prices.yaml, and CPU seconds per email. No email text.
 """
 from __future__ import annotations
 
-import asyncio
 import concurrent.futures as cf
 import datetime as dt
 import json
@@ -31,7 +30,6 @@ import smtplib
 import ssl
 import sys
 import tempfile
-import threading
 import time
 import uuid
 from email.message import EmailMessage

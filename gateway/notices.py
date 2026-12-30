@@ -317,7 +317,7 @@ def render(n: Notice, pack: dict) -> tuple[str, str, str]:
     e = html.escape
     brand, accent = t["brand_colour"], t["accent_colour"]
     rows = []
-    for i, f in enumerate(findings, 1):
+    for f in findings:
         parts = [("Flagged", f.get("flagged", "")), ("Why", f.get("why", ""))]
         if not held:
             parts.append(("Fix", f.get("fix", "")))

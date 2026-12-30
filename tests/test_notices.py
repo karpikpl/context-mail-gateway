@@ -1,6 +1,5 @@
 """Return by branded notice: stored before 250, sent by a worker, NDR fallback."""
 import asyncio
-import base64
 import re
 from email import message_from_bytes, policy
 from types import SimpleNamespace

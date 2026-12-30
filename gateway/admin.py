@@ -62,7 +62,7 @@ def main(argv: list[str]) -> int:
         try:
             from checker.check import load_pack
             set_pack(load_pack())
-        except Exception:
+        except Exception:   # noqa: S110
             pass   # titles fall back to the stored words
         for hid in argv[1:]:
             h = store.get(hid)

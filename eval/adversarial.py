@@ -26,7 +26,6 @@ import datetime as dt
 import hashlib
 import io
 import json
-import os
 import sys
 from dataclasses import dataclass
 from email.message import EmailMessage
