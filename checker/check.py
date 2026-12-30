@@ -48,9 +48,22 @@ HOLD_SIGNALS = {"base64_text", "rot13", "homoglyphs", "invisible_characters", "q
 CHUNK_CHARS = int(os.environ.get("CHUNK_CHARS", "60000"))
 
 
+_OCI_PACKS: dict[str, tuple[Path, str]] = {}
+
+
 def load_pack(name: str | Path | None = None) -> dict:
-    """A pack by name (`pharma`, `finance`), by folder, or the PACK setting."""
+    """A pack by name (`pharma`, `finance`), by folder, by registry image
+    (`oci://<registry>/<repository>:<tag>`, checker/packsource.py), or the PACK setting."""
     name = name or os.environ.get("PACK", "pharma")
+    if str(name).startswith("oci://"):
+        from . import packsource
+        ref = str(name)
+        if ref not in _OCI_PACKS:
+            _OCI_PACKS[ref] = packsource.fetch(ref)
+        folder, digest = _OCI_PACKS[ref]
+        pack = load_pack(folder)
+        pack["_source"] = f"{ref.removeprefix('oci://').split('@')[0]}@{digest}"
+        return pack
     p = Path(name)
     if p.suffix == ".yaml" and p.is_file():
         # A pack file outside its folder (a frozen baseline) names its folder.
@@ -124,6 +137,9 @@ class Checker:
         self.hold = self.pack.get("hold_route", self.order[-1])
         self.chunk_chars = chunk_chars or CHUNK_CHARS
         self.approved_files = {k.lower(): v for k, v in (self.pack.get("approved_attachments") or {}).items()}
+        # Hosted images the company publishes and controls, by exact URL. Any
+        # other remote image is held: its pixels can carry claims.
+        self.approved_urls = {str(k): v for k, v in (self.pack.get("approved_image_urls") or {}).items()}
 
     # -- entry points
 
@@ -184,7 +200,8 @@ class Checker:
                         f"an attachment the check can't read ({a.filename})",
                         "files and images can carry claims the check can't see",
                         "attach approved materials from the CRM, which pass automatically"))
-            if ex.inline_images:
+            if [u for u in ex.image_urls if u not in self.approved_urls] or \
+                    ex.inline_images > len(ex.image_urls):
                 stage0.append(self._signal("remote-image", "remote image in the HTML",
                                            "an image the check can't read",
                                            "images can carry claims the check can't see",

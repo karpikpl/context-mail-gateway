@@ -31,7 +31,7 @@ param gatewayImage string = ''
 param foundryResourceGroup string
 param foundryAccountName string
 param decisionDeployment string = 'decision-1-1'
-@allowed(['pharma', 'finance'])
+@description('pharma, finance, or a private pack image: oci://<registry>/<repository>:<tag> (checker/packsource.py)')
 param pack string = 'pharma'
 @description('Where checked mail goes back: <tenant-domain-prefix>.mail.protection.outlook.com. Empty keeps delivery in mock mode')
 param relayHost string = ''

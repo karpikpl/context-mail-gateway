@@ -17,7 +17,7 @@ Related pages: [user guide](user-guide.md), [sample scenarios](scenarios.md), [e
 
 | Group | Settings | Notes |
 | --- | --- | --- |
-| Check | `PACK`, `MODEL` (`decision` or `foundry`, `chat`, `mock`), `FOUNDRY_ENDPOINT`, `DECISION_DEPLOYMENT`, `MODEL_TIMEOUT`, `CHECK_TIMEOUT`, `CHUNK_CHARS`, `DEFENCES` | Wording and cut-offs live in the pack and are frozen together |
+| Check | `PACK` (`pharma`, `finance`, a folder, or a private pack image `oci://<registry>/<repository>@sha256:...`, read with the gateway's AcrPull: [checker/packsource.py](../checker/packsource.py)), `MODEL` (`decision` or `foundry`, `chat`, `mock`), `FOUNDRY_ENDPOINT`, `DECISION_DEPLOYMENT`, `MODEL_TIMEOUT`, `CHECK_TIMEOUT`, `CHUNK_CHARS`, `DEFENCES` | Wording and cut-offs live in the pack and are frozen together |
 | Who may connect | `ALLOWED_TENANT_ID`, `EXO_CLIENT_CERT` (`log` or `require`), the ingress allow-list `allowedSmtpSourceRanges` | Three checks, outermost first ([exchange-setup.md](exchange-setup.md#who-can-connect-to-the-gateway)) |
 | TLS | `TLS_CERT_SECRET_URI` (or `TLS_CERT`, `TLS_KEY`, `TLS_CERT_PEM`), `GATEWAY_HOSTNAME`, `CERT_CHECK_SECONDS` | A new secret version is picked up within 5 minutes |
 | Delivery | `DELIVERY`, `RELAY_HOST`, `RELAY_PORT`, `RELAY_STARTTLS`, `RELAY_TRANSPORT` (`smtp` or `graph`), `APPROVED_TOKEN_SECRET_URI`, `APPROVED_TOKEN_TTL` | `graph` is a stopgap while the relay IP has no reputation |

@@ -62,6 +62,7 @@ class _Visible(HTMLParser):
         self.hidden: list[str] = []
         self.stack: list[tuple[str, bool, str]] = []   # tag, hidden, background
         self.images = 0
+        self.image_srcs: list[str] = []
 
     def _state(self) -> tuple[bool, str]:
         return (self.stack[-1][1], self.stack[-1][2]) if self.stack else (False, "white")
@@ -73,6 +74,7 @@ class _Visible(HTMLParser):
         bg = st.get("background-color") or st.get("background") or attrs.get("bgcolor", "").lower() or bg
         if tag == "img" and not attrs.get("src", "").lower().startswith("cid:"):
             self.images += 1   # a remote image: its pixels can carry text the check can't read
+            self.image_srcs.append(attrs.get("src", "").strip())
         if tag in _BLOCK and not hidden:
             self.visible.append("\n")
         if tag in _VOID:
@@ -105,14 +107,17 @@ class _AllText(HTMLParser):
         self.parts.append(data)
 
 
-def html_text(html: str, visible_only: bool = True) -> tuple[str, str, int]:
-    """(visible text, hidden text, image count)."""
+def html_text(html: str, visible_only: bool = True, image_srcs: list[str] | None = None) -> tuple[str, str, int]:
+    """(visible text, hidden text, image count). Remote image URLs are added
+    to `image_srcs` when it is given."""
     if not visible_only:
         p = _AllText()
         p.feed(html)
         return " ".join(p.parts), "", html.lower().count("<img")
     p = _Visible()
     p.feed(html)
+    if image_srcs is not None:
+        image_srcs.extend(p.image_srcs)
     text = re.sub(r"[ \t\r\f\v]+", " ", "".join(p.visible))
     text = re.sub(r"\n\s*\n+", "\n", text).strip()
     return text, " ".join("".join(p.hidden).split()), p.images
@@ -134,6 +139,7 @@ class Extracted:
     hidden_text: str = ""
     attachments: list[Attachment] = field(default_factory=list)
     inline_images: int = 0
+    image_urls: list[str] = field(default_factory=list)   # the remote images' src, when known
 
 
 def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool = True) -> Extracted:
@@ -143,6 +149,7 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
     hidden: list[str] = []
     atts: list[Attachment] = []
     images = 0
+    urls: list[str] = []
     for part in msg.walk():
         if part.is_multipart():
             continue
@@ -154,7 +161,7 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
             if ctype == "text/plain":
                 plains.append(content)
             else:
-                vis, hid, imgs = html_text(content, visible_html)
+                vis, hid, imgs = html_text(content, visible_html, urls)
                 htmls.append(vis)
                 hidden.append(hid)
                 images += imgs
@@ -182,4 +189,4 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
     for a in atts:
         if a.text:
             body += f"\n[attachment {a.filename}]\n{a.text}"
-    return Extracted(subject, body, " ".join(h for h in hidden if h), atts, images)
+    return Extracted(subject, body, " ".join(h for h in hidden if h), atts, images, urls)
