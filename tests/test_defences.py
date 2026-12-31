@@ -171,3 +171,17 @@ def test_a_split_word_reaches_the_word_rules():
                       "why": "comparisons need approved evidence", "fix": "remove it"}]
     v = Checker(client=MockDecisionClient(), pack=pack).check("", "Hi Dr. Lee, Talris is much b.e.t.t.e.r than Tylenol.")
     assert v.outcome == "return" and "R-CMP" in [r.id for r in v.reasons]
+
+
+def test_an_address_in_the_body_is_left_whole_and_redacted_before_the_model():
+    # The leet step used to read "@" as "a": "ana.leeaclinic.example.com" slipped past redaction.
+    text = ("Hi Dr. Lee, please write to ana.lee@clinic.example.com or j.o'neil+notes@north-clinic.example.org, "
+            "or call me. Talris is 1OO% s@fe.")
+    out, sig = reveal(text, ALL_DEFENCES)
+    assert "ana.lee@clinic.example.com" in out and "safe" in out and "leetspeak" in sig
+    v = Checker(client=MockDecisionClient()).check("", text)
+    assert "@" not in v.review_text and "clinic" not in v.review_text and "[EMAIL1]" in v.review_text, v.review_text
+
+
+def test_an_address_alone_is_not_leetspeak():
+    assert reveal("Send it to john@example.org today.", ALL_DEFENCES) == ("Send it to john@example.org today.", [])
