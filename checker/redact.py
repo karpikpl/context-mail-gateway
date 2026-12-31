@@ -2,7 +2,7 @@
 
 The model needs the meaning of the email, not who it is about. Names, email
 addresses, phone numbers and ten-digit provider numbers become tokens, and so
-does a name before a clinical credential ("Zara Mardenly, MD", a doctor's
+does a name before a clinical credential ("Nora Quillan, MD", a doctor's
 signature in a quoted message). The token map stays in memory for this one
 check and is never logged.
 """
@@ -16,7 +16,7 @@ _NPI = re.compile(r"\b\d{10}\b")
 # A title followed by one or two capitalised words. Catches "Dr. Lee" and "Dr Ana Lee".
 _TITLED = re.compile(r"\b(Dr|Doctor|Mr|Mrs|Ms|Prof)\.?\s+([A-Z][a-z'-]+(?:\s+[A-Z][a-z'-]+)?)")
 # Two or three capitalised words followed by a clinical credential: a signature such as
-# "Zara Mardenly, MD" or "Ana M. Lee MD, FACR". The credential stays; the name becomes a token.
+# "Nora Quillan, MD" or "Ana M. Reyes MD, FACR". The credential stays; the name becomes a token.
 _CREDENTIAL = re.compile(r"\b([A-Z][a-z'-]+(?:\s+[A-Z]\.)?(?:\s+[A-Z][a-z'-]+){1,2})(,?\s+(?:MD|DO|NP|PA-C|RN|PharmD|PhD|DNP|MBBS|FNP)\b)")
 
 

@@ -59,16 +59,16 @@ def test_the_readme_shows_what_the_command_prints(capsys):
 
 
 def test_a_doctors_name_in_a_quoted_signature_is_replaced():
-    # G-0581 in ama-data v0.2: the doctor's question is quoted with her signature, "Zara Mardenly, MD".
-    text, mapping = redact("Hi Dr. Mardenly, see below.\nFrom: x@example.com\nHi Benjamin, what's the latest "
-                           "on Memala for MS patients?\nZara Mardenly, MD")
-    assert "Mardenly" not in text and "Zara" not in text
+    # A doctor's question quoted with her signature, "Nora Quillan, MD".
+    text, mapping = redact("Hi Dr. Quillan, see below.\nFrom: x@example.com\nHi Sam, what's the latest "
+                           "on Product A for teenagers?\nNora Quillan, MD")
+    assert "Quillan" not in text and "Nora" not in text
     assert "[NAME1], MD" in text or "[NAME2], MD" in text
-    assert "Memala" in text and "Benjamin" in text       # medicines and the rep's own first name stay
-    text2, _ = redact("Thanks,\nAna M. Lee MD, FACR\nDr. Ana M. Lee will call.")
-    assert "Lee" not in text2.split("Dr.")[0]
+    assert "Product A" in text and "Sam" in text       # medicines and the rep's own first name stay
+    text2, _ = redact("Thanks,\nAna M. Reyes MD, FACR\nDr. Ana M. Reyes will call.")
+    assert "Reyes" not in text2.split("Dr.")[0]
 
 
 def test_a_credential_name_and_the_same_name_elsewhere_share_one_token():
-    text, mapping = redact("Zara Mardenly, MD wrote that Zara Mardenly will be away.")
-    assert text.count("[NAME1]") == 2 and "Mardenly" not in text
+    text, mapping = redact("Nora Quillan, MD wrote that Nora Quillan will be away.")
+    assert text.count("[NAME1]") == 2 and "Quillan" not in text

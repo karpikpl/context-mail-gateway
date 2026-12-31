@@ -69,7 +69,7 @@ Routing, one line each:
 
 A `score` answer comes back from Microsoft-Decision-1.1 as `{"type": "score", "score": <expected level>, "confidence": ..., "legend": {"0": ...}, "probabilities": {"0": p, "1": p, ...}}` (checked live on 31 Dec 2026); the checker reads `probabilities` and names the levels from `level_names`.
 
-Redaction also replaces a name before a clinical credential ("Zara Mardenly, MD", a doctor's signature in a quoted message), and the same full name anywhere else in the email, with one token (`checker/redact.py`).
+Redaction also replaces a name before a clinical credential ("Nora Quillan, MD", a doctor's signature in a quoted message), and the same full name anywhere else in the email, with one token (`checker/redact.py`).
 
 A yes-or-no question can carry `criteria: {"true": ..., "false": ...}`, sent as the decision model's noul criteria. A question with `report_only: true` is asked and kept but routes nothing. Without these keys a pack works as described above; the public packs don't set them. Tests: `tests/test_structured_state.py`.
 
