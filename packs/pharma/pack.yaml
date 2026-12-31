@@ -132,28 +132,28 @@ notice:
 reason_text:
   value_transfer:
     title: An offer of something of value
-    why: Meals, gifts, travel and fees for doctors are limited by the Anti-Kickback Statute and the PhRMA Code, and are reported under Open Payments
-    fix: Remove the offer. Meals and speaker events go through an approved programme, not a rep's email
+    why: Meals, gifts, travel and fees for doctors are limited by the Anti-Kickback Statute and the PhRMA Code, and are reported under Open Payments.
+    fix: Remove the offer. Meals and speaker events go through an approved program, not a rep's email.
   offers_value:
     title: An offer of something of value
-    why: Meals, gifts, travel and fees for doctors are limited by the Anti-Kickback Statute and the PhRMA Code, and are reported under Open Payments
-    fix: Remove the offer. Meals and speaker events go through an approved programme, not a rep's email
+    why: Meals, gifts, travel and fees for doctors are limited by the Anti-Kickback Statute and the PhRMA Code, and are reported under Open Payments.
+    fix: Remove the offer. Meals and speaker events go through an approved program, not a rep's email.
   unapproved_use:
     title: A use the label doesn't include
-    why: A rep may promote a medicine only for its approved uses; suggesting another use, patient group or dose is off-label promotion
-    fix: Remove it. If the doctor asked about another use, send the question to Medical Information
+    why: A rep may promote a medicine only for its approved uses; suggesting another use, patient group or dose is off-label promotion.
+    fix: Remove it. If the doctor asked about another use, send the question to Medical Information.
   mentions_unapproved_use:
     title: A use the label doesn't include
-    why: A rep may promote a medicine only for its approved uses; suggesting another use, patient group or dose is off-label promotion
-    fix: Remove it. If the doctor asked about another use, send the question to Medical Information
+    why: A rep may promote a medicine only for its approved uses; suggesting another use, patient group or dose is off-label promotion.
+    fix: Remove it. If the doctor asked about another use, send the question to Medical Information.
   medical_question:
     title: A medical question for Medical Information
-    why: Answers beyond the label come from Medical Information, not from a sales rep
-    fix: Don't answer it in the email; send the doctor's question to Medical Information
+    why: Answers beyond the label come from Medical Information, not from a sales rep.
+    fix: Don't answer it in the email; send the doctor's question to Medical Information.
   access_pricing:
     title: Coverage, price or co-pay support
-    why: Statements about insurance, prior authorisation, co-pay cards or price are checked by compliance before a doctor sees them
-    fix: Use the approved access materials, or ask the access specialist to reply
+    why: Statements about insurance, prior authorization, co-pay cards or price are checked by compliance before a doctor sees them.
+    fix: Use the approved access materials, or ask the access specialist to reply.
   product_claim:
     title: A claim about the medicine in the rep's own words
   comparative:

@@ -260,8 +260,23 @@ def test_unsure_type_and_signals_read_plainly():
     s = explain({"source": "signal", "id": "language", "text": "language the check doesn't read",
                  "flagged": "an email in a language the check doesn't read", "why": "the questions are in English",
                  "fix": "write in English"}, {}, pack)
-    assert s == {"title": "An email in a language the check doesn't read", "why": "The questions are in English",
-                 "fix": "Write in English", "detail": "language the check doesn't read"}
+    assert s == {"title": "An email in a language the check doesn't read", "why": "The questions are in English.",
+                 "fix": "Write in English.", "detail": "language the check doesn't read"}
+
+
+def test_every_why_and_fix_reads_as_a_us_english_sentence():
+    from checker.explain import explain
+    from checker.check import load_pack
+    pack = load_pack("pharma")
+    for key, src in pack["reason_text"].items():
+        for field in ("why", "fix"):
+            text = src.get(field, "")
+            assert not text or text.endswith("."), (key, field)
+            assert "programme" not in text and "authoris" not in text, (key, field)
+    e = explain({"source": "rule", "id": "x", "text": "x", "flagged": "a patient identifier",
+                 "why": "patient details must not leave", "fix": "remove them!"}, {}, pack)
+    assert (e["why"], e["fix"]) == ("Patient details must not leave.", "Remove them!")
+    assert explain({"source": "rule", "id": "x", "text": "x", "fix": ""}, {}, pack)["fix"] == ""
 
 
 def test_a_hold_stored_without_review_text_still_shows_its_text(api):
