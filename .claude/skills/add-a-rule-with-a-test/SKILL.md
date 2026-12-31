@@ -48,14 +48,14 @@ Stage 0 rules are for clear cases a pattern can find, such as an identifier form
    uv run ruff check .
    ```
 
-4. Check the rule against the pack's labelled emails. A rule that fires on safe email adds work for reviewers. The mock model stands in, so read only the rule's effect: IDs listed under `false_hold_ids` that were not there before your rule.
+4. Check the rule against the pack's labelled emails. A rule that fires on safe email adds work for reviewers. The mock model stands in, so read only the rule's effect: run it with and without the rule and compare the IDs under `false_hold_ids`.
 
    ```bash
    uv run python eval/run.py --pack finance --model mock
    uv run python eval/run.py --pack finance --model mock --data packs/finance/test.jsonl
    ```
 
-5. A rule changes the pack. Bump `version` in `pack.yaml`, and say in the pull request which result files in `eval/results/` are now stale. If the rule should catch emails already in the data, set `"rule": true` on those rows in `emails.jsonl` only.
+5. A rule changes the pack. Bump `version` in `pack.yaml`, and say in the pull request which result files in `eval/results/` were measured with the other version. If the rule should catch emails already in the data, set `"rule": true` on those rows in `emails.jsonl` only.
 
 ## Check success
 

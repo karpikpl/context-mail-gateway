@@ -52,7 +52,7 @@ AUTH="Authorization: Bearer $TOKEN"
 ## Check success
 
 - A decision answers `200` with `"status": "released"` or `"returned"`, a `decision` object naming who decided, and `"audit": {"written": true}`.
-- The hold no longer appears in `GET /api/holds`.
+- `GET /api/holds` does not list the hold.
 - The audit call returns two records for the email: `checked`, then `released` or `returned`.
 
 ## What the errors mean

@@ -38,6 +38,7 @@ Run it: `MODEL=mock TLS_MODE=off uv run python -m gateway` (SMTP on 2525). See t
 - Tests are named as sentences: `test_model_down_is_a_temporary_failure`.
 - Settings are environment variables, read in the `*_from_env` functions and `main`. The full list is in `docs/code-tour.md`.
 - Docs are plain: short sentences, no em dashes, every number with a result file or a test behind it.
+- Docs, comments and skills describe what the code does today. A measurement carries its date and commit, nothing else about the past.
 
 ## Rules that must not be broken
 
@@ -48,7 +49,8 @@ Run it: `MODEL=mock TLS_MODE=off uv run python -m gateway` (SMTP on 2525). See t
 5. **Test sets are frozen.** Tune on `packs/*/emails.jsonl` only. Never tune on, or edit labels in, `packs/*/test.jsonl` to make a number better.
 6. **Tests before push.** Lint, tests and the offline evals above, all green.
 7. **Never deploy or change Exchange without being asked.** `azd up`, Container Apps changes and anything in `infra/exchange/` need a person's explicit request. The Exchange scripts are run by an Exchange administrator.
-8. **Don't weaken a default.** `TLS_MODE=require`, `OFFICER_API_AUTH=entra` and `DEFENCES=all` stay the defaults. `off` values are for local tests only.
+8. **No history in public text.** Describe current behaviour only, in docs, comments, skills and messages to users. Never write "until now", "previously", "no longer", "re-run", "used to", a version it "was fixed in", or "before ... now". History lives in git.
+9. **Don't weaken a default.** `TLS_MODE=require`, `OFFICER_API_AUTH=entra` and `DEFENCES=all` stay the defaults. `off` values are for local tests only.
 
 ## Skills
 

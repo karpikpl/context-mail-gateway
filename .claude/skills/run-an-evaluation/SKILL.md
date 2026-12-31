@@ -58,7 +58,7 @@ description: "Run a context-mail-gateway evaluation on a pack's labelled emails 
 
 6. Read it this way. The number of routes that differ between a run and its repeat is the noise. A difference between two packs, two models or two commits counts as a change only when it is larger than that. The decision model gave 0 of 60 on both packs in the recorded repeats; the general models did not.
 
-7. To compare a change (new wording, a new pack version, a code change), run before and after on the same day, each with its repeat, and use the same snippet across them. Old pack versions are in `eval/baselines/`: `--pack eval/baselines/finance-0.2.yaml`.
+7. To compare a change (new wording, a new pack version, a code change), run before and after on the same day, each with its repeat, and use the same snippet across them. Frozen pack versions for comparison are in `eval/baselines/`: `--pack eval/baselines/finance-0.2.yaml`.
 
 8. If a number in `README.md` or `docs/evaluation.md` changes, update it in the same change and name the result file it comes from. `uv run python eval/report.py --list` prints the tables and the files behind them.
 

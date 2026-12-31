@@ -78,7 +78,7 @@ A labelled email:
    uv run python eval/sensitivity.py --pack <name> --model decision --save
    ```
 
-7. When wording or cut-offs change later, bump `version`, keep the old `pack.yaml` in `eval/baselines/<name>-<old version>.yaml` with a `pack_dir: <name>` line, and measure again.
+7. A change to wording or cut-offs is a new `version`. Freeze the version it replaces as `eval/baselines/<name>-<version>.yaml` with a `pack_dir: <name>` line, so the two can be measured side by side.
 
 8. A company's real pack stays out of this repo. Build it as a one-layer image in the company's own registry and point the gateway at it by digest:
 

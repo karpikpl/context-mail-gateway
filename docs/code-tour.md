@@ -2,7 +2,7 @@
 
 This page explains the code well enough that someone who didn't write it can explain it to someone else. It follows one email from Exchange Online through the gateway and out again, module by module, and ends with the questions a reviewer is likely to ask, each answered with the line that backs the answer.
 
-Line numbers are those of commit `13f2c8e`. If a link lands a few lines off after a later change, search for the function name in the link text. Where this page and an older doc disagree, the code wins: every statement here was read from the code at that commit.
+Line numbers are those of commit `13f2c8e`. If a link lands a few lines off, search for the function name in the link text. The statements here were read from the code at that commit.
 
 Contents: [Big picture](#1-big-picture) · [Modules](#2-the-modules-in-the-order-an-email-meets-them) · [Two emails end to end](#3-two-emails-end-to-end) · [What the model sees](#4-what-the-model-sees) · [Configuration](#5-configuration-reference) · [Questions you'll be asked](#6-questions-youll-be-asked)
 
@@ -166,7 +166,7 @@ One failure is deliberately not fatal: if the optional "held for review" notice 
 
 - Exact match after normalisation, not fuzzy match, for "is this approved". Fuzzy matching is used only to recognise an attempt at a block.
 - `reveal` both fixes the text and reports the trick. Most signals hold the email on their own ([`HOLD_SIGNALS`](../checker/check.py#L40)). Leetspeak doesn't, because "B2B" and "4th" are ordinary.
-- Email addresses are left whole by the leetspeak step ([`_fold_leet`](../checker/normalise.py#L192), so redaction can still find them. This was a bug in version 1.0 and is fixed.
+- Email addresses are left whole by the leetspeak step ([`_fold_leet`](../checker/normalise.py#L192), so redaction can still find them.
 
 **Failure behaviour.** These are pure functions with no I/O. A wrong match direction is the risk, and the default is the strict one: a near miss returns the email.
 
@@ -231,7 +231,7 @@ For the email-type question, a top answer below `accept_threshold` means the mod
 
 **Design choices.**
 
-- Two cut-offs, so an email goes back only when the check is sure. Not taken: one cut-off per check (measured as "0.2" in the results; it returned one safe finance email).
+- Two cut-offs, so an email goes back only when the check is sure. Not taken: one cut-off per check. On the finance test set that configuration returns one safe email to its sender (`eval/baselines/finance-0.2.yaml`).
 - Strictest route wins, with one exception: a sure return beats a soft hold, because the sender gets it back with the fix and no reviewer is needed. Holds that need a person (an unapproved use, an offer of value) always win ([`final_route`](../checker/routing.py#L41)).
 - The order of strictness is the pack's `routes` list.
 
@@ -367,7 +367,7 @@ A company's own pack usually can't live in a public image. [`packsource.fetch`](
 | [`eval/label_review.py`](../eval/label_review.py) | Blind relabelling of the test sets by models from other families |
 | [`eval/report.py`](../eval/report.py) | The README tables from the result files |
 
-**Design choices.** Tuning set and test set are separate files, and the test set is frozen per pack version. Old pack versions are kept in `eval/baselines/` so "before tuning" can be re-measured. Result files hold IDs, routes, probabilities and timings, never email text. A same-day repeat is kept next to a run so run-to-run change can be told from a real change.
+**Design choices.** Tuning set and test set are separate files, and the test set is frozen per pack version. Frozen pack versions are kept in `eval/baselines/` so two versions can be measured side by side. Result files hold IDs, routes, probabilities and timings, never email text. A same-day repeat is kept next to a run so run-to-run change can be told from a real change.
 
 **Tests.** CI runs the keyword evals and the mock adversarial set on every push ([`ci.yml`](../.github/workflows/ci.yml#L34)). Method and results: [`docs/evaluation.md`](../docs/evaluation.md).
 
@@ -540,7 +540,7 @@ Code. The model returns one probability per option and nothing else ([`parse_ans
 
 **6. Why two cut-offs per check?**
 
-So an email goes back to the sender only when the check is sure, and a close call goes to a person instead ([bands](../checker/routing.py#L95)). With one cut-off (pack 0.2) one safe finance email was returned to its sender; with tuned bands (0.3) none was. The cost is more work for reviewers, which the results state.
+So an email goes back to the sender only when the check is sure, and a close call goes to a person instead ([bands](../checker/routing.py#L95)). With one cut-off per check (`eval/baselines/finance-0.2.yaml`) one safe finance email is returned to its sender; with the pack's bands none is. The cost is more work for reviewers, which the results state.
 
 **7. How is a pack versioned?**
 
