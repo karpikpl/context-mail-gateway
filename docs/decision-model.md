@@ -47,13 +47,13 @@ A pack can set `structured_state: true`. The model then reads JSON instead of th
 
 ```json
 {"approved_blocks": [{"id": "PA-IND-01", "kind": "claim", "drug": "Product A"}],
- "rep_own_words": "Hi Dr. [NAME1], [APPROVED CLAIM PA-IND-01 · Product A] See you Monday.",
- "quoted_earlier_messages": "..."}
+ "sender_text": "Hi Dr. [NAME1], [APPROVED CLAIM PA-IND-01 · Product A] See you Monday.",
+ "context_previous_message": {"note": "context only, do not judge", "text": "..."}}
 ```
 
 - `approved_blocks`: the approved text the email carries word for word, with its kind and medicine. The medicine is the block's own `drug`, or the pack's `block_drugs` map by block ID (for an approved set whose blocks don't carry it).
-- `rep_own_words`: the sender's text, masked and redacted, each block as `[APPROVED CLAIM <id> · <drug>]`, `[APPROVED SAFETY <id> · <drug>]` or `[APPROVED TEXT <id>]`.
-- `quoted_earlier_messages`: earlier messages quoted under a reply (`checker/quoted.py`), only when there are any, so a question can tell the sender's words from the doctor's.
+- `sender_text`: the sender's whole text, masked and redacted, each block as `[APPROVED CLAIM <id> · <drug>]`, `[APPROVED SAFETY <id> · <drug>]` or `[APPROVED TEXT <id>]`.
+- `context_previous_message`: the most recent message quoted under a reply (`checker/quoted.py`), verbatim and redacted, at most 1,500 characters (`PREVIOUS_CHARS`), marked context only. Older messages in the chain are left out of the model's state; the pack's rules still read the whole email. A sender could write text under a made-up quote header to keep it out of `sender_text`; the previous message is still read, but as context, so a pack that relies on this should hold or check text under a quote header that doesn't match a real earlier message.
 
 A yes-or-no question can carry `criteria: {"true": ..., "false": ...}`, sent as the decision model's noul criteria. A question with `report_only: true` is asked and kept in the check record but routes nothing. `one_drug_per_email: true` holds an email whose approved claims and safety texts belong to more than one medicine; the code decides, from the same medicine names. Without these keys a pack works as described above; the public packs don't set them. Tests: `tests/test_structured_state.py`.
 

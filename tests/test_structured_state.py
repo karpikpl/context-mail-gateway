@@ -28,28 +28,44 @@ def test_the_model_reads_json_with_the_blocks_and_the_senders_words(spy):
     state = json.loads(spy.calls[0])
     assert state["approved_blocks"] == [{"id": "PA-IND-01", "kind": "claim", "drug": "Product A"},
                                         {"id": "PA-ISI-01", "kind": "safety", "drug": "Product A"}]
-    words = state["rep_own_words"]
+    words = state["sender_text"]
     assert "[APPROVED CLAIM PA-IND-01 \u00b7 Product A]" in words and "[APPROVED SAFETY PA-ISI-01 \u00b7 Product A]" in words
     assert IND not in words and "Moss" not in words and "See you Monday." in words
-    assert "quoted_earlier_messages" not in state
+    assert "context_previous_message" not in state
     assert v.model_state == spy.calls[0]
     assert "Moss" not in v.review_text and "[APPROVED CLAIM PA-IND-01" in v.review_text
 
 
-def test_a_quoted_message_is_kept_apart_from_the_senders_words(spy):
+def test_the_previous_message_is_context_only_and_older_ones_are_left_out(spy):
     body = ("Thursday works.\n\nOn Mon, 7 Dec 2026 at 10:02, Dr. Moss <dr.moss@clinic.example> wrote:\n"
-            "> Can Product A be taken by teenagers?\n")
+            "> Can Product A be taken by teenagers?\n>\n"
+            "> On Sun, 6 Dec 2026 at 09:00, Sam Rivera <sam@rep.example> wrote:\n>> An older message.\n")
     Checker(client=spy, pack=pack()).check("Re: question", body)
     state = json.loads(spy.calls[0])
-    assert "teenagers" not in state["rep_own_words"] and "Thursday works." in state["rep_own_words"]
-    assert "teenagers" in state["quoted_earlier_messages"]
+    assert "teenagers" not in state["sender_text"] and "Thursday works." in state["sender_text"]
+    ctx = state["context_previous_message"]
+    assert ctx["note"] == "context only, do not judge"
+    assert "teenagers" in ctx["text"] and "older message" not in ctx["text"]
     assert "moss@" not in spy.calls[0]
+
+
+def test_the_previous_message_stops_at_an_outlook_header_with_a_name():
+    from checker.check import previous_message
+    t = ("From: Ann Moss <[EMAIL1]> Sent: Wednesday 4:12 PM To: Sam <[EMAIL2]> Subject: Dose Is the dose different? "
+         "From: Sam Rivera <[EMAIL2]> Sent: Monday 9:02 AM To: Ann <[EMAIL1]> Subject: Visit See you.")
+    assert previous_message(t).endswith("Is the dose different?")
+
+
+def test_a_long_previous_message_is_capped():
+    from checker.check import PREVIOUS_CHARS, previous_message
+    out = previous_message("word " * 2000)
+    assert len(out) <= PREVIOUS_CHARS + 2 and out.endswith("\u2026")
 
 
 def test_a_block_without_a_known_medicine_has_none(spy):
     Checker(client=spy, pack=pack(block_drugs={})).check("", f"{IND}\n{ISI}")
     state = json.loads(spy.calls[0])
-    assert state["approved_blocks"][0]["drug"] is None and "[APPROVED CLAIM PA-IND-01]" in state["rep_own_words"]
+    assert state["approved_blocks"][0]["drug"] is None and "[APPROVED CLAIM PA-IND-01]" in state["sender_text"]
 
 
 def test_a_blocks_own_medicine_wins_over_the_packs_map(spy):
@@ -97,7 +113,7 @@ def test_a_report_only_question_routes_nothing():
 def test_a_yes_or_no_question_sends_its_criteria():
     from checker.model import questions_payload
     p = pack()
-    p["questions"].append({"id": "own_words", "type": "noul", "instructions": "Judge only rep_own_words.",
+    p["questions"].append({"id": "own_words", "type": "noul", "instructions": "Judge only sender_text.",
                            "criteria": {"true": "a drug claim", "false": "no drug claim"}, "route_if_true": "return"})
     out = questions_payload(p)
     assert out["own_words"]["criteria"] == {"true": "a drug claim", "false": "no drug claim"}
@@ -107,4 +123,4 @@ def test_a_yes_or_no_question_sends_its_criteria():
 def test_the_check_record_keeps_no_model_state(spy):
     v = Checker(client=spy, pack=pack()).check("", "Dr. Moss, Product A works for most adults.")
     rec = json.dumps(v.record())
-    assert "works for most" not in rec and "rep_own_words" not in rec
+    assert "works for most" not in rec and "sender_text" not in rec

@@ -55,6 +55,24 @@ CHUNK_CHARS = int(os.environ.get("CHUNK_CHARS", "60000"))
 _QUOTE_SEP = "\n\u241eQUOTED\u241e\n"
 _MARK = re.compile(r"\[APPROVED:([^\]]+)\]")
 
+# The previous message in a thread, as the model reads it in a structured state: context for what the
+# sender is answering, never judged. Verbatim (redacted), the first quoted message only, capped.
+CONTEXT_NOTE = "context only, do not judge"
+PREVIOUS_CHARS = int(os.environ.get("PREVIOUS_CHARS", "1500"))
+# Where the next earlier message starts inside quoted text, after whitespace is collapsed.
+_NEXT_MESSAGE = re.compile(r"\s(?:From: [^\n]{0,80}?(?:\[EMAIL\d+\]|\S+@\S+)>?\s+(?:Sent|Date):|On [^\n]{4,200}? wrote:)")
+
+
+def previous_message(quoted_text: str) -> str:
+    """The most recent quoted message: quoted text up to where the next earlier one starts, at most
+    PREVIOUS_CHARS characters. Older messages in the chain are left out of the model's state."""
+    text = quoted_text.strip()
+    if not text:
+        return ""
+    m = _NEXT_MESSAGE.search(text, 20)
+    text = text[:m.start()] if m else text
+    return text if len(text) <= PREVIOUS_CHARS else text[:PREVIOUS_CHARS].rsplit(" ", 1)[0] + " …"
+
 
 _OCI_PACKS: dict[str, tuple[Path, str]] = {}
 
@@ -236,8 +254,9 @@ class Checker:
 
     def _model_state(self, ap: approved.ApprovedResult, redacted: str, blocks: list[approved.Block]) -> tuple[str, list[str]]:
         """(the text a reviewer reads, the pieces the model reads). Plain packs: the redacted text, in
-        pieces only when it is too long. Structured: JSON with the approved blocks the email carries
-        and the sender's own words, the masked text marked "[APPROVED CLAIM <id> · <drug>]"."""
+        pieces only when it is too long. Structured: JSON with the approved blocks the email carries,
+        the sender's text with each block as a marker ("[APPROVED CLAIM <id> · <drug>]"), and the
+        previous message in the thread as context only (see `previous_message`)."""
         if not self.structured:
             pieces = self._chunks(redacted) if "chunk" in self.defences else [redacted]
             return redacted, pieces
@@ -247,23 +266,22 @@ class Checker:
             return _MARK.sub(lambda m: approved.marker(m.group(1), *info.get(m.group(1), ("", ""))), text)
 
         own, _, quoted_text = redacted.partition(_QUOTE_SEP.strip("\n"))
-        own, quoted_text = rich(own.strip()), rich(quoted_text.strip())
+        own, previous = rich(own.strip()), previous_message(rich(quoted_text.strip()))
         listed = [{"id": i, "kind": info.get(i, ("", ""))[0], "drug": info.get(i, ("", ""))[1] or None}
                   for i in ap.exact]
-        review = own + (f"\n\nQuoted earlier messages:\n{quoted_text}" if quoted_text else "")
+        review = own + (f"\n\nPrevious message (context only):\n{previous}" if previous else "")
 
-        def state(own_part: str, quoted_part: str) -> str:
-            d: dict = {"approved_blocks": listed, "rep_own_words": own_part}
-            if quoted_part:
-                d["quoted_earlier_messages"] = quoted_part
+        def state(text: str) -> str:
+            d: dict = {"approved_blocks": listed, "sender_text": text}
+            if previous:
+                d["context_previous_message"] = {"note": CONTEXT_NOTE, "text": previous}
             return json.dumps(d, ensure_ascii=False)
 
-        whole = state(own, quoted_text)
+        whole = state(own)
         if "chunk" not in self.defences or len(whole) <= self.chunk_chars:
             return review, [whole]
-        # Too long for one call: the sender's words in pieces, then the quoted messages in pieces.
-        return review, [state(c, "") for c in self._chunks(own)] + [state("", c) for c in self._chunks(quoted_text)
-                                                                   if quoted_text]
+        # Too long for one call: the sender's text in pieces, each with the same context.
+        return review, [state(c) for c in self._chunks(own)]
 
     def _redact(self, ap: approved.ApprovedResult, state: str) -> str:
         if not self.structured:
