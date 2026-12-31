@@ -1,6 +1,9 @@
 // Everything in the gateway's own resource group. See ../main.bicep for why.
 param location string
 param tags object
+@minValue(30)
+@maxValue(730)
+param logRetentionDays int = 30
 param gatewayImage string
 param foundryEndpoint string
 param decisionDeployment string
@@ -55,7 +58,7 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: 'log-cmg-${suffix}'
   location: location
   tags: tags
-  properties: { sku: { name: 'PerGB2018' }, retentionInDays: 30 }
+  properties: { sku: { name: 'PerGB2018' }, retentionInDays: logRetentionDays }
 }
 
 resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {

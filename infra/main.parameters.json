@@ -28,6 +28,8 @@
     "alertEmail": { "value": "${ALERT_EMAIL=}" },
     "alertFrequency": { "value": "${ALERT_FREQUENCY=PT15M}" },
     "budgetUsd": { "value": "${BUDGET_USD=0}" },
+    "logRetentionDays": { "value": "${LOG_RETENTION_DAYS=30}" },
+    "workloadTag": { "value": "${WORKLOAD_TAG=}" },
     "officerApiClientId": { "value": "${OFFICER_API_CLIENT_ID=}" },
     "officerImage": { "value": "${SERVICE_OFFICER_IMAGE_NAME=}" }
   }

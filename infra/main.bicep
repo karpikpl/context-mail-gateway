@@ -81,6 +81,10 @@ param alertEmail string = ''
 param alertFrequency string = 'PT15M'
 @description('With alertEmail: a monthly budget in USD on the gateway resource group, with notices at 80% spent and 100% forecast. 0: no budget.')
 param budgetUsd string = '0'
+@description('Days the Log Analytics workspace keeps the gateway logs (30 to 730).')
+param logRetentionDays string = '30'
+@description('Optional. A value for a workload tag on the resource group and every resource, for an inventory or cost report. Empty: no such tag.')
+param workloadTag string = ''
 
 @description('Officer API: client ID of its Entra app registration (infra/officer-app.sh). Empty: no officer API')
 param officerApiClientId string = ''
@@ -99,7 +103,7 @@ param noticeTransport string = 'smtp'
 @allowed([ 'smtp', 'graph' ])
 param relayTransport string = 'smtp'
 
-var tags = { 'azd-env-name': environmentName, app: 'context-mail-gateway' }
+var tags = union({ 'azd-env-name': environmentName, app: 'context-mail-gateway' }, empty(workloadTag) ? {} : { workload: workloadTag })
 
 resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   name: resourceGroupName
@@ -118,6 +122,7 @@ module gateway 'modules/gateway.bicep' = {
   params: {
     location: location
     tags: tags
+    logRetentionDays: int(logRetentionDays)
     gatewayImage: gatewayImage
     foundryEndpoint: 'https://${foundryAccountName}.services.ai.azure.com'
     decisionDeployment: decisionDeployment
