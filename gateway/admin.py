@@ -6,11 +6,12 @@
     python gateway/admin.py reveal <hold-id> <officer> <reason> # the original, logged
     python gateway/admin.py archive <hold-id>...                # test data out of the live store, kept
 
-A reviewer sees the redacted text, the same text the model read (names with a
-title, email addresses, phone numbers and ten-digit IDs replaced by tokens),
-and the reasons. The original is kept for release. Showing it is a separate,
-logged action that needs a reason. Redaction is pattern based: names without
-a title, and identifiers in other formats, get through.
+`list` shows the redacted text the model read (names from the headers,
+greetings, signatures and titles, email addresses, phone numbers and ten-digit
+IDs replaced by tokens) and the reasons. The original is kept for release.
+Showing it is a separate, logged action that needs a reason. Redaction is rule
+based: a name with none of those cues, and identifiers in other formats, get
+through.
 
 Uses the same settings as the gateway (HOLD_STORE, HOLD_BLOB_URL, and for
 release DELIVERY with RELAY_HOST and the certificate, or with

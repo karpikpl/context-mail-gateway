@@ -10,7 +10,7 @@ The model answers questions. The code decides. This page covers the order of the
 | 2. Approved text | `checker/approved.py` | No | Return, if an approved block was edited or a claim has no required safety or risk text |
 | 3. Reveal | `checker/normalise.py` | No | Undoes base64, quoted-printable, ROT13, look-alike letters, leetspeak, invisible characters, split words; notes each trick |
 | 4. Stage 0 | `checker/rules.py`, `checker/check.py` | No | Hold: a pack rule (patient identifier, Social Security number), text addressed to a model, hidden text, an unreadable file or image, a language the check doesn't read, an encoding trick. The model is not called |
-| 5. Redaction | `checker/redact.py` | No | Names with a title, email addresses, phone numbers and ten-digit IDs become tokens |
+| 5. Redaction | `checker/redact.py` | No | Names from the headers, after a greeting, in a signature and after a title, email addresses, phone numbers and ten-digit IDs become tokens (`python -m checker.show_model_input`) |
 | 6. Decision model | `checker/model.py` | Yes | Probabilities only |
 | 7. Routing | `checker/routing.py` | No | Send, return, or hold in one of the pack's queues. Strictest wins |
 

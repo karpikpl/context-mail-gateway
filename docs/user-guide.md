@@ -33,7 +33,7 @@ Some things are always held for a person, without a model call: hidden text, fil
 
 A reviewer sees a held email as **redacted text**: names with a title, email addresses, phone numbers and ten-digit IDs are replaced by tokens. With it come the queue, when it arrived and the reasons (what was flagged, why, and what the rep should change). Who it is from and to depends on where the reviewer reads it: through the [officer API](officer-api.md), which a CRM or review screen calls with the `Holds.Review` role, the reviewer also sees the sender's address and the recipients' names and addresses, because that role can release the email to them; the command line (`list`) gives only how many recipients.
 
-The model never sees an address. It reads the same redacted text, with the email addresses in the subject and body already replaced by tokens, and it is never given the sender's or the recipients' addresses.
+The model never sees an address, and it sees fewer names than the reviewer: its text also has the names from the headers, after a greeting and in a signature replaced, wherever they appear, and it is never given the sender's or the recipients' addresses. `python -m checker.show_model_input <file.eml>` prints what it receives.
 
 | Action | What it does |
 | --- | --- |
@@ -43,7 +43,7 @@ The model never sees an address. It reads the same redacted text, with the email
 
 In this repo the reviewer's screen is a command (`python gateway/admin.py list | release | reject | reveal`); there is no officer UI. A CRM or case tool can build its screen over the same store. See [exchange-handoff.md](exchange-handoff.md#holds-list-release-reject-reveal).
 
-Redaction is pattern based. Names without a title, and identifiers in other formats, get through, to the model and to the reviewer.
+Redaction is rule based. For the model, a name with none of those cues (a colleague named only in a sentence) and identifiers in other formats get through. Reviewers see names without a title.
 
 ## Recipients
 

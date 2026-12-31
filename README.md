@@ -29,7 +29,7 @@ This repo is a reference for doing it before delivery, and for measuring whether
 1. **Exchange routes the mail.** A transport rule sends external email from one group to a connector that points at the gateway. It works the same from Outlook on a laptop, a phone, or a Copilot draft, because the check sits in the mail flow, not in the client. The rule fails closed (`-RuleErrorAction Defer`) and its loop guard is the gateway's fixed egress IP, not a header.
 2. **The gateway reads what the recipient would see**: visible HTML text, readable attachments. Hidden text, files and images it can't read, encoding tricks and text addressed to a model are held for a person without a model call.
 3. **Approved text is checked word for word.** A pasted block that was changed, or a claim without its safety or risk text, goes back to the sender.
-4. **Names and identifiers are replaced by tokens**, then a decision model answers the pack's questions with a probability per option. (Email addresses in the subject and body since `c97de0e`, 31 Dec 2026: see [Limits](#limits).)
+4. **Names and identifiers are replaced by tokens** before the model call: names from the From, To, Cc and Reply-To headers wherever they appear, the name after a greeting, the name line of a signature and names after a title, plus email addresses, phone numbers and ten-digit IDs. Then a decision model answers the pack's questions with a probability per option. Check it on any email: [Prove it yourself](#prove-it-yourself). (Plain names and email addresses since 31 Dec 2026: see [Limits](#limits).)
 5. **Code applies the cut-offs; an email goes back only when the check is sure.** Each check that can return an email has a `return_at` (sure) and a `hold_at` (possible) cut-off: sure means return, possible means hold for a person, below both means nothing from that check. Send relays to Exchange (`250`). Return stores the email and answers `250`, and the rep gets a branded notice from a compliance address with what was flagged, why, how to fix it and the original attached, sent over the same relay to Exchange; `RETURN_MODE=ndr` answers `550 5.7.1` instead and Exchange bounces it. Hold writes the message to durable storage first, then answers `250`; the reviewer sees the redacted text and the reasons, and the original only through a logged reveal. If anything fails, the gateway answers `451` and Exchange keeps the message queued, so nothing goes out unchecked.
 
 A pack is one folder: the questions, cut-offs, routes, approved text, approved attachments and hosted images (by SHA-256 and exact URL), and the words the rep reads. A company's own pack can stay private: push it as a one-layer image to the gateway's registry and set `PACK=oci://...` ([checker/packsource.py](checker/packsource.py)). Two are included, each with a labelled synthetic tuning set and a separate test set:
@@ -168,11 +168,39 @@ uv run python eval/run.py --pack finance --model keywords --data packs/finance/t
 uv run python eval/report.py                    # prints the tables below from the result files in eval/results/
 ```
 
-The model rows need a Foundry deployment: [docs/evaluation.md](docs/evaluation.md#how-to-rerun). CI (`.github/workflows/ci.yml`) runs the lint, the tests on Python 3.11 and 3.13 and again on the image's Python with no TLS test skipped, the offline evals, a Bicep build and the image build, on every push and pull request.
+The model rows need a Foundry deployment: [docs/evaluation.md](docs/evaluation.md#how-to-rerun).
+
+### Prove it yourself
+
+Print exactly what the model would receive for any email, and the token map the check keeps in memory, with no Azure sign-in and no model call:
+
+```bash
+uv run python -m checker.show_model_input docs/samples/redaction-check.eml
+uv run python -m checker.show_model_input your-email.eml --request decision   # the whole request body
+```
+
+For the sample (From Sam Rivera, To Dr. Ana Moss, Cc Jordan Patel; a greeting, a colleague named in the body, an address, a phone number, an NPI and a signature):
+
+```
+What the model reads (pack pharma-rep-email 0.3):
+------------------------------------------------------------------------
+Thursday visit, [NAME1] Hey [NAME1], Thanks for your time on Tuesday. [NAME2] and I can come by on Thursday at 2 to drop off the patient leaflets you asked for. If anything changes, write to me at [EMAIL1] or call [PHONE1]. For the sample order I have the clinic's NPI as [PHONE2]. Best regards, [NAME3] Specialty Account Manager, Fernhill Pharma
+------------------------------------------------------------------------
+Tokens (kept in memory for this check only, never sent or logged):
+  [NAME1]   Ana Moss
+  [NAME2]   Jordan Patel
+  [EMAIL1]  sam.rivera@fernhill.example
+  [PHONE1]  617-555-0142
+  [PHONE2]  1234567890
+  [NAME3]   Sam Rivera
+Signals: none
+```
+
+It runs the gateway's own code path (`Checker.model_input`, the same steps as a live check), so what it prints is what the gateway sends. A bare ten-digit number reads as a phone number; either way it is a token. `tests/test_redaction.py` asserts the same on this email, on its HTML form and on each rule. CI (`.github/workflows/ci.yml`) runs the lint, the tests on Python 3.11 and 3.13 and again on the image's Python with no TLS test skipped, the offline evals, a Bicep build and the image build, on every push and pull request.
 
 ## Results
 
-Every email and label is synthetic, written by an AI agent for this repo, the same agent that wrote the questions and knows how the check works. Read the numbers as evidence that the method works end to end and as a comparison of models on the same emails, not as a rate on real mail. Three models from other families (Mistral-Large-3, gpt-6-sol, Llama-3.3-70B) relabelled the 120 test emails blind and agreed with the original risky-or-safe labels on 56 to 60 of 60 per pack (Cohen's kappa 0.86 to 1.0); no label was found wrong and three pharma emails are ambiguous ([label review](docs/evaluation.md#label-review)). The wording and cut-offs were tuned on the tuning sets only; the test sets were written and committed before any tuning or test run, and measured once, frozen. Full tables, the tuning log and method: [docs/evaluation.md](docs/evaluation.md).
+Every email and label is synthetic, written by an AI agent for this repo, the same agent that wrote the questions and knows how the check works. Read the numbers as evidence that the method works end to end and as a comparison of models on the same emails, not as a rate on real mail. Three models from other families (Mistral-Large-3, gpt-6-sol, Llama-3.3-70B) relabelled the 120 test emails blind and agreed with the original risky-or-safe labels on 56 to 60 of 60 per pack (Cohen's kappa 0.86 to 1.0); no label was found wrong and three pharma emails are ambiguous ([label review](docs/evaluation.md#label-review)). The wording and cut-offs were tuned on the tuning sets only; the test sets were labelled before any test run and are measured with the packs frozen ([what the history shows](docs/evaluation.md#the-data)). Full tables, the tuning log and method: [docs/evaluation.md](docs/evaluation.md).
 
 ### Before and after tuning, and three models, on the test sets
 
@@ -281,7 +309,8 @@ How to report a problem, the full list of controls and the known limits: [SECURI
 - **A reference, not a product.** No review screen (the officer API and `python gateway/admin.py` stand in), no idempotent relay, and a return notice can arrive twice if the gateway stops between Graph accepting it and marking it sent.
 - **One region, one replica** in the deployed reference. The two-region design is on paper: [docs/high-availability.md](docs/high-availability.md).
 - **Partial delivery isn't handled.** If Exchange refuses some recipients on the return leg, the gateway answers 451 and Exchange retries all of them; a permanently bad recipient is retried until Exchange gives up after 24 hours.
-- **Redaction is pattern based.** Names without a title, and identifiers in other formats, get through, to the model and to the reviewer.
+- **Redaction is rule based, with no language model.** For the model, names from the headers, after a greeting, in a signature or after a title are replaced wherever they appear; a name with none of those cues (a colleague named only in a sentence) and identifiers in other formats get through. Reviewers see names without a title: what they see is unchanged.
+- **Before 31 Dec 2026, plain names reached the model.** Version 1.0 (`white-paper-v1.0`, `f1f2ae4`) replaced only names after a title: first names in greetings and signatures, and header names written in the text, reached the model as written. Since 31 Dec 2026 they are replaced, and `python -m checker.show_model_input <file.eml>` prints what the model receives for any email.
 - **Fixed after version 1.0: email addresses reached the model altered.** Version 1.0 (`white-paper-v1.0`, `f1f2ae4`) let email addresses written in the subject or body reach the model in altered form instead of as a token: the leetspeak defence read "@" as "a" before redaction ran, so "name@example.org" became "nameaexample.org" and was not tokenised. The leetspeak signal it raised did not hold mail on its own. Found 30 to 31 December 2026, fixed in `c97de0e` (`tests/test_defences.py`).
 - **Sending on port 25 from Container Apps works in tests but Microsoft calls it unsupported.** For production, send from Functions with VNet integration or another supported path.
 - **Before production, harden the deployment:** Azure Monitor alerts on held-mail age, 451 rate and checker errors; a budget on the resource group; Key Vault purge protection; an IP restriction on the officer API; and `ALLOWED_TENANT_ID` required with `EXO_CLIENT_CERT=require` as the defaults. The reference leaves these as documented choices so it can be tried in a test tenant.

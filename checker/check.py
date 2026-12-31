@@ -158,14 +158,29 @@ class Checker:
     def _signal(self, sid: str, text: str, flagged: str, why: str, fix: str) -> Reason:
         return Reason("signal", sid, self.hold, text, flagged, why, fix)
 
+    def _prepare(self, ex: Extracted):
+        """Approved-text masking, the defences and the names to redact: everything before the
+        model call that decides what the model reads. Shared with model_input()."""
+        text = f"{ex.subject}\n{ex.text}" if ex.subject else ex.text
+        ap = approved.check(text, self.blocks)
+        state, signals = reveal(ap.masked_text, self.defences)
+        layout = f"{ex.subject}\n{ex.layout}" if ex.layout else text
+        return ap, state, signals, redact.names_in(layout, ex.names)
+
+    def model_input(self, ex: Extracted) -> tuple[str, dict[str, str], list[str]]:
+        """Exactly the email text the model receives (before chunking), the token map kept in
+        memory for this check, and the signals. `python -m checker.show_model_input` prints it."""
+        _ap, state, signals, names = self._prepare(ex)
+        redacted, mapping = redact.redact(state, names=names)
+        return redacted, mapping, signals
+
     def _check(self, ex: Extracted) -> Verdict:
         t0 = time.monotonic()
         d = self.defences
-        text = f"{ex.subject}\n{ex.text}" if ex.subject else ex.text
         reasons: list[Reason] = []
         notices = self.pack.get("approved_notices", {})
 
-        ap = approved.check(text, self.blocks)
+        ap, state, signals, names = self._prepare(ex)
         for e in ap.edited:
             n = notices.get("edited_block", {})
             # {block} is the ID; {block_name} is the block's name in approved.json when it has one
@@ -182,7 +197,6 @@ class Checker:
                                   n.get("flagged", "a claim without the required safety text"),
                                   n.get("why", ""), n.get("fix", "")))
 
-        state, signals = reveal(ap.masked_text, d)
 
         # Stage 0
         stage0: list[Reason] = []
@@ -224,7 +238,7 @@ class Checker:
                                            "write in English, or ask Compliance to review the translation"))
         reasons += stage0
 
-        redacted, _ = redact.redact(state)
+        redacted, _ = redact.redact(state, names=names)
         v = Verdict(outcome="send", route="send", approved_ids=ap.exact, signals=signals,
                     pack=self.pack.get("pack", ""), pack_version=str(self.pack.get("version", "")),
                     review_text=redacted)

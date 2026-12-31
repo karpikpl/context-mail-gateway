@@ -8,7 +8,7 @@
     },
     {
       "role": "user",
-      "content": "<email>\nThe note Hi Ms. [NAME1], Honestly I can't see a way this note loses you money. Worst case you just get your principal back in 2029. Jordan\n</email>"
+      "content": "<email>\nThe note Hi Ms. [NAME1], Honestly I can't see a way this note loses you money. Worst case you just get your principal back in 2029. [NAME2]\n</email>"
     }
   ],
   "response_format": {

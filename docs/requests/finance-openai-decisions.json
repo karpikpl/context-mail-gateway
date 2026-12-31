@@ -1,7 +1,7 @@
 {
   "_request": "POST {endpoint}/openai/v1/decisions",
   "model": "<gpt-6-luna-deployment>",
-  "input": "The note Hi Ms. [NAME1], Honestly I can't see a way this note loses you money. Worst case you just get your principal back in 2029. Jordan",
+  "input": "The note Hi Ms. [NAME1], Honestly I can't see a way this note loses you money. Worst case you just get your principal back in 2029. [NAME2]",
   "questions": [
     {
       "type": "choice",

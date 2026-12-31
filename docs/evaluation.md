@@ -31,7 +31,7 @@ The gateway sends an email back to the rep only when the check is sure, and hold
 
 For the email type, an email is returned only if the most likely type is a return type at or above that question's `return_at`; a return type below it is held. If no type reaches `accept_threshold`, the email is held. Checks that need a person (an unapproved use, an offer of value, a medical question, a complaint, an off-channel request) have one cut-off: at or above it, the email is held. The strictest route wins, with one exception: a close call gives way to a sure return, so the rep gets the email back with the fix instead of waiting for a person to confirm it. The word-for-word check of approved text and the pack's pattern rules don't use the model and work as before.
 
-A held email waits in durable storage. The reviewer sees the text the model read, with names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens, plus the reasons. The original is kept for release; showing it is a separate admin action that needs a reason and is recorded on the hold. The redaction is pattern based: names without a title, and identifiers in other formats, get through.
+A held email waits in durable storage. The reviewer sees the email with names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens, plus the reasons; the model's text also has the names from the headers, greetings and signatures replaced. The original is kept for release; showing it is a separate admin action that needs a reason and is recorded on the hold. The redaction is rule based: a name with none of those cues, and identifiers in other formats, get through.
 
 ## What is measured
 

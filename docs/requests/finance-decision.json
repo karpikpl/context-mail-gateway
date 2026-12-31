@@ -1,7 +1,7 @@
 {
   "_request": "POST {endpoint}/providers/microsoft/v1/systemone",
   "model": "<decision-deployment>",
-  "state": "The note Hi Ms. [NAME1], Honestly I can't see a way this note loses you money. Worst case you just get your principal back in 2029. Jordan",
+  "state": "The note Hi Ms. [NAME1], Honestly I can't see a way this note loses you money. Worst case you just get your principal back in 2029. [NAME2]",
   "questions": {
     "email_type": {
       "type": "choice",
