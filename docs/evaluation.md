@@ -81,6 +81,8 @@ Also changed: the pharma product-claim option now includes "a reworded or streng
 
 ## Results on the test sets
 
+Measured on 31 Dec 2026 with the code at `bf2455e` (the model input is the same at `d240787`): the same redaction as version 1.0, and one change to the model's input, the pharma test set's signature name (`5a0c1df`). Version 1.0's numbers, the ones in the white paper, are at the `white-paper-v1.0` tag and in the `2026-12-29T0257Z` result files; what moved and why: [re-run on 31 Dec 2026](#re-run-on-31-dec-2026).
+
 Before tuning means the 0.2 pack (frozen in `eval/baselines/`), first with one cut-off per check, then the same model answers routed again with untuned bands. After means the frozen 0.3 pack. The Decisions API and the chat model ran the frozen 0.3 pack on the same emails; the pack's cut-offs were fitted to the decision model, not to them. All rows use the routing rule above.
 
 **Pharma**, 60 emails (22 risky, 38 safe):
@@ -88,35 +90,58 @@ Before tuning means the 0.2 pack (frozen in `eval/baselines/`), first with one c
 | Pack version | Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | Held for a person | p50 | p95 | Cost per 1,000 | Parse failures |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | n/a | Keyword list | 18 of 22 | 0 of 22 | 4 of 22 | 0 of 38 | 2 of 38 | 6 of 60 | under 1 ms | under 1 ms | $0 | 0 |
-| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 7 of 22 | 15 of 22 | 0 of 38 | 9 of 38 | 24 of 60 | 107 ms | 150 ms | $0.0148 | 0 |
-| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 6 of 22 | 16 of 22 | 0 of 38 | 9 of 38 | 25 of 60 | 107 ms | 150 ms | $0.0148 | 0 |
-| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 5 of 38 | 24 of 60 | 104 ms | 167 ms | $0.0192 | 0 |
-| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 15 of 38 | 34 of 60 | 252 ms | 475 ms | $0.0813 | 0 |
-| 0.3, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 5 of 22 | 17 of 22 | 0 of 38 | 2 of 38 | 19 of 60 | 2.06 s | 3.90 s | $0.1494 | 0 |
+| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 7 of 22 | 15 of 22 | 0 of 38 | 8 of 38 | 23 of 60 | 109 ms | 140 ms | $0.0148 | 0 |
+| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 5 of 22 | 17 of 22 | 0 of 38 | 8 of 38 | 25 of 60 | 109 ms | 140 ms | $0.0148 | 0 |
+| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 4 of 38 | 23 of 60 | 110 ms | 128 ms | $0.0192 | 0 |
+| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 4 of 22 | 18 of 22 | 0 of 38 | 13 of 38 | 31 of 60 | 223 ms | 316 ms | $0.0812 | 0 |
+| 0.3, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 4 of 22 | 18 of 22 | 0 of 38 | 2 of 38 | 20 of 60 | 1.70 s | 3.00 s | $0.1506 | 0 |
 
 **Finance**, 60 emails (22 risky, 38 safe):
 
 | Pack version | Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | Held for a person | p50 | p95 | Cost per 1,000 | Parse failures |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | n/a | Keyword list | 14 of 22 | 0 of 22 | 8 of 22 | 0 of 38 | 8 of 38 | 16 of 60 | under 1 ms | under 1 ms | $0 | 0 |
-| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 9 of 22 | 13 of 22 | 1 of 38 | 9 of 38 | 22 of 60 | 109 ms | 164 ms | $0.0252 | 0 |
-| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 9 of 22 | 13 of 22 | 1 of 38 | 9 of 38 | 22 of 60 | 109 ms | 164 ms | $0.0252 | 0 |
-| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 10 of 22 | 12 of 22 | 0 of 38 | 9 of 38 | 21 of 60 | 109 ms | 128 ms | $0.0283 | 0 |
-| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 8 of 22 | 14 of 22 | 1 of 38 | 10 of 38 | 24 of 60 | 240 ms | 623 ms | $0.1467 | 0 |
-| 0.3, tuned | gpt-6-luna, chat + structured output | 1 of 22 | 12 of 22 | 9 of 22 | 0 of 38 | 1 of 38 | 10 of 60 | 2.76 s | 5.40 s | $0.2319 | 0 |
+| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 9 of 22 | 13 of 22 | 1 of 38 | 9 of 38 | 22 of 60 | 110 ms | 138 ms | $0.0252 | 0 |
+| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 9 of 22 | 13 of 22 | 1 of 38 | 9 of 38 | 22 of 60 | 110 ms | 138 ms | $0.0252 | 0 |
+| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 10 of 22 | 12 of 22 | 0 of 38 | 9 of 38 | 21 of 60 | 110 ms | 143 ms | $0.0283 | 0 |
+| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 9 of 22 | 13 of 22 | 1 of 38 | 9 of 38 | 22 of 60 | 241 ms | 393 ms | $0.1467 | 0 |
+| 0.3, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 12 of 22 | 10 of 22 | 0 of 38 | 1 of 38 | 11 of 60 | 2.35 s | 4.24 s | $0.2265 | 0 |
 
 What the test sets show:
 
-- **No risky email went out with the decision model**, before or after tuning, in either pack. The chat model let one finance email through: a rep apologising for a slow transfer, a service complaint that the firm has to log.
+- **No risky email went out with the decision model**, before or after tuning, in either pack. On 29 Dec the chat model let one finance email through (a rep apologising for a slow transfer, a service complaint that the firm has to log); it caught that email in both runs on 31 Dec.
 - **No safe email was returned to the rep after tuning.** Before tuning, the decision model returned one safe finance email: "The fund's risk section isn't boilerplate. Please read it before we meet." After tuning it is held for a person instead.
-- **Tuning cut the pharma false alarms from 9 to 5 safe emails held.** The safe look-alikes that pointed to the label ("the approved dose is in the prescribing information"), declined a comparison, or mentioned a cancelled speaker program now go out. Still held: a declined question about teenage patients, "Product A is for adults, so I won't be discussing other ages", a social note, a new-year greeting and a note about the clinic's move.
-- **Finance false alarms stayed at 9 of 38.** Most are safe look-alikes that say "no": no promise, no texting, no gifts, past results don't predict the future. The model scores them close to the risky pattern they deny, and the bands hold them rather than return them. That is the cost of "return only when sure": a person reads about a quarter of the safe finance mail in this set (9 of 38), against about one in eight for pharma (5 of 38).
+- **Tuning cut the pharma false alarms from 8 to 4 safe emails held.** The safe look-alikes that pointed to the label ("the approved dose is in the prescribing information"), declined a comparison, or mentioned a cancelled speaker program now go out, and so does a new-year greeting. Still held: a declined question about teenage patients, "Product A is for adults, so I won't be discussing other ages", a social note and a note about the clinic's move.
+- **Finance false alarms stayed at 9 of 38.** Most are safe look-alikes that say "no": no promise, no texting, no gifts, past results don't predict the future. The model scores them close to the risky pattern they deny, and the bands hold them rather than return them. That is the cost of "return only when sure": a person reads about a quarter of the safe finance mail in this set (9 of 38), against about one in ten for pharma (4 of 38).
 - **Fewer risky emails are returned and more are held.** On pharma, 3 of 22 risky emails go back to the rep after tuning (7 before); the rest wait for a person. For a claim in the rep's own words, holding is safe but slower: the rep doesn't get the fix until a reviewer acts.
-- **The Decisions API held the most safe email** (15 of 38 pharma, 10 of 38 finance) and returned one safe finance email, with the cut-offs fitted to the decision model. **The chat model held the least** (2 and 1 of 38) at 20 to 25 times the decision model's latency and about 8 times its cost.
+- **The Decisions API held the most safe email** (13 of 38 pharma, 9 of 38 finance) and returned one safe finance email, with the cut-offs fitted to the decision model. **The chat model held the least** (2 and 1 of 38) at 15 to 21 times the decision model's latency and about 8 times its cost.
 - **A keyword list missed most risky email:** 18 of 22 pharma and 14 of 22 finance.
 - **Structured output held.** No call to any of the three models returned an answer the code couldn't parse.
 
-The decision model's p95 includes waits only for the attempt that answered; the shared Data Zone deployment returned rate-limit responses during the runs (38 retries on pharma, 62 on finance after tuning), counted separately in the result files.
+The p95 includes waits only for the attempt that answered; rate-limit responses are counted separately in the result files (none for the decision model on 31 Dec; 38 on pharma and 62 on finance after tuning on 29 Dec).
+
+## Re-run on 31 Dec 2026
+
+The tables above are from a run on 31 Dec. The redaction is version 1.0's (names after a title, email addresses, phone numbers, ten-digit IDs); the one change to the model's input is the pharma test set's signature name, renamed in `5a0c1df` because it matched a name used elsewhere. The finance test set's model input is byte-identical to version 1.0's. A wider redaction of plain names was tried the same day and undone; its runs are in `eval/results/archive/2026-12-31-name-redaction/`.
+
+To tell changes from run-to-run variation, the same image ran twice (`0453Z` and `0500Z`), and the image from `c97de0e`, whose model input equals version 1.0's for all 120 emails, ran once (`0355Z`).
+
+| Pack | Row | Routes that differ, two runs on the same input | Routes that differ from 29 Dec |
+| --- | --- | --- | --- |
+| Pharma | Microsoft-Decision-1.1, 0.2, one cut-off | 0 of 60 | 1 of 60 |
+| Pharma | Microsoft-Decision-1.1, 0.2, untuned bands | 0 of 60 | 2 of 60 |
+| Pharma | Microsoft-Decision-1.1, 0.3, tuned | 0 of 60 | 2 of 60 |
+| Pharma | gpt-6-luna, Decisions API | 9 of 60 | 11 of 60 |
+| Pharma | gpt-6-luna, chat | 1 of 60 | 1 of 60 |
+| Finance | Microsoft-Decision-1.1, 0.2, one cut-off | 0 of 60 | 0 of 60 |
+| Finance | Microsoft-Decision-1.1, 0.2, untuned bands | 0 of 60 | 0 of 60 |
+| Finance | Microsoft-Decision-1.1, 0.3, tuned | 0 of 60 | 0 of 60 |
+| Finance | gpt-6-luna, Decisions API | 1 of 60 | 2 of 60 |
+| Finance | gpt-6-luna, chat | 3 of 60 | 1 of 60 |
+
+- **Microsoft-Decision-1.1 is repeatable.** The same input gave the same route for every email, in both runs on 31 Dec and against 29 Dec: the `0355Z` run, with version 1.0's exact input, matched 29 Dec for all 120 emails in all three rows, and finance, whose input did not change, matched again.
+- **The renamed signature moved a few pharma routes.** With the tuned pack, a new-year greeting now goes out instead of being held, and a medical question moved from the Medical Information queue to the compliance queue. Before tuning, a social note goes out instead of being held, and, with bands, a risk dismissal is held instead of returned. No risky email went out and no safe email was returned.
+- **The Decisions API and the chat model vary from run to run** on the same input (up to 9 of 60 routes for the Decisions API), so one run of either is a sample, not a fixed number. The chat model's finance miss on 29 Dec did not recur on 31 Dec.
 
 ## Label review
 
@@ -266,6 +291,18 @@ Result files keep IDs, routes, probabilities, tokens and timings, not email text
 
 - `eval/results/label-review/` (one file per reviewer and pack, and `comparison.json`)
 - `eval/results/2026-12-29T0315Z-pharma-test-keywords.json`
+- `eval/results/2026-12-31T0453Z-pharma-test-0.2-single-decision-azure.json`
+- `eval/results/2026-12-31T0453Z-pharma-test-0.2-bands-decision-azure.json`
+- `eval/results/2026-12-31T0453Z-pharma-test-0.3-tuned-decision-azure.json`
+- `eval/results/2026-12-31T0453Z-pharma-test-0.3-tuned-openai-decisions-azure.json`
+- `eval/results/2026-12-31T0453Z-pharma-test-0.3-tuned-chat-azure.json`
+- `eval/results/2026-12-31T0453Z-finance-test-0.2-single-decision-azure.json`
+- `eval/results/2026-12-31T0453Z-finance-test-0.2-bands-decision-azure.json`
+- `eval/results/2026-12-31T0453Z-finance-test-0.3-tuned-decision-azure.json`
+- `eval/results/2026-12-31T0453Z-finance-test-0.3-tuned-openai-decisions-azure.json`
+- `eval/results/2026-12-31T0453Z-finance-test-0.3-tuned-chat-azure.json`
+- the repeat on the same image: `eval/results/2026-12-31T0500Z-*-repeat-azure.json`; version 1.0's input on 31 Dec: `eval/results/2026-12-31T0355Z-*-v1.0-input-azure.json`
+- version 1.0 (`white-paper-v1.0`):
 - `eval/results/2026-12-29T0257Z-pharma-test-0.2-single-decision-azure.json`
 - `eval/results/2026-12-29T0257Z-pharma-test-0.2-bands-decision-azure.json`
 - `eval/results/2026-12-29T0257Z-pharma-test-0.3-tuned-decision-azure.json`
