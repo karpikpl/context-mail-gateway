@@ -88,14 +88,23 @@ def with_audit_header(content: bytes, value: str) -> bytes:
     return nl.join(kept + [f"{AUDIT_HEADER}: {value}".encode()]) + nl + nl + body
 
 
-def returned_findings(record: dict, pack: dict | None = None) -> list[dict]:
-    """Up to three findings for the rep's notice, from a check's reasons, in the
-    plain words the reviewer reads (checker/explain.py): with the pack, a model
-    finding reads "A use the label doesn't include", not its scores."""
+def returned_findings(record: dict, pack: dict | None = None, every: bool = False) -> list[dict]:
+    """The findings for the rep's notice, from a check's reasons, in the plain
+    words the reviewer reads (checker/explain.py): with the pack, a model
+    finding reads "A use the label doesn't include", not its scores.
+
+    By default, the reasons that set the route, at most three. `every`, for a
+    reviewer's return: every finding, the ones that set the route first, so a
+    rep who fixes the medical question also fixes the changed safety text and
+    isn't returned again for it."""
     from checker.explain import explain
     reasons = record.get("reasons") or []
     route = record.get("route")
-    picked = [r for r in reasons if r.get("route") == route] or reasons
+    if every:
+        picked = [r for r in reasons if r.get("route") == route] + \
+                 [r for r in reasons if r.get("route") not in (route, "send")]
+    else:
+        picked = [r for r in reasons if r.get("route") == route] or reasons
     out, seen = [], set()
     for r in picked:
         e = explain(r, record, pack)
@@ -104,7 +113,7 @@ def returned_findings(record: dict, pack: dict | None = None) -> list[dict]:
             continue
         seen.add(key)
         out.append({"flagged": key, "why": e["why"], "fix": e["fix"]})
-    return out[:3]
+    return out if every else out[:3]
 
 
 class _Decisions:
@@ -162,7 +171,7 @@ class _Decisions:
             n = notices.put("returned", h.mail_from, h.rcpt_tos, h.content, {
                 "check_id": h.record.get("check_id", h.id), "route": h.record.get("route", h.queue),
                 "pack": h.record.get("pack", ""), "pack_version": h.record.get("pack_version", ""),
-                "findings": returned_findings(h.record, pack), "reviewer_note": reason.strip(), "hold_id": h.id})
+                "findings": returned_findings(h.record, pack, every=True), "reviewer_note": reason.strip(), "hold_id": h.id})
         except Exception:
             self._unclaim(h)
             raise

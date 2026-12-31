@@ -115,7 +115,7 @@ Body (all optional):
 
 ### `POST /api/holds/{id}/return`
 
-Does not send the email. The rep gets the gateway's branded notice ("Your email was not sent") from the compliance mailbox, with the reviewer's reason, the check's findings in the same words the reviewer reads (`title` as "Flagged", `why`, `fix`; never the model's scores) and the original attached. The notice is queued in the same store and sent by the gateway's notice worker within about `NOTICE_POLL_SECONDS`.
+Does not send the email. The rep gets the gateway's branded notice ("Your email was not sent") from the compliance mailbox, with the reviewer's reason first, then every finding of the check, the ones that set the route first, in the same words the reviewer reads (`title` as "Flagged", `why`, `fix`; never the model's scores), and the original attached. Every finding, not only the route's: a rep who fixed only the medical question would be returned again for changed safety text. The notice is queued in the same store and sent by the gateway's notice worker within about `NOTICE_POLL_SECONDS`.
 
 Body:
 

@@ -409,3 +409,38 @@ def test_an_automatic_return_notice_uses_the_same_words():
     assert out["findings"][1]["fix"] == "Remove them!"
     # Without a pack the stored text still reads as a sentence.
     assert notice_record(rec, verdict)["findings"][0]["flagged"] == "Email type unapproved_use at 0.97"
+
+
+def test_a_reviewer_return_lists_every_finding_the_route_first(api):
+    # A medical-information hold with changed safety text: the rep must hear about both,
+    # or fixing the question alone gets the email returned again.
+    from gateway.notices import render
+    record = {"check_id": "c4", "route": "hold_medical_information", "answers": {"email_type": {"medical_question": 0.66}},
+              "reasons": [{"source": "approved", "id": "PA-ISI-01", "route": "return", "text": "approved text PA-ISI-01 was changed",
+                           "flagged": "the approved safety text for Product A was changed",
+                           "why": "approved text must go out word for word", "fix": "paste it without edits"},
+                          {"source": "model", "id": "email_type", "route": "hold_medical_information",
+                           "text": "email type medical_question at 0.66", "flagged": "", "why": "", "fix": ""}]}
+    h = api.store.put("hold_medical_information", "rep@example.com", ["dr@example.org"], RAW, record)
+    from checker.check import load_pack
+    from gateway import officer
+    officer.set_pack(load_pack("pharma"))
+    try:
+        assert call(api, "POST", f"/api/holds/{h.id}/return", token(), {"reason": "Send the question to Medical Information"})[0] == 200
+    finally:
+        officer.set_pack(None)
+    n = next(x for x in api.notices.items.values() if x.record.get("hold_id") == h.id)
+    assert [f["flagged"] for f in n.record["findings"]] == ["A medical question for Medical Information",
+                                                            "The approved safety text for Product A was changed"]
+    _, _, text = render(n, {})
+    assert text.index("Reviewer's note") < text.index("Finding 1") < text.index("Finding 2")
+    assert "  Fix: Paste it without edits." in text
+
+
+def test_a_checks_own_notice_keeps_the_findings_that_set_the_route():
+    from gateway.holds import returned_findings
+    rec = {"route": "return", "reasons": [
+        {"source": "rules", "id": f"R{i}", "route": "return", "text": f"r{i}", "flagged": f"finding {i}"} for i in range(5)] + [
+        {"source": "model", "id": "x", "route": "hold_compliance", "text": "soft", "flagged": "a close call", "soft": True}]}
+    assert [f["flagged"] for f in returned_findings(rec)] == ["Finding 0", "Finding 1", "Finding 2"]
+    assert len(returned_findings(rec, every=True)) == 6

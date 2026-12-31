@@ -281,7 +281,8 @@ def render(n: Notice, pack: dict) -> tuple[str, str, str]:
     """(subject, HTML, plain text). Addresses in it: the rep's own recipients only."""
     t = template(pack)
     ref = n.record.get("check_id", n.id)[:8]
-    findings = [{k: _sentence(v) for k, v in f.items()} for f in n.record.get("findings", [])[:3]]
+    # A check's notice carries at most three findings; a reviewer's return carries every one.
+    findings = [{k: _sentence(v) for k, v in f.items()} for f in n.record.get("findings", [])]
     attached = len(n.content) <= MAX_ATTACHMENT
     held = n.kind == "held"
     subject = "Your email is waiting for review" if held else "Your email was not sent"
