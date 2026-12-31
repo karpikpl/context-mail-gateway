@@ -1,26 +1,27 @@
-"""Approved text from a service, with a version check: the approved set.
+"""Approved text from a versioned store: the approved set.
 
-A pack's approved.json is fixed when the pack is built. With APPROVED_SET_URL set, the gateway loads
-its approved blocks from a service instead (for example the company's claims or content library).
-Every APPROVED_SET_POLL_SECONDS (default 30) it sends the version it holds, the set's SHA-256; the
-service answers 304 (unchanged) or the new set. A claim the company withdraws stops counting as
-approved text at the next version check after the service drops it, with no pack rebuild. The pack still
-supplies the questions, cut-offs, notices and approved images. Contract and example: docs/approved-set.md.
+A pack's approved.json is fixed when the pack is built. With APPROVED_SET_URL set, the gateway reads
+its approved blocks from Azure Blob Storage instead, where the company's content system publishes
+them (for example its claims library, each time its data changes). The pack still supplies the
+questions, cut-offs, notices and approved images. Contract and example: docs/approved-set.md.
 
-    GET <APPROVED_SET_URL>
-    X-Gateway-Key: <key>            from Key Vault (APPROVED_SET_KEY_SECRET_URI) or APPROVED_SET_KEY
-    If-None-Match: "<sha256>"       after the first load
-    200 {"sha256": "...", "blocks": [{"id", "kind", "text", "name"}, ...], "data_version": "..."}
-    304 unchanged
+The store holds a small pointer, `current.json`, and the sets it points to:
 
-The gateway recomputes the SHA-256 of the blocks (canonical JSON: each block's id, kind, text and
-name, a missing name read as "", keys sorted, no spaces, UTF-8) and keeps the last good set when a response is wrong, empty or
-fails. The key is never logged.
+    current.json          {"sha256", "data_version", "count", "set": "sets/<sha256>.json", "checked_at"}
+    sets/<sha256>.json    {"sha256", "data_version", "blocks": [{"id", "kind", "text", "name"}, ...]}
 
-Fail closed: while no set has been confirmed for APPROVED_SET_MAX_AGE_SECONDS (default 300), or
-before the first load, an email that matches an approved block (from the last set, or the pack's
-approved.json before the first) gets 451 and Exchange retries it. A stale set could still hold a
-claim the company has withdrawn. Email with no approved text is checked as usual.
+Every APPROVED_SET_POLL_SECONDS (default 30) the gateway sends the version of the pointer it holds
+(If-None-Match with its ETag), signed in with its managed identity. 304: unchanged. 200: a new pointer;
+when its sha256 differs from the set the gateway has, it reads that set, recomputes the SHA-256
+(canonical JSON: each block's id, kind, text and name, a missing name read as "", keys sorted, no
+spaces, UTF-8) and swaps it in. A wrong, empty or failed answer keeps the last good set.
+
+Fail closed: the publisher rewrites the pointer's `checked_at` at least every minute or so. When the
+pointer hasn't been checked for APPROVED_SET_MAX_AGE_SECONDS (default 300), when the gateway hasn't
+reached the store for that long, or before the first load, an email that matches an approved block
+(from the last set, or the pack's approved.json before the first) gets 451 and Exchange retries it:
+a stale set could still hold a claim the company has withdrawn. Email with no approved text is
+checked as usual.
 """
 from __future__ import annotations
 
@@ -31,14 +32,18 @@ import os
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 
 from checker.approved import Block
 
 log = logging.getLogger(__name__)
 KINDS = {"claim", "safety", "template"}
+STORAGE_SCOPE = "https://storage.azure.com/.default"
+BLOB_API = "2023-11-03"
 
 
 def canonical_sha256(blocks: list[dict]) -> str:
@@ -58,13 +63,40 @@ class ApprovedSet:
     data_version: str
 
 
-def parse(body: bytes) -> ApprovedSet:
-    """Validate a 200 response. Anything wrong raises BadSet and the last good set stays."""
+@dataclass(frozen=True)
+class Pointer:
+    sha256: str
+    data_version: str
+    set: str
+    checked_at: float   # epoch seconds: when the publisher last compared the set with its data
+
+
+def _json(body: bytes) -> dict:
     try:
         d = json.loads(body)
     except ValueError as e:
         raise BadSet("not JSON") from e
-    raw = d.get("blocks") if isinstance(d, dict) else None
+    if not isinstance(d, dict):
+        raise BadSet("not a JSON object")
+    return d
+
+
+def parse_pointer(body: bytes) -> Pointer:
+    d = _json(body)
+    try:
+        checked = datetime.fromisoformat(str(d["checked_at"])).timestamp()
+        p = Pointer(str(d["sha256"]), str(d.get("data_version") or ""), str(d["set"]), checked)
+    except (KeyError, ValueError) as e:
+        raise BadSet("a pointer without sha256, set and checked_at") from e
+    if len(p.sha256) != 64 or ".." in p.set or p.set.startswith("/") or "://" in p.set:
+        raise BadSet("a pointer with a bad sha256 or set path")
+    return p
+
+
+def parse(body: bytes) -> ApprovedSet:
+    """Validate a set. Anything wrong raises BadSet and the last good set stays."""
+    d = _json(body)
+    raw = d.get("blocks")
     if not isinstance(raw, list) or not raw:
         raise BadSet("no blocks")
     for b in raw:
@@ -79,63 +111,85 @@ def parse(body: bytes) -> ApprovedSet:
 
 
 class ApprovedSource:
-    def __init__(self, url: str, key: Callable[[], str], poll: float = 30.0, max_age: float = 300.0,
-                 get=None, clock=time.monotonic, timeout: float = 10.0):
-        self.url, self.key, self.poll, self.max_age, self.timeout = url, key, poll, max_age, timeout
+    def __init__(self, url: str, token: Callable[[], str] | None, poll: float = 30.0, max_age: float = 300.0,
+                 get=None, clock=time.monotonic, wall=time.time, timeout: float = 10.0):
+        self.url, self.token, self.poll, self.max_age, self.timeout = url, token, poll, max_age, timeout
         self._get = get or self._http_get
-        self._clock = clock
+        self._clock, self._wall = clock, wall
         self._lock = threading.Lock()
         self._set: ApprovedSet | None = None
-        self._confirmed: float | None = None   # clock time of the last 200 or 304
+        self._pointer: Pointer | None = None
+        self._etag: str | None = None
+        self._reached: float | None = None   # clock time of the last answer from the store
 
-    def _http_get(self, headers: dict) -> tuple[int, bytes]:
-        req = urllib.request.Request(self.url, headers=headers)  # noqa: S310 (https, checked in source_from_env)
+    def _http_get(self, url: str, headers: dict) -> tuple[int, bytes, dict]:
+        req = urllib.request.Request(url, headers=headers)  # noqa: S310 (https, checked in source_from_env)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:  # noqa: S310 (a configured https URL)
-                return r.status, r.read()
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:  # noqa: S310
+                return r.status, r.read(), {k.lower(): v for k, v in r.headers.items()}
         except urllib.error.HTTPError as e:
-            return e.code, b""
+            return e.code, b"", {}
+
+    def _headers(self) -> dict:
+        h = {"x-ms-version": BLOB_API, "Accept": "application/json"}
+        if self.token is not None:
+            h["Authorization"] = f"Bearer {self.token()}"
+        return h
 
     def refresh(self) -> bool:
-        """Ask once. True when the set is confirmed current (new or unchanged)."""
+        """Check the version once. True when the store answered and the set is current."""
         with self._lock:
-            current = self._set
-        headers = {"X-Gateway-Key": self.key(), "Accept": "application/json"}
-        if current is not None:
-            headers["If-None-Match"] = f'"{current.sha256}"'
+            current, etag = self._set, self._etag
         try:
-            status, body = self._get(headers)
-            if status == 304 and current is not None:
-                new = current
-            elif status == 200:
-                new = parse(body)
-            else:
-                raise BadSet(f"HTTP {status}")
-        except Exception as e:  # noqa: BLE001 (network, TLS, a bad body: keep the last good set)
+            headers = self._headers()
+            if etag and current is not None:
+                headers["If-None-Match"] = etag
+            status, body, rh = self._get(self.url, headers)
+            if status == 304:
+                with self._lock:
+                    self._reached = self._clock()
+                return True
+            if status != 200:
+                raise BadSet(f"pointer HTTP {status}")
+            pointer = parse_pointer(body)
+            new = current
+            if current is None or pointer.sha256 != current.sha256:
+                s_status, s_body, _ = self._get(urllib.parse.urljoin(self.url, pointer.set), self._headers())
+                if s_status != 200:
+                    raise BadSet(f"set HTTP {s_status}")
+                new = parse(s_body)
+                if new.sha256 != pointer.sha256:
+                    raise BadSet("the set's sha256 isn't the pointer's")
+        except Exception as e:  # noqa: BLE001 (network, sign-in, a bad body: keep the last good set)
             log.warning("approved set not refreshed: %s", f"{type(e).__name__}: {e}"[:200])
             return False
         with self._lock:
             changed = current is None or new.sha256 != current.sha256
-            self._set, self._confirmed = new, self._clock()
+            self._set, self._pointer, self._etag, self._reached = new, pointer, rh.get("etag"), self._clock()
         if changed:
             log.info("approved set loaded: %d blocks, sha256 %s, data version %s",
                      len(new.blocks), new.sha256[:12], new.data_version)
         return True
 
+    def _fresh(self, pointer: Pointer | None, reached: float | None) -> bool:
+        return (pointer is not None and reached is not None and self._clock() - reached <= self.max_age
+                and self._wall() - pointer.checked_at <= self.max_age)
+
     def current(self) -> tuple[ApprovedSet | None, bool]:
-        """(the last good set or None, whether it was confirmed within max_age)."""
+        """(the last good set or None, whether it counts as current)."""
         with self._lock:
-            s, at = self._set, self._confirmed
-        return s, at is not None and self._clock() - at <= self.max_age
+            s, p, r = self._set, self._pointer, self._reached
+        return s, self._fresh(p, r)
 
     def info(self) -> dict:
         """For the audit record: which set this check used, and how recently it was confirmed."""
         with self._lock:
-            s, at = self._set, self._confirmed
-        age = None if at is None else round(self._clock() - at, 1)
-        return {"source": "service", "sha256": s.sha256 if s else None, "data_version": s.data_version if s else None,
-                "blocks": len(s.blocks) if s else 0, "confirmed_seconds_ago": age,
-                "fresh": age is not None and age <= self.max_age}
+            s, p, r = self._set, self._pointer, self._reached
+        return {"source": "store", "sha256": s.sha256 if s else None, "data_version": s.data_version if s else None,
+                "blocks": len(s.blocks) if s else 0,
+                "checked_seconds_ago": None if p is None else round(self._wall() - p.checked_at, 1),
+                "reached_seconds_ago": None if r is None else round(self._clock() - r, 1),
+                "fresh": self._fresh(p, r)}
 
     def start(self) -> None:
         def loop():
@@ -149,16 +203,11 @@ def source_from_env() -> ApprovedSource | None:
     url = os.environ.get("APPROVED_SET_URL", "").strip()
     if not url:
         return None
-    if not url.startswith("https://") and os.environ.get("APPROVED_SET_ALLOW_HTTP") != "1":
-        raise SystemExit("APPROVED_SET_URL must be https (APPROVED_SET_ALLOW_HTTP=1 for local tests)")
-    uri = os.environ.get("APPROVED_SET_KEY_SECRET_URI", "").strip()
-    if uri:
-        from .delivery import SecretToken
-        key: Callable[[], str] = SecretToken(uri, ttl=float(os.environ.get("APPROVED_SET_KEY_TTL", "300")))
-    elif os.environ.get("APPROVED_SET_KEY"):
-        value = os.environ["APPROVED_SET_KEY"]
-        key = lambda: value  # noqa: E731
-    else:
-        raise SystemExit("APPROVED_SET_URL needs APPROVED_SET_KEY_SECRET_URI (Key Vault) or APPROVED_SET_KEY")
-    return ApprovedSource(url, key, poll=float(os.environ.get("APPROVED_SET_POLL_SECONDS", "30")),
+    host = urllib.parse.urlparse(url).hostname or ""
+    if not url.startswith("https://") or not host.endswith(".blob.core.windows.net"):
+        raise SystemExit("APPROVED_SET_URL must be an https Azure Blob Storage URL of the pointer, current.json")
+    from azure.identity import DefaultAzureCredential
+    credential = DefaultAzureCredential()
+    return ApprovedSource(url, lambda: credential.get_token(STORAGE_SCOPE).token,
+                          poll=float(os.environ.get("APPROVED_SET_POLL_SECONDS", "30")),
                           max_age=float(os.environ.get("APPROVED_SET_MAX_AGE_SECONDS", "300")))

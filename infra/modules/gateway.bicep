@@ -18,8 +18,10 @@ param allowedSmtpSourceRanges array = []
 param exoClientCert string = 'log'
 @description('Days an audit record can\'t be changed or deleted. Created unlocked, which still blocks changes and deletes but can be shortened or removed; lock it once tested. Locking can\'t be undone, and the storage account then can\'t be deleted until the last record expires.')
 param auditRetentionDays int = 365
-@description('Optional. HTTPS URL of an approved-set service (docs/approved-set.md). Set: approved text comes from it, kept current; its key goes in this vault as cmg-approved-set-key. Empty: from the pack.')
+@description('Optional. HTTPS URL of the approved set\'s pointer, current.json, in Azure Blob Storage (docs/approved-set.md). Empty: approved text from the pack.')
 param approvedSetUrl string = ''
+@description('Optional. Resource ID of the storage account that holds the approved set: the gateway reaches its blob service through a private endpoint in this network.')
+param approvedSetStorageId string = ''
 @description('Officer API (docs/officer-api.md): client ID of its Entra app registration. Empty: no officer API app')
 param officerApiClientId string = ''
 @description('Officer API image. Empty: the gateway image')
@@ -337,6 +339,24 @@ resource certVaultEndpointDns 'Microsoft.Network/privateEndpoints/privateDnsZone
   properties: { privateDnsZoneConfigs: [ { name: 'vault', properties: { privateDnsZoneId: dns[0].id } } ] }
 }
 
+// The approved set's store has public network access off: the gateway reaches its blob service
+// through its own private endpoint, registered in the blob zone above.
+resource approvedSetEndpoint 'Microsoft.Network/privateEndpoints@2024-05-01' = if (!empty(approvedSetStorageId)) {
+  name: 'pe-cmg-approved-set'
+  location: location
+  tags: tags
+  properties: {
+    subnet: { id: vnet.properties.subnets[1].id }
+    privateLinkServiceConnections: [ { name: 'approved-set', properties: { privateLinkServiceId: approvedSetStorageId, groupIds: [ 'blob' ] } } ]
+  }
+}
+
+resource approvedSetEndpointDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = if (!empty(approvedSetStorageId)) {
+  parent: approvedSetEndpoint
+  name: 'default'
+  properties: { privateDnsZoneConfigs: [ { name: 'blob', properties: { privateDnsZoneId: dns[1].id } } ] }
+}
+
 var settings = concat([
   { name: 'LISTEN_PORT', value: '2525' }
   { name: 'GATEWAY_HOSTNAME', value: hostName }
@@ -362,9 +382,8 @@ var settings = concat([
 ], empty(allowedTenantId) ? [] : [
   { name: 'ALLOWED_TENANT_ID', value: allowedTenantId }
 ], empty(approvedSetUrl) ? [] : [
+  // Read with the app's identity (Storage Blob Data Reader on that container, approved-set-access.bicep).
   { name: 'APPROVED_SET_URL', value: approvedSetUrl }
-  // The service's key (X-Gateway-Key), read with the app's identity, never in the app's settings.
-  { name: 'APPROVED_SET_KEY_SECRET_URI', value: '${vault.properties.vaultUri}secrets/cmg-approved-set-key' }
 ], usePlaceholder ? [
   { name: 'ASPNETCORE_HTTP_PORTS', value: '2525' }
 ] : [])

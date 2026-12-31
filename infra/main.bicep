@@ -63,8 +63,12 @@ param allowedSmtpSourceRanges array = [
 @description('Ask the connecting client for its TLS certificate and check it is Exchange Online: off, log (accept and log) or require')
 @allowed([ 'off', 'log', 'require' ])
 param exoClientCert string = 'log'
-@description('Optional. HTTPS URL of an approved-set service (docs/approved-set.md); empty: approved text from the pack.')
+@description('Optional. HTTPS URL of the approved set\'s pointer, current.json, in Azure Blob Storage (docs/approved-set.md); empty: approved text from the pack.')
 param approvedSetUrl string = ''
+@description('Optional, with approvedSetUrl. Resource ID of the storage account that holds the approved set.')
+param approvedSetStorageId string = ''
+@description('Optional, with approvedSetUrl. The container that holds it.')
+param approvedSetContainer string = 'gateway-approved-set'
 @description('Name of the NAT gateway public IP (the gateway\'s fixed egress IP).')
 param natPublicIpName string = 'pip-cmg-nat'
 
@@ -120,6 +124,7 @@ module gateway 'modules/gateway.bicep' = {
     allowedSmtpSourceRanges: allowedSmtpSourceRanges
     exoClientCert: exoClientCert
     approvedSetUrl: approvedSetUrl
+    approvedSetStorageId: approvedSetStorageId
     natPublicIpName: natPublicIpName
     officerApiClientId: officerApiClientId
     officerImage: officerImage
@@ -127,6 +132,19 @@ module gateway 'modules/gateway.bicep' = {
 }
 
 var byoCert = !empty(certificateVaultId) && !empty(certificateSecretName)
+
+var approvedSetStore = !empty(approvedSetStorageId)
+
+module approvedSetAccess 'modules/approved-set-access.bicep' = if (approvedSetStore) {
+  scope: resourceGroup(approvedSetStore ? split(approvedSetStorageId, '/')[2] : subscription().subscriptionId,
+                       approvedSetStore ? split(approvedSetStorageId, '/')[4] : resourceGroupName)
+  name: 'approved-set-access-${uniqueString(rg.id)}'
+  params: {
+    storageName: approvedSetStore ? last(split(approvedSetStorageId, '/')) : 'none'
+    containerName: approvedSetContainer
+    principalId: gateway.outputs.identityPrincipalId
+  }
+}
 
 module certAccess 'modules/cert-access.bicep' = if (byoCert) {
   scope: resourceGroup(byoCert ? split(certificateVaultId, '/')[2] : subscription().subscriptionId,

@@ -28,7 +28,7 @@ Code: `gateway/audit.py`. Tests: `tests/test_audit.py`, and the officer API test
 | `model` | `client` and `deployment`, and `served_by`: the model name and version the service said answered, for example `microsoft-decision-1.1`. `called` is false when a stage 0 finding settled the route without a model call (hidden text, an unreadable file, a language the check doesn't read) |
 | `questions` | For each question the model answered: its `scores`, the `top` answer, and the `cutoffs` the routing applied (`hold_at`, `return_at`, `route_if_true`; for the email type, `accept_threshold` and each option's route) |
 | `signals` | Stage 0 findings: hidden text, encodings, look-alike letters and the others in [adversarial.md](adversarial.md) |
-| `approved_blocks` | `matched`: the approved texts found word for word; `changed`: approved texts found edited; `set`: which approved text the check used, the pack's (`source: pack` and its hash) or an approved-set service's (`sha256`, `data_version`, `confirmed_seconds_ago`, `fresh`; [approved-set.md](approved-set.md)) |
+| `approved_blocks` | `matched`: the approved texts found word for word; `changed`: approved texts found edited; `set`: which approved text the check used, the pack's (`source: pack` and its hash) or a versioned store's (`sha256`, `data_version`, `checked_seconds_ago`, `reached_seconds_ago`, `fresh`; [approved-set.md](approved-set.md)) |
 | `reasons` | Each finding that set or affected the route: `source` (`model`, `approved`, `rules`, `signal`), `id`, `route`, `soft` |
 | `outcome`, `route` | `send`, `return` or `hold`, and the queue for a hold |
 | `decided_by` | `{"type": "gateway"}` |
