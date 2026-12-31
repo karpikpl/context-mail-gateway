@@ -326,7 +326,8 @@ class OfficerApi:
             return 503, {"error": "store_unavailable", "message": "No notice store configured"}
         detail = self._detail(actor, "return", data, reason=reason)
         try:
-            h, n = self.store.return_to_sender(hold_id, actor_label(actor), reason, self.notices, detail)
+            h, n = self.store.return_to_sender(hold_id, actor_label(actor), reason, self.notices, detail,
+                                                pack=_PACK)
         except AlreadyDecided as e:
             return 409, {"error": "already_decided", "message": str(e), "hold": hold_view(e.held)}
         log.info("officer decision %s", json.dumps({"hold": hold_id, "action": "return", "actor_type": actor["type"],

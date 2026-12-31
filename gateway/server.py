@@ -36,7 +36,7 @@ from checker.notice import reject_line
 
 from . import exo_cert
 from .delivery import DeliveryError, GraphRelay, MockDelivery, SecretToken, SmtpRelay
-from .holds import HoldStore, HoldWriteError, MemoryHoldStore, store_from_env
+from .holds import HoldStore, HoldWriteError, MemoryHoldStore, returned_findings, store_from_env
 from .loopguard import AUDIT_HEADER
 from .notices import NoticeWriteError, service_from_env
 
@@ -127,7 +127,7 @@ class GatewayHandler:
             # Stored before 250: once Exchange hears 250 it forgets the message.
             try:
                 n = await asyncio.to_thread(self.notices.store.put, "returned", envelope.mail_from,
-                                            envelope.rcpt_tos, envelope.content, notice_record(rec, verdict))
+                                            envelope.rcpt_tos, envelope.content, notice_record(rec, verdict, getattr(self.checker, "pack", None)))
             except NoticeWriteError as e:
                 log.warning("notice write failed for %s: %s", check_id, e)
                 return TEMPFAIL
@@ -149,26 +149,20 @@ class GatewayHandler:
         if self.notices is not None and self.notices.active and self.notices.notify_on_hold:
             try:
                 await asyncio.to_thread(self.notices.store.put, "held", envelope.mail_from, envelope.rcpt_tos,
-                                        envelope.content, notice_record(rec, verdict))
+                                        envelope.content, notice_record(rec, verdict, getattr(self.checker, "pack", None)))
             except NoticeWriteError as e:
                 # The hold is stored; only the courtesy notice is lost.
                 log.warning("hold notice not stored for %s: %s", check_id, e)
         return f"250 2.0.0 Held for review id={held.id}"
 
 
-def notice_record(rec: dict, verdict) -> dict:
-    """What the notice needs: the reference and up to three findings. No text
-    from the email, and no addresses (the envelope is stored separately)."""
-    findings, seen = [], set()
-    reasons = [r for r in verdict.rep_reasons() if r.route == verdict.route] or verdict.rep_reasons()
-    for r in reasons:
-        key = r.flagged or r.text
-        if key in seen:
-            continue
-        seen.add(key)
-        findings.append({"flagged": r.flagged or r.text, "why": r.why, "fix": r.fix})
+def notice_record(rec: dict, verdict, pack: dict | None = None) -> dict:
+    """What the notice needs: the reference and up to three findings, in the
+    words the reviewer reads. No text from the email, and no addresses (the
+    envelope is stored separately)."""
+    findings = returned_findings({**rec, "route": verdict.route}, pack)
     return {"check_id": rec["check_id"], "route": verdict.route, "pack": verdict.pack,
-            "pack_version": verdict.pack_version, "findings": findings[:3]}
+            "pack_version": verdict.pack_version, "findings": findings}
 
 
 # ---------------------------------------------------------------- certificate

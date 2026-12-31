@@ -266,8 +266,11 @@ def template(pack: dict) -> dict:
 
 
 def _sentence(s: str) -> str:
-    s = (s or "").strip().rstrip(".")
-    return s[:1].upper() + s[1:] + "." if s else ""
+    s = (s or "").strip()
+    if not s:
+        return ""
+    s = s[:1].upper() + s[1:]
+    return s if s[-1] in ".!?" else s + "."
 
 
 def _fill(url: str, ref: str) -> str:

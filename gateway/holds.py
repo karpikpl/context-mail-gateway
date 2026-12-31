@@ -88,18 +88,22 @@ def with_audit_header(content: bytes, value: str) -> bytes:
     return nl.join(kept + [f"{AUDIT_HEADER}: {value}".encode()]) + nl + nl + body
 
 
-def returned_findings(record: dict) -> list[dict]:
-    """Up to three findings for the rep's notice, from a hold's reasons."""
+def returned_findings(record: dict, pack: dict | None = None) -> list[dict]:
+    """Up to three findings for the rep's notice, from a check's reasons, in the
+    plain words the reviewer reads (checker/explain.py): with the pack, a model
+    finding reads "A use the label doesn't include", not its scores."""
+    from checker.explain import explain
     reasons = record.get("reasons") or []
     route = record.get("route")
     picked = [r for r in reasons if r.get("route") == route] or reasons
     out, seen = [], set()
     for r in picked:
-        key = r.get("flagged") or r.get("text")
+        e = explain(r, record, pack)
+        key = e["title"]
         if not key or key in seen:
             continue
         seen.add(key)
-        out.append({"flagged": key, "why": r.get("why", ""), "fix": r.get("fix", "")})
+        out.append({"flagged": key, "why": e["why"], "fix": e["fix"]})
     return out[:3]
 
 
@@ -148,7 +152,7 @@ class _Decisions:
         return h
 
     def return_to_sender(self, hold_id: str, officer: str, reason: str, notices,
-                         detail: dict | None = None):
+                         detail: dict | None = None, pack: dict | None = None):
         """Not sent. The rep gets the branded notice with the reviewer's reason,
         sent by the gateway's notice worker. Returns (hold, notice)."""
         if not reason or not reason.strip():
@@ -158,7 +162,7 @@ class _Decisions:
             n = notices.put("returned", h.mail_from, h.rcpt_tos, h.content, {
                 "check_id": h.record.get("check_id", h.id), "route": h.record.get("route", h.queue),
                 "pack": h.record.get("pack", ""), "pack_version": h.record.get("pack_version", ""),
-                "findings": returned_findings(h.record), "reviewer_note": reason.strip(), "hold_id": h.id})
+                "findings": returned_findings(h.record, pack), "reviewer_note": reason.strip(), "hold_id": h.id})
         except Exception:
             self._unclaim(h)
             raise

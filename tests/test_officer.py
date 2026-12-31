@@ -367,3 +367,45 @@ def test_recipients_with_names_for_the_reviewer_and_bcc_as_other(api):
 
 def test_recipients_need_the_role_like_everything_else(api):
     assert call(api, "GET", "/api/holds", token(roles=[]))[0] == 403
+
+
+def test_a_returned_model_finding_reaches_the_rep_in_plain_words(api):
+    # A rep read "Email type unapproved_use at 0.97." on a live return notice (30 Dec).
+    from checker.check import load_pack
+    from gateway import officer
+    from gateway.notices import render
+    record = {**MODEL_RECORD, "answers": {"email_type": {"unapproved_use": 0.97}, "mentions_unapproved_use": {"true": 1.0}},
+              "reasons": [{"source": "model", "id": "email_type", "route": "hold_compliance",
+                           "text": "email type unapproved_use at 0.97", "flagged": "", "why": "", "fix": ""},
+                          {"source": "model", "id": "mentions_unapproved_use", "route": "hold_compliance",
+                           "text": "mentions_unapproved_use at 1.00, hold_at 0.30", "flagged": "", "why": "", "fix": ""}]}
+    h = api.store.put("hold_compliance", "rep@example.com", ["dr@example.org"], RAW, record)
+    pack = load_pack("pharma")
+    officer.set_pack(pack)
+    try:
+        assert call(api, "POST", f"/api/holds/{h.id}/return", token(), {"reason": "Please remove the dosing idea"})[0] == 200
+    finally:
+        officer.set_pack(None)
+    n = next(x for x in api.notices.items.values() if x.record.get("hold_id") == h.id)
+    [f] = n.record["findings"]
+    assert f["flagged"] == "A use the label doesn't include" and f["why"].endswith("off-label promotion.")
+    _, html, text = render(n, pack)
+    assert "Flagged: A use the label doesn't include." in text and "at 0.97" not in text and "unapproved_use" not in html
+    assert "  Fix: Remove it. If the doctor asked about another use, send the question to Medical Information." in text
+
+
+def test_an_automatic_return_notice_uses_the_same_words():
+    from types import SimpleNamespace
+    from checker.check import load_pack
+    from gateway.server import notice_record
+    rec = {"check_id": "c3", "answers": {"email_type": {"unapproved_use": 0.97}},
+           "reasons": [{"source": "model", "id": "email_type", "route": "return",
+                        "text": "email type unapproved_use at 0.97", "flagged": "", "why": "", "fix": ""},
+                       {"source": "rules", "id": "PHI-1", "route": "return", "text": "patient identifier",
+                        "flagged": "a patient identifier", "why": "patient details must not leave", "fix": "remove them!"}]}
+    verdict = SimpleNamespace(route="return", pack="pharma", pack_version="0.3")
+    out = notice_record(rec, verdict, load_pack("pharma"))
+    assert [f["flagged"] for f in out["findings"]] == ["A use the label doesn't include", "A patient identifier"]
+    assert out["findings"][1]["fix"] == "Remove them!"
+    # Without a pack the stored text still reads as a sentence.
+    assert notice_record(rec, verdict)["findings"][0]["flagged"] == "Email type unapproved_use at 0.97"
