@@ -177,6 +177,17 @@ def _without_message_id(mime: bytes) -> bytes:
     return nl.join(raw for n, raw in fields if n.strip().lower() != "message-id") + nl + nl + body
 
 
+def key_vault_secret(uri: str) -> dict:
+    """A Key Vault secret as the service returns it (`value`, `id`, `contentType`), read with the
+    app's identity. Raises when the vault can't be reached or refuses."""
+    import requests
+    from azure.identity import DefaultAzureCredential
+    token = DefaultAzureCredential().get_token("https://vault.azure.net/.default").token
+    r = requests.get(f"{uri.rstrip('/')}?api-version=7.4", headers={"Authorization": f"Bearer {token}"}, timeout=15)
+    r.raise_for_status()
+    return r.json()
+
+
 class SecretToken:
     """A Key Vault secret's value, read with the managed identity and kept for
     `ttl` seconds, so a rotated value is picked up without a restart. If a
@@ -190,13 +201,7 @@ class SecretToken:
         self._at = 0.0
 
     def _read(self) -> str:
-        import requests
-        from azure.identity import DefaultAzureCredential
-        token = DefaultAzureCredential().get_token("https://vault.azure.net/.default").token
-        r = requests.get(f"{self.uri.rstrip('/')}?api-version=7.4",
-                         headers={"Authorization": f"Bearer {token}"}, timeout=15)
-        r.raise_for_status()
-        return r.json()["value"].strip()
+        return key_vault_secret(self.uri)["value"].strip()
 
     def __call__(self) -> str:
         now = self._clock()

@@ -27,16 +27,17 @@ import time
 import uuid
 from collections import deque
 from email import message_from_bytes, policy
+from email.message import EmailMessage
 
 from aiosmtpd.controller import Controller
 from aiosmtpd.smtp import TLSSetupException
 
-from checker.check import Checker
+from checker.check import Checker, Verdict
 from checker.model import ModelUnavailable
 from checker.notice import reject_line
 
 from . import exo_cert
-from .delivery import DeliveryError, GraphRelay, MockDelivery, SecretToken, SmtpRelay
+from .delivery import DeliveryError, GraphRelay, MockDelivery, SecretToken, SmtpRelay, key_vault_secret
 from .approved_set import source_from_env as approved_source_from_env
 from .audit import AuditWriteError, audit_from_env, checked_record
 from .holds import HoldStore, HoldWriteError, MemoryHoldStore, returned_findings, store_from_env
@@ -89,6 +90,10 @@ class GatewayHandler:
         return TEMPFAIL
 
     async def handle_DATA(self, server, session, envelope) -> str:
+        """One email: check it, write the audit record, then send, return or hold it.
+
+        Every path answers 250 only after the email is relayed or stored, and 451 when
+        anything on the way failed, so Exchange keeps the message and retries."""
         msg = message_from_bytes(envelope.content, policy=policy.default)
 
         if self.allowed_tenant:
@@ -129,27 +134,39 @@ class GatewayHandler:
                 return TEMPFAIL
 
         if verdict.outcome == "send":
-            msg[AUDIT_HEADER] = f"checked; id={check_id}; route=send"
-            try:
-                await asyncio.to_thread(self.delivery.deliver, envelope.mail_from, envelope.rcpt_tos, msg.as_bytes())
-            except DeliveryError as e:
-                log.warning("relay failed for %s: %s", check_id, e)
-                return TEMPFAIL
-            return f"250 2.0.0 Checked and sent id={check_id}"
-
+            return await self._send(envelope, msg, check_id)
         if verdict.outcome == "return":
-            if self.notices is None or not self.notices.active:
-                return reject_line(verdict, check_id)
-            # Stored before 250: once Exchange hears 250 it forgets the message.
-            try:
-                n = await asyncio.to_thread(self.notices.store.put, "returned", envelope.mail_from,
-                                            envelope.rcpt_tos, envelope.content, notice_record(rec, verdict, getattr(self.checker, "pack", None)))
-            except NoticeWriteError as e:
-                log.warning("notice write failed for %s: %s", check_id, e)
-                return TEMPFAIL
-            log.info("returned %s by notice %s", check_id, n.id)
-            return f"250 2.0.0 Not delivered; returned to the sender by notice id={check_id}"
+            return await self._return(envelope, verdict, rec)
+        return await self._hold(envelope, msg, verdict, rec)
 
+    async def _send(self, envelope, msg: EmailMessage, check_id: str) -> str:
+        """Relay the checked email. 250 only when Exchange took it."""
+        msg[AUDIT_HEADER] = f"checked; id={check_id}; route=send"
+        try:
+            await asyncio.to_thread(self.delivery.deliver, envelope.mail_from, envelope.rcpt_tos, msg.as_bytes())
+        except DeliveryError as e:
+            log.warning("relay failed for %s: %s", check_id, e)
+            return TEMPFAIL
+        return f"250 2.0.0 Checked and sent id={check_id}"
+
+    async def _return(self, envelope, verdict: Verdict, rec: dict) -> str:
+        """Back to the sender: a stored notice and 250, or a 550 the sender's server turns into an NDR."""
+        check_id = rec["check_id"]
+        if self.notices is None or not self.notices.active:
+            return reject_line(verdict, check_id)
+        # Stored before 250: once Exchange hears 250 it forgets the message.
+        try:
+            n = await asyncio.to_thread(self.notices.store.put, "returned", envelope.mail_from, envelope.rcpt_tos,
+                                        envelope.content, notice_record(rec, verdict, self._pack()))
+        except NoticeWriteError as e:
+            log.warning("notice write failed for %s: %s", check_id, e)
+            return TEMPFAIL
+        log.info("returned %s by notice %s", check_id, n.id)
+        return f"250 2.0.0 Not delivered; returned to the sender by notice id={check_id}"
+
+    async def _hold(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict) -> str:
+        """Store the email for a reviewer. 250 only when it is stored."""
+        check_id = rec["check_id"]
         msg[AUDIT_HEADER] = f"held; id={check_id}; route={verdict.route}"
         # The reviewer works from the redacted text and the reasons. The original
         # is stored for release, and shown only through a logged reveal.
@@ -165,14 +182,17 @@ class GatewayHandler:
         if self.notices is not None and self.notices.active and self.notices.notify_on_hold:
             try:
                 await asyncio.to_thread(self.notices.store.put, "held", envelope.mail_from, envelope.rcpt_tos,
-                                        envelope.content, notice_record(rec, verdict, getattr(self.checker, "pack", None)))
+                                        envelope.content, notice_record(rec, verdict, self._pack()))
             except NoticeWriteError as e:
                 # The hold is stored; only the courtesy notice is lost.
                 log.warning("hold notice not stored for %s: %s", check_id, e)
         return f"250 2.0.0 Held for review id={held.id}"
 
+    def _pack(self) -> dict | None:
+        return getattr(self.checker, "pack", None)
 
-def notice_record(rec: dict, verdict, pack: dict | None = None) -> dict:
+
+def notice_record(rec: dict, verdict: Verdict, pack: dict | None = None) -> dict:
     """What the notice needs: the reference and up to three findings, in the
     words the reviewer reads. No text from the email, and no addresses (the
     envelope is stored separately)."""
@@ -205,13 +225,7 @@ def secret_to_pem(value: str, content_type: str | None) -> str:
 
 def _key_vault_secret(uri: str) -> tuple[str, str]:
     """(PEM, version id) of a Key Vault secret, read with the app's identity."""
-    import requests
-    from azure.identity import DefaultAzureCredential
-    token = DefaultAzureCredential().get_token("https://vault.azure.net/.default").token
-    r = requests.get(f"{uri.rstrip('/')}?api-version=7.4", headers={"Authorization": f"Bearer {token}"},
-                     timeout=15)
-    r.raise_for_status()
-    body = r.json()
+    body = key_vault_secret(uri)
     return secret_to_pem(body["value"], body.get("contentType")), body["id"]
 
 
