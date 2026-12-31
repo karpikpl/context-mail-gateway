@@ -2,7 +2,7 @@
 
 The gateway passes approved text word for word and returns an email whose approved text was changed. Where that text comes from:
 
-| Source | When to use it | A withdrawn claim stops passing |
+| Source | When to use it | A withdrawn claim stops counting as approved text |
 | --- | --- | --- |
 | The pack's `approved.json` | Approved text changes rarely, and a pack rebuild is part of every change | When the rebuilt pack is deployed |
 | A versioned store (`APPROVED_SET_URL`) | The company withdraws or changes approved text at short notice, for example a claim pulled after a label update | At the gateway's next version check after the company's content system publishes the change: within about 30 s, by default |
@@ -78,5 +78,6 @@ In `infra/`: `approvedSetUrl`, `approvedSetStorageId` (the store's storage accou
 ## Limits
 
 - **Up to one version check late.** A withdrawal reaches the gateway at its next check after the publisher writes it, 30 s by default, plus however long the content system takes to publish.
+- **A withdrawn claim's words are not blocked.** Withdrawal takes the claim out of the approved text, so the gateway no longer masks it or passes it as approved. An email that still carries those words is checked like any other text, and the decision model can send it. The set holds approved text only; the gateway has no list of withdrawn text to hold against.
 - **A long outage of the publisher or the store delays email with approved text.** Exchange retries a `451` for up to 24 hours, then gives up and tells the sender.
 - **No transition period.** When an approved text changes, the old wording stops passing when the new one is published. An email drafted with the old wording before the change is returned with the edited-text notice.
