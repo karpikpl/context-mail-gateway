@@ -58,9 +58,9 @@ What is waiting, oldest first.
       "reasons": [
         {"source": "model", "rule": "email_type", "rules": ["email_type", "offers_value"], "route": "hold_compliance",
          "title": "An offer of something of value",
-         "why": "Meals, gifts, travel and fees for doctors are limited by the Anti-Kickback Statute and the PhRMA Code, and are reported under Open Payments",
-         "fix": "Remove the offer. Meals and speaker events go through an approved programme, not a rep's email",
-         "detail": "email type value_transfer at 0.96; offers_value at 1.00, threshold 0.30",
+         "why": "Meals, gifts, travel and fees for doctors are limited by the Anti-Kickback Statute and the PhRMA Code, and are reported under Open Payments.",
+         "fix": "Remove the offer. Meals and speaker events go through an approved program, not a rep's email.",
+         "detail": "email type value_transfer at 0.96; offers_value at 1.00, threshold 0.30", "blocks": [],
          "flagged": "An offer of something of value", "soft": false}
       ],
       "decision": null
@@ -69,7 +69,7 @@ What is waiting, oldest first.
 }
 ```
 
-- Each reason is one finding, in plain words for the reviewer: `title` (what was found), `why` (why it matters), `fix` (what the rep should change; empty when there is nothing for the rep to do). They come from the pack: its `reason_text` mapping for the model's findings, otherwise the words the pack or the check already gives. `detail` keeps what the check computed (the model's answer and score, the rule's own text) for audit; don't show it as the reason. Two checks that found the same thing share one reason: `rules` lists them. `flagged` is the same as `title`, kept for callers written before 30 Dec.
+- Each reason is one finding, in plain words for the reviewer: `title` (what was found), `why` (why it matters), `fix` (what the rep should change; empty when there is nothing for the rep to do). They come from the pack: its `reason_text` mapping for the model's findings, otherwise the words the pack or the check already gives. `detail` keeps what the check computed (the model's answer and score, the rule's own text) for audit; don't show it as the reason. Two checks that found the same thing share one reason: `rules` lists them. `blocks` lists the approved blocks a finding is about, by ID (`["PA-ISI-01"]` for changed approved text; empty otherwise), for a technical view: the title names a block in words when the pack gives it a `name`. `flagged` is the same as `title`, kept for callers written before 30 Dec.
 - `rule` is the first check that set the route: a question ID from the pack (`source: model`), a rule ID (`rules`), an approved-text block ID (`approved`) or a signal such as hidden text (`signal`).
 - `subject` is the email's subject, redacted like the body: names with a title, email addresses, phone numbers and ten-digit IDs become tokens. Its tokens are numbered on their own, so `[NAME1]` in the subject need not be `[NAME1]` in `redacted_text`.
 - `sender` is the rep. `recipients` says who receives the email if it is released: `to` and `cc` from the email's headers, each `{name, address}`, and `other`, any envelope recipient the headers don't show (a Bcc), with an empty name. `count` and `domains` summarise all of them. Every caller holds `Holds.Review`, the role that may release to these people, so the addresses are shown in full.

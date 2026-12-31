@@ -444,3 +444,17 @@ def test_a_checks_own_notice_keeps_the_findings_that_set_the_route():
         {"source": "model", "id": "x", "route": "hold_compliance", "text": "soft", "flagged": "a close call", "soft": True}]}
     assert [f["flagged"] for f in returned_findings(rec)] == ["Finding 0", "Finding 1", "Finding 2"]
     assert len(returned_findings(rec, every=True)) == 6
+
+
+def test_a_reason_lists_the_approved_blocks_it_is_about():
+    # The CRM shows them under Technical details; the title names the block in words.
+    from gateway.officer import reviewer_reasons
+    record = {"route": "return", "reasons": [
+        {"source": "approved", "id": "PA-ISI-01", "route": "return", "text": "approved text PA-ISI-01 was changed",
+         "flagged": "the approved safety text for Product A was changed", "why": "w", "fix": "f"},
+        {"source": "approved", "id": "required-text", "route": "return", "text": "claim without the required text",
+         "flagged": "a product claim without the safety information", "why": "w", "fix": "f"},
+        {"source": "rules", "id": "R-PT-01", "route": "hold_compliance", "text": "patient", "flagged": "a patient identifier"}]}
+    assert [(r["title"], r["blocks"]) for r in reviewer_reasons(record, None)] == [
+        ("The approved safety text for Product A was changed", ["PA-ISI-01"]),
+        ("A product claim without the safety information", []), ("A patient identifier", [])]

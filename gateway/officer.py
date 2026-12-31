@@ -145,13 +145,15 @@ def reviewer_reasons(record: dict, pack: dict | None) -> list[dict]:
     for x in record.get("reasons", []):
         e = explain(x, record, pack)
         same = next((o for o in out if o["title"] == e["title"] and o["route"] == x.get("route")), None)
+        block = [x.get("id")] if x.get("source") == "approved" and x.get("id") != "required-text" else []
         if same:
             same["rules"].append(x.get("id"))
+            same["blocks"] += [b for b in block if b not in same["blocks"]]
             same["detail"] = f"{same['detail']}; {e['detail']}"
             same["soft"] = same["soft"] and bool(x.get("soft"))
             continue
         out.append({"source": x.get("source"), "rule": x.get("id"), "rules": [x.get("id")], "route": x.get("route"),
-                    "title": e["title"], "why": e["why"], "fix": e["fix"], "detail": e["detail"],
+                    "title": e["title"], "why": e["why"], "fix": e["fix"], "detail": e["detail"], "blocks": block,
                     "flagged": e["title"], "soft": bool(x.get("soft"))})
     return out
 
