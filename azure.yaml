@@ -30,7 +30,13 @@ services:
         - GIT_COMMIT=${GIT_COMMIT}
 hooks:
   # The image carries the commit it was built from; "+local" marks uncommitted changes.
+  # Both hooks set it: `azd deploy` on its own doesn't run prepackage.
   prepackage:
+    posix:
+      shell: sh
+      run: azd env set GIT_COMMIT "$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo +local)"
+      continueOnError: true
+  predeploy:
     posix:
       shell: sh
       run: azd env set GIT_COMMIT "$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo +local)"
