@@ -77,16 +77,20 @@ class HoldStore(Protocol):
     def recent(self, limit: int = 100) -> list[Held]: ...
     def appeal(self, hold_id: str, rep: dict, question: str) -> Held: ...
     def by_message_id(self, message_id: str) -> list[Held]: ...
+    def by_message_ids(self, message_ids: list[str]) -> dict[str, list[Held]]: ...
 
 
 APPEAL_QUEUE = "appeal"
 
 
+def norm_message_id(x: str | None) -> str:
+    """A Message-ID without angle brackets and surrounding spaces, for comparing."""
+    return (x or "").strip().strip("<>").strip()
+
+
 def same_message_id(a: str | None, b: str | None) -> bool:
     """Two Message-IDs are the same with or without angle brackets and surrounding spaces."""
-    def norm(x: str | None) -> str:
-        return (x or "").strip().strip("<>").strip()
-    return bool(norm(a)) and norm(a) == norm(b)
+    return bool(norm_message_id(a)) and norm_message_id(a) == norm_message_id(b)
 
 
 class AlreadyDecided(ValueError):
@@ -206,7 +210,9 @@ class _Decisions:
             n = notices.put("returned", h.mail_from, h.rcpt_tos, h.content, {
                 "check_id": h.record.get("check_id", h.id), "route": h.record.get("route", h.queue),
                 "pack": h.record.get("pack", ""), "pack_version": h.record.get("pack_version", ""),
-                "findings": returned_findings(h.record, pack, every=True), "reviewer_note": reason.strip(), "hold_id": h.id})
+                "findings": returned_findings(h.record, pack, every=True), "reviewer_note": reason.strip(), "hold_id": h.id,
+                # The rep asked for this review: the notice says the return is confirmed, with the answer.
+                **({"appeal_confirmed": True} if h.record.get("appeal") else {})})
         except Exception:
             self._unclaim(h)
             raise
@@ -255,6 +261,16 @@ class _Decisions:
     def by_message_id(self, message_id: str) -> list[Held]:
         """Every stored email with this Message-ID, oldest first."""
         return [h for h in self.recent(100000) if same_message_id(h.record.get("message_id"), message_id)]
+
+    def by_message_ids(self, message_ids: list[str]) -> dict[str, list[Held]]:
+        """The stored emails for several Message-IDs in one pass, keyed by norm_message_id, oldest first."""
+        want = {norm_message_id(m) for m in message_ids} - {""}
+        out: dict[str, list[Held]] = {}
+        for h in self.recent(100000):
+            k = norm_message_id(h.record.get("message_id"))
+            if k in want:
+                out.setdefault(k, []).append(h)
+        return out
 
     def reject(self, hold_id: str, officer: str) -> Held:
         h = self.get(hold_id)
@@ -463,6 +479,16 @@ class AzureHoldStore(_Decisions):
                 if same_message_id(json.loads(e.get("record") or "{}").get("message_id"), message_id)]
         rows.sort(key=lambda e: float(e["received"]))
         return [self._from_entity(e) for e in rows]
+
+    def by_message_ids(self, message_ids: list[str]) -> dict[str, list[Held]]:
+        """One query over the rows; the original is downloaded for the matches only."""
+        want = {norm_message_id(m) for m in message_ids} - {""}
+        rows = [(norm_message_id(json.loads(e.get("record") or "{}").get("message_id")), e)
+                for e in self.table.query_entities("PartitionKey eq 'hold'")]
+        out: dict[str, list[Held]] = {}
+        for k, e in sorted(((k, e) for k, e in rows if k in want), key=lambda x: float(x[1]["received"])):
+            out.setdefault(k, []).append(self._from_entity(e))
+        return out
 
     def archive(self, hold_id: str) -> str:
         """Out of the live store, kept in the same private storage: the original

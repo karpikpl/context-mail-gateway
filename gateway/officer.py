@@ -8,13 +8,14 @@
     POST /api/holds/{id}/return       {"reason": "...", "officer": "..."}
     POST /api/holds/{id}/confirm-return {"reason": "...", "officer": "..."}   an appeal answered no
     POST /api/appeals                 {"message_id": "...", "question": "...", "rep": "..."}   Holds.Appeal
+    GET  /api/mine?message_id=<id>[&message_id=<id>...]   the caller's own emails' results   Holds.Appeal
     GET  /api/audit?message_id=<Message-ID>   or   GET /api/audit/{sha256 of the Message-ID}
     GET  /healthz
 
 Contract: docs/officer-api.md. Every call but /healthz needs an Entra access
 token for the API's app registration with the app role OFFICER_API_ROLE
-(Holds.Review), except POST /api/appeals, which needs OFFICER_API_APPEAL_ROLE
-(Holds.Appeal); a delegated token must also carry the scope OFFICER_API_SCOPE
+(Holds.Review), except POST /api/appeals and GET /api/mine, which need
+OFFICER_API_APPEAL_ROLE (Holds.Appeal); a delegated token must also carry the scope OFFICER_API_SCOPE
 (Holds.Access). The decision maker is taken from the token: a signed-in user
 (delegated token) or an app (app-only token). An `officer` named in the body
 by an app is kept as asserted_officer and marked as not authenticated.
@@ -34,7 +35,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from .holds import APPEAL_QUEUE, AlreadyDecided, Held, NotAppealable
+from .holds import APPEAL_QUEUE, AlreadyDecided, Held, NotAppealable, norm_message_id, returned_findings
 
 log = logging.getLogger("gateway.officer")
 
@@ -42,6 +43,7 @@ MAX_BODY = 16 * 1024
 MAX_REASON = 1000
 HOLD_PATH = re.compile(r"^/api/holds/([0-9a-fA-F-]{36})(?:/(release|return|confirm-return))?$")
 MAX_MESSAGE_ID = 998
+MAX_MINE = 50   # Message-IDs in one GET /api/mine
 AUDIT_PATH = re.compile(r"^/api/audit/([0-9a-f]{64})$")
 
 
@@ -254,6 +256,42 @@ def appeal_view(a: dict) -> dict:
             "outcome": a.get("outcome")}
 
 
+def mine_view(h: Held, pack: dict | None = None) -> dict:
+    """A stored email's result as its sender may read it: what the rep's notice says, and no more.
+    No text, no recipients, no reviewer's identity."""
+    r = h.record
+    appeal = r.get("appeal") or {}
+    if h.decision is None:
+        status = "appealed" if h.queue == APPEAL_QUEUE else "held"
+    elif h.decision in ("releasing", "returning"):
+        status = "deciding"
+    elif h.decision == "returned" and appeal.get("outcome") == "return_confirmed":
+        status = "return_confirmed"
+    else:
+        status = h.decision
+    dec = r.get("decision") or {}
+    by_reviewer = h.decision == "returned" and r.get("returned_by") != "check" or bool(appeal)
+    held = status in ("held", "deciding")
+    try:
+        findings = returned_findings(r, pack if pack is not None else _PACK, every=by_reviewer)
+    except Exception as e:   # the status still answers; the reasons are in the rep's notice
+        log.warning("findings for %s not derived: %s", h.id, type(e).__name__)
+        findings = []
+    if held:
+        findings = [{k: v for k, v in f.items() if k != "fix"} for f in findings]   # as the held notice
+    out = {"message_id": r.get("message_id"), "status": status, "id": h.id,
+           "queue": (appeal.get("returned") or {}).get("queue") if appeal else h.queue,
+           "received": _iso(h.received), "decided_at": dec.get("at") if h.decision else None,
+           "returned_by": ("check" if r.get("returned_by") == "check" and not appeal else "reviewer")
+           if h.decision == "returned" else None,
+           "reasons": findings, "reviewer_note": None, "appeal": None}
+    if h.decision == "returned" and dec.get("reason"):
+        out["reviewer_note"] = dec["reason"]
+    if appeal:
+        out["appeal"] = {"at": _iso(appeal.get("at")), "outcome": appeal.get("outcome")}
+    return out
+
+
 def _addresses(h: Held) -> set[str]:
     """The sender of a stored email: its envelope sender and its From address."""
     from email import policy
@@ -322,10 +360,15 @@ class OfficerApi:
         if method == "GET" and url.path == "/healthz":
             return self.health()
         appeal = url.path == "/api/appeals"
+        own = url.path == "/api/mine"
         try:
-            actor = self.auth.actor(authorization, appeal=True) if appeal else self.auth.actor(authorization)
+            actor = self.auth.actor(authorization, appeal=True) if appeal or own else self.auth.actor(authorization)
         except AuthError as e:
             return e.status, {"error": e.code, "message": str(e)}
+        if own:
+            if method != "GET":
+                return 405, {"error": "bad_request", "message": "Method not allowed"}
+            return self.mine(actor, parse_qs(url.query))
         if appeal:
             if method != "POST":
                 return 405, {"error": "bad_request", "message": "Method not allowed"}
@@ -438,6 +481,53 @@ class OfficerApi:
                                                     "actor": actor_label(actor), "notice": n.id}))
         event = "return_confirmed" if appealed else "returned"
         return 200, {**hold_view(h), "audit": self._audit(event, h, actor, detail)}
+
+    @staticmethod
+    def _caller(actor: dict, asserted: str) -> set[str]:
+        """The addresses that count as the caller: a signed-in rep's from the token; an app's
+        named in `rep` (not authenticated)."""
+        if actor["type"] == "user":
+            return {a.strip().lower() for a in (actor.get("upn"), actor.get("email")) if a}
+        return {asserted.strip().lower()[:200]} if asserted.strip() else set()
+
+    def mine(self, actor: dict, q: dict[str, list[str]]) -> tuple[int, dict]:
+        """The results of the caller's own emails, by Message-ID: held, returned, appealed, released,
+        return_confirmed or rejected from the hold store; sent from the audit record. An email the
+        caller didn't send, or one the gateway doesn't know, is left out, so a caller learns nothing
+        about other people's email."""
+        mids = list(dict.fromkeys(m.strip() for m in q.get("message_id") or [] if m.strip()))
+        if not mids:
+            return 400, {"error": "bad_request", "message": "message_id is required"}
+        if len(mids) > MAX_MINE or any(len(m) > MAX_MESSAGE_ID for m in mids):
+            return 400, {"error": "bad_request", "message": f"At most {MAX_MINE} Message-IDs of up to {MAX_MESSAGE_ID} characters"}
+        caller = self._caller(actor, (q.get("rep") or [""])[0])
+        if not caller:
+            return 400, {"error": "bad_request", "message": "An app caller names the rep in `rep`"}
+        stored = self.store.by_message_ids(mids)
+        out = []
+        from .audit import address_hash, message_hash
+        hashes = {address_hash(a) for a in caller}
+        for mid in mids:
+            mine = [h for h in stored.get(norm_message_id(mid), []) if _addresses(h) & caller]
+            if mine:
+                h = next((h for h in reversed(mine) if h.record.get("appeal")), None) or mine[-1]
+                out.append({**mine_view(h), "message_id": mid})
+                continue
+            if self.audit is None:
+                continue
+            try:
+                checked = [r for r in self.audit.find(message_hash(mid)) if r.get("event") == "checked"
+                           and r.get("sender_sha256") in hashes]
+            except Exception as e:   # the hold store answered; a missing audit read only leaves sent emails out
+                log.warning("audit read for mine failed: %s", type(e).__name__)
+                continue
+            sent = [r for r in checked if r.get("outcome") == "send"]
+            if sent:
+                out.append({"message_id": mid, "status": "sent", "id": None, "queue": "send", "received": sent[-1].get("at"),
+                            "decided_at": sent[-1].get("at"), "returned_by": None, "reasons": [], "reviewer_note": None,
+                            "appeal": None})
+        log.info("officer mine %s", json.dumps({"by": actor_label(actor), "asked": len(mids), "found": len(out)}))
+        return 200, {"emails": out}
 
     def appeal(self, actor: dict, data: dict) -> tuple[int, dict]:
         """A rep asks for their own returned email to be reviewed: returned -> pending, queue `appeal`.

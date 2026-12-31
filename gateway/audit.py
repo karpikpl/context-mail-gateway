@@ -4,7 +4,8 @@ One JSON document per event: `checked` (the gateway's decision: send, return or
 hold), `released`, `returned`, `rejected`, `return_confirmed` (a reviewer's
 decision on a hold or an appeal) and `appealed` (a rep's appeal of a return).
 No email text and no full addresses: the Message-ID is hashed, senders and
-recipients are kept as domains. Format and an example: docs/audit-record.md.
+recipients are kept as domains, and the sender's address also as a hash, so
+the sender can look up their own email's result. Format and an example: docs/audit-record.md.
 
 The gateway writes the `checked` record before it acts on the email. If the
 write fails it answers 451, so Exchange keeps the email and tries again later:
@@ -50,6 +51,13 @@ def message_hash(message_id: str | None) -> str | None:
     if not mid.startswith("<"):
         mid = f"<{mid}>"
     return hashlib.sha256(mid.encode("utf-8")).hexdigest()
+
+
+def address_hash(address: str | None) -> str | None:
+    """SHA-256 of an address, trimmed and lower-cased: lets the sender look up their own email's
+    result (officer API GET /api/mine) without the record keeping the address."""
+    a = (address or "").strip().strip("<>").strip().lower()
+    return hashlib.sha256(a.encode("utf-8")).hexdigest() if a else None
 
 
 def domain(address: str | None) -> str:
@@ -110,7 +118,7 @@ def checked_record(rec: dict, verdict: Verdict, pack: dict, client: DecisionClie
     return {
         "schema": SCHEMA, "event": "checked", "at": now(),
         "message_id_sha256": message_hash(rec.get("message_id")), "check_id": rec.get("check_id"),
-        "sender_domain": domain(mail_from),
+        "sender_domain": domain(mail_from), "sender_sha256": address_hash(mail_from),
         "recipient_domains": sorted({domain(r) for r in rcpt_tos if domain(r)}), "recipient_count": len(rcpt_tos),
         "pack": pack_identity(pack), "questions_sha256": questions_hash(pack),
         # served_by: the model name and version the service said answered, e.g. microsoft-decision-1.1.

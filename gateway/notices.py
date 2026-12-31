@@ -277,8 +277,13 @@ def render(n: Notice, pack: dict) -> tuple[str, str, str]:
     note = (n.record.get("reviewer_note") or "").strip()
     if not note and t.get("footer_automatic"):
         t = {**t, "footer": t["footer_automatic"]}
+    confirmed = bool(n.record.get("appeal_confirmed")) and bool(note)
     if held:
         lead = "The compliance check is holding it for a reviewer before it goes out."
+    elif confirmed:
+        # The answer to the rep's own request is the lead; it isn't repeated as a reviewer's note.
+        lead = f"You asked for a review. The compliance officer confirmed the return: {full_sentence(note)}"
+        note = ""
     elif note:
         lead = "A compliance reviewer returned it to you. Nobody else received it."
     else:

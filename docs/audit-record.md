@@ -24,6 +24,7 @@ Code: `gateway/audit.py`. Tests: `tests/test_audit.py`, and the officer API test
 | `message_id_sha256` | SHA-256 of the email's `Message-ID` header, angle brackets included. Anyone who has the email can find its records; the record alone doesn't reveal it |
 | `check_id` | The gateway's ID for this check. It is also in the `X-Gateway-Check` header of sent and held mail, and on the hold |
 | `sender_domain`, `recipient_domains`, `recipient_count` | From the SMTP envelope. Domains only, never full addresses |
+| `sender_sha256` | SHA-256 of the envelope sender's address, trimmed and lower-cased. Lets the sender look up their own email's result (officer API `GET /api/mine`) without the record keeping the address |
 | `pack` | Name, version and `hash` (SHA-256 of `pack.yaml` and `approved.json` together); for a pack pulled from a registry, also `image_digest` |
 | `questions_sha256` | SHA-256 of the question set sent to the model (questions, options, criteria and cut-offs), so a change in the prompt shows even if the version didn't change |
 | `model` | `client` and `deployment`, and `served_by`: the model name and version the service said answered, for example `microsoft-decision-1.1`. `called` is false when a stage 0 finding settled the route without a model call (hidden text, an unreadable file, a language the check doesn't read) |
@@ -48,6 +49,7 @@ A rep offers lunch for a doctor's whole team; the gateway holds it, and a compli
  "message_id_sha256": "a85cf3054cd8d6924a4a4ea08e24979adccb6ad1c691823f24a91517623f1521",
  "check_id": "7d0c6b52-2f4e-4c1a-9a8e-0b5e3f1d2c47",
  "sender_domain": "fernhill.example",
+ "sender_sha256": "<sha256 of the sender's address>",
  "recipient_domains": [
   "clinic.example"
  ],

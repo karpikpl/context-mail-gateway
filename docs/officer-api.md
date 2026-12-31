@@ -1,6 +1,6 @@
 # Officer API: held mail over HTTPS, for a review screen
 
-The gateway holds an email for a person when a check needs one. This API lets a review screen, such as a CRM's held-email page, work from the hold store: list what is waiting, read one hold, release it, or return it to the rep with a reason. A rep who disagrees with a return can appeal it once; the appeal joins the queue, and a reviewer releases the email as written or confirms the return. Every decision records who made it, taken from the caller's Entra token, not from a field the caller types. `gateway/admin.py` is the command-line alternative.
+The gateway holds an email for a person when a check needs one. This API lets a review screen, such as a CRM's held-email page, work from the hold store: list what is waiting, read one hold, release it, or return it to the rep with a reason. A rep's screen reads what happened to the rep's own emails. A rep who disagrees with a return can appeal it once; the appeal joins the queue, and a reviewer releases the email as written or confirms the return. Every decision records who made it, taken from the caller's Entra token, not from a field the caller types. `gateway/admin.py` is the command-line alternative.
 
 Status: contract. The server is `gateway/officer.py`; it runs as a second container app in the gateway's environment. The app registration: `infra/officer-app.sh`.
 
@@ -22,7 +22,7 @@ Every call except `GET /healthz` needs `Authorization: Bearer <Entra access toke
 | A signed-in compliance officer, through the review screen (recommended) | Delegated: the screen asks for scope `api://<officer-api-client-id>/Holds.Access` for the signed-in user (authorization code or on-behalf-of flow) | `scp` includes `Holds.Access` and `roles` includes `Holds.Review`. Assign the app role to the compliance officers' group | `{"type": "user", "oid", "upn", "name"}` from the token |
 | An app or managed identity, for example a test runner | App-only (client credentials) | `roles` includes `Holds.Review` and no `scp`. Assign the app role to the app's service principal | `{"type": "app", "oid", "app_id"}` from the token. If the body names an `officer`, it is stored as `asserted_officer`, marked as not authenticated |
 
-| A rep appealing their own returned email, through a CRM | Delegated, scope `Holds.Access` for the signed-in rep (on-behalf-of) | `roles` includes `Holds.Appeal`. Assign it to the reps' groups. It allows only `POST /api/appeals`; `Holds.Review` does not allow appeals | `{"type": "user", "oid", "upn", "name"}`. The token's `preferred_username` or `email` must be the email's sender |
+| A rep reading the results of their own email, or appealing a return, through a CRM | Delegated, scope `Holds.Access` for the signed-in rep (on-behalf-of) | `roles` includes `Holds.Appeal`. Assign it to the reps' groups. It allows only `GET /api/mine` and `POST /api/appeals`; `Holds.Review` allows neither | `{"type": "user", "oid", "upn", "name"}`. The token's `preferred_username` or `email` must be the email's sender |
 
 No role, or a delegated token without the scope: `403`. Entra refuses a scope and an app role with the same value, hence two names. No token, a bad one or one for another tenant: `401`. The app role `Holds.Review` allows both users and applications (`allowedMemberTypes: ["User", "Application"]`); `Holds.Appeal` allows users only, so in production an appeal always names its rep from the token. An app-only token with `Holds.Appeal` (a test runner, if the role is widened) must name the rep in `rep`; it is kept as `asserted_rep`, marked as not authenticated.
 
@@ -143,9 +143,39 @@ Body:
 
 ### `POST /api/holds/{id}/confirm-return`
 
-For an appeal only: the email stays returned and the rep gets the same notice as a return, with the reviewer's answer as its reason. Body and rules as `return`; `reason` is the answer to the rep's question. `200`: the hold with `status: "returned"`, `decision.action: "confirm_return"` and `appeal.outcome: "return_confirmed"`. `409 not_appealed` for a hold that isn't an appeal. `return` on an appeal does the same.
+For an appeal only: the email stays returned and the rep gets a notice that starts "You asked for a review. The compliance officer confirmed the return:" with the reviewer's answer, then the findings. Body and rules as `return`; `reason` is the answer to the rep's question. `200`: the hold with `status: "returned"`, `decision.action: "confirm_return"` and `appeal.outcome: "return_confirmed"`. `409 not_appealed` for a hold that isn't an appeal. `return` on an appeal does the same.
 
 `release` on an appeal relays the email exactly as it was returned, with the audit header changed to `released; id=<hold id>`, and sets `appeal.outcome: "released"`.
+
+### `GET /api/mine?message_id=...`
+
+What happened to the caller's own emails, for a rep's sent-email screen. Needs `Holds.Appeal`. Repeat `message_id` for several emails, at most 50 (URL-encoded, with or without angle brackets). An app caller names the rep in `rep`, as for an appeal.
+
+`200`, one item per email the caller sent that the gateway knows, in the order asked:
+
+```json
+{"emails": [
+  {"message_id": "<r1@fernhill.example>", "status": "returned", "id": "5e1498c7-…", "queue": "hold_compliance",
+   "received": "2026-12-31T10:02:11Z", "decided_at": "2026-12-31T10:02:11Z", "returned_by": "check",
+   "reasons": [{"flagged": "A comparison with another medicine", "why": "…", "fix": "…"}],
+   "reviewer_note": null, "appeal": null}
+]}
+```
+
+| `status` | Meaning | From |
+| --- | --- | --- |
+| `sent` | Checked and relayed to Exchange | The audit record's `checked` event, matched on `sender_sha256` |
+| `held` | Waiting for a reviewer | The hold store |
+| `deciding` | A reviewer's release or return is under way | The hold store |
+| `returned` | Not sent; the rep has a notice. `returned_by`: `check` or `reviewer` | The hold store |
+| `appealed` | The rep asked for a review; waiting in the `appeal` queue | The hold store |
+| `released` | A reviewer released it after a hold or an appeal | The hold store |
+| `return_confirmed` | The rep asked for a review and the reviewer kept the return; `reviewer_note` is the answer | The hold store |
+| `rejected` | Refused at the command line | The hold store |
+
+`reasons` are the findings of the rep's notice: `flagged`, `why` and `fix` (no `fix` while held, as the held notice). `reviewer_note` is a reviewer's reason for a return, or the answer to an appeal. `appeal` is `{"at", "outcome"}`. Nothing else: no text, no recipients, no reviewer's name.
+
+An email someone else sent, or one the gateway doesn't know, is left out, so a caller learns nothing about other people's email. An email returned with `RETURN_MODE=ndr` is left out too: the rep has the NDR. `400 bad_request`: no `message_id`, more than 50, or an app caller without `rep`.
 
 ### `POST /api/appeals`
 
