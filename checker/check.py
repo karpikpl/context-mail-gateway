@@ -24,7 +24,7 @@ import yaml
 
 from . import approved, redact, rules
 from .extract import Extracted, extract
-from .model import DecisionClient, ask_with_meta, client_from_env
+from .model import DecisionClient, ModelUnavailable, ask_with_meta, client_from_env
 from .normalise import TEXT_DEFENCES, english_ratio, reveal, sentences
 from .routing import Reason, final_route, model_reasons, outcome, strictest
 
@@ -106,6 +106,8 @@ class Verdict:
     pack_version: str = ""
     latency_ms: int = 0
     model_ms: int = 0
+    # With a live approved set (gateway/approved_set.py): its sha256, data version and age. None: the pack's.
+    approved_set: dict | None = None
     # The email as the model sees it: approved blocks masked, tricks undone,
     # names and identifiers replaced by tokens. Shown to a reviewer instead of
     # the original. Not part of the check record.
@@ -125,6 +127,11 @@ class Verdict:
         return "; ".join(r.flagged or r.text for r in self.rep_reasons()) or self.route
 
 
+class ApprovedSetStale(ModelUnavailable):
+    """The live approved set hasn't been confirmed recently and the email contains approved text:
+    a claim withdrawn meanwhile could pass, so the email waits (451) instead."""
+
+
 class Checker:
     def __init__(self, client: DecisionClient | None = None, pack: dict | str | None = None,
                  blocks: list[approved.Block] | None = None, defences: frozenset[str] | None = None,
@@ -132,6 +139,8 @@ class Checker:
         self.client = client or client_from_env()
         self.pack = pack if isinstance(pack, dict) else load_pack(pack)
         self.blocks = blocks if blocks is not None else pack_blocks(self.pack)
+        # A live approved set (gateway/approved_set.py), when the deployment has one; else self.blocks.
+        self.approved_source = None
         self.defences = defences_from_env() if defences is None else frozenset(defences)
         self.order = self.pack.get("routes") or ["send", "return", "hold_compliance"]
         self.hold = self.pack.get("hold_route", self.order[-1])
@@ -162,9 +171,22 @@ class Checker:
         """Approved-text masking and the defences: everything before redaction that decides what
         the model reads. Shared with model_input()."""
         text = f"{ex.subject}\n{ex.text}" if ex.subject else ex.text
-        ap = approved.check(text, self.blocks)
+        blocks, source = self._blocks()
+        ap = approved.check(text, blocks)
+        if source is not None and not source["fresh"] and (ap.exact or ap.edited):
+            raise ApprovedSetStale("approved set not confirmed recently; the email contains approved text")
+        ap.source = source
         state, signals = reveal(ap.masked_text, self.defences)
         return ap, state, signals
+
+    def _blocks(self) -> tuple[list[approved.Block], dict | None]:
+        """The approved blocks for this check: the live set when there is one (the last good one if it
+        is stale; the pack's approved.json before the first load), and what the audit record says."""
+        if self.approved_source is None:
+            return self.blocks, None
+        live, _fresh = self.approved_source.current()
+        info = self.approved_source.info()
+        return (list(live.blocks) if live is not None else self.blocks), info
 
     def model_input(self, ex: Extracted) -> tuple[str, dict[str, str], list[str]]:
         """Exactly the email text the model receives (before chunking), the token map kept in
@@ -238,7 +260,7 @@ class Checker:
         reasons += stage0
 
         redacted, _ = redact.redact(state)
-        v = Verdict(outcome="send", route="send", approved_ids=ap.exact, signals=signals,
+        v = Verdict(outcome="send", route="send", approved_ids=ap.exact, signals=signals, approved_set=ap.source,
                     pack=self.pack.get("pack", ""), pack_version=str(self.pack.get("version", "")),
                     review_text=redacted)
         if not stage0:

@@ -37,6 +37,7 @@ from checker.notice import reject_line
 
 from . import exo_cert
 from .delivery import DeliveryError, GraphRelay, MockDelivery, SecretToken, SmtpRelay
+from .approved_set import source_from_env as approved_source_from_env
 from .audit import AuditWriteError, audit_from_env, checked_record
 from .holds import HoldStore, HoldWriteError, MemoryHoldStore, returned_findings, store_from_env
 from .loopguard import AUDIT_HEADER
@@ -334,6 +335,12 @@ def main() -> None:
         _watch_certificate(os.environ["TLS_CERT_SECRET_URI"], version,
                            float(os.environ.get("CERT_CHECK_SECONDS", "300")))
     checker = Checker()
+    approved_source = approved_source_from_env()
+    if approved_source is not None:
+        # One load before mail is accepted; if it fails, mail with approved text waits (451) until one works.
+        approved_source.refresh()
+        approved_source.start()
+        checker.approved_source = approved_source
     delivery = build_delivery(cert, key)
     notices = service_from_env(checker.pack, delivery)
     if notices is not None:
@@ -349,10 +356,12 @@ def main() -> None:
                      server_hostname=os.environ.get("GATEWAY_HOSTNAME"),
                      tls_context=tls, require_starttls=tls is not None)
     ctl.start()
-    log.info("listening on %s:%s, STARTTLS %s, Exchange client certificate %s, delivery %s, holds %s, model %s, pack %s, return %s", ctl.hostname,
+    log.info("listening on %s:%s, STARTTLS %s, Exchange client certificate %s, delivery %s, holds %s, model %s, pack %s, "
+             "return %s, approved text %s", ctl.hostname,
              ctl.port, "on" if tls else "off", exo_mode if tls else "off", type(handler.delivery).__name__, type(handler.holds).__name__,
              handler.checker.client.name, handler.checker.pack.get("pack"),
-             f"notice by {type(notices.sender).__name__}" if notices else "ndr")
+             f"notice by {type(notices.sender).__name__}" if notices else "ndr",
+             "from the approved set service" if approved_source is not None else "from the pack")
     try:
         asyncio.get_event_loop().run_forever()
     except KeyboardInterrupt:

@@ -43,6 +43,7 @@ class ApprovedResult:
     edited: list[EditedBlock] = field(default_factory=list)
     missing_safety: bool = False
     masked_text: str = ""
+    source: dict | None = None  # the live approved set's sha256 and age, when the check used one
 
 
 def load_blocks(path: Path = DEFAULT_BLOCKS) -> list[Block]:

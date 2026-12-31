@@ -63,6 +63,8 @@ param allowedSmtpSourceRanges array = [
 @description('Ask the connecting client for its TLS certificate and check it is Exchange Online: off, log (accept and log) or require')
 @allowed([ 'off', 'log', 'require' ])
 param exoClientCert string = 'log'
+@description('Optional. HTTPS URL of an approved-set service (docs/approved-set.md); empty: approved text from the pack.')
+param approvedSetUrl string = ''
 @description('Name of the NAT gateway public IP (the gateway\'s fixed egress IP).')
 param natPublicIpName string = 'pip-cmg-nat'
 
@@ -117,6 +119,7 @@ module gateway 'modules/gateway.bicep' = {
     relayTransport: relayTransport
     allowedSmtpSourceRanges: allowedSmtpSourceRanges
     exoClientCert: exoClientCert
+    approvedSetUrl: approvedSetUrl
     natPublicIpName: natPublicIpName
     officerApiClientId: officerApiClientId
     officerImage: officerImage

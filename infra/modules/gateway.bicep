@@ -18,6 +18,8 @@ param allowedSmtpSourceRanges array = []
 param exoClientCert string = 'log'
 @description('Days an audit record can\'t be changed or deleted. Created unlocked, which still blocks changes and deletes but can be shortened or removed; lock it once tested. Locking can\'t be undone, and the storage account then can\'t be deleted until the last record expires.')
 param auditRetentionDays int = 365
+@description('Optional. HTTPS URL of an approved-set service (docs/approved-set.md). Set: approved text comes from it, kept current; its key goes in this vault as cmg-approved-set-key. Empty: from the pack.')
+param approvedSetUrl string = ''
 @description('Officer API (docs/officer-api.md): client ID of its Entra app registration. Empty: no officer API app')
 param officerApiClientId string = ''
 @description('Officer API image. Empty: the gateway image')
@@ -359,6 +361,10 @@ var settings = concat([
   { name: 'EXO_CLIENT_CERT', value: exoClientCert }
 ], empty(allowedTenantId) ? [] : [
   { name: 'ALLOWED_TENANT_ID', value: allowedTenantId }
+], empty(approvedSetUrl) ? [] : [
+  { name: 'APPROVED_SET_URL', value: approvedSetUrl }
+  // The service's key (X-Gateway-Key), read with the app's identity, never in the app's settings.
+  { name: 'APPROVED_SET_KEY_SECRET_URI', value: '${vault.properties.vaultUri}secrets/cmg-approved-set-key' }
 ], usePlaceholder ? [
   { name: 'ASPNETCORE_HTTP_PORTS', value: '2525' }
 ] : [])

@@ -112,7 +112,9 @@ def checked_record(rec: dict, verdict, pack: dict, client, mail_from: str, rcpt_
                   "calls": rec.get("model_calls", 0)},
         "questions": questions,
         "signals": rec.get("signals", []),
-        "approved_blocks": {"matched": rec.get("approved_ids", []), "changed": changed},
+        "approved_blocks": {"matched": rec.get("approved_ids", []), "changed": changed,
+                            # Which approved text the check used: the live set's sha256 and age, or the pack's.
+                            "set": rec.get("approved_set") or {"source": "pack", "sha256": pack_identity(pack)["hash"]}},
         "reasons": reasons,
         "outcome": rec.get("outcome"), "route": rec.get("route"),
         "decided_by": {"type": "gateway"},

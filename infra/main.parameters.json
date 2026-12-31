@@ -21,6 +21,7 @@
     "noticeTransport": { "value": "${NOTICE_TRANSPORT=smtp}" },
     "relayTransport": { "value": "${RELAY_TRANSPORT=smtp}" },
     "exoClientCert": { "value": "${EXO_CLIENT_CERT=log}" },
+    "approvedSetUrl": { "value": "${APPROVED_SET_URL=}" },
     "natPublicIpName": { "value": "${NAT_PUBLIC_IP_NAME=pip-cmg-nat}" },
     "officerApiClientId": { "value": "${OFFICER_API_CLIENT_ID=}" },
     "officerImage": { "value": "${SERVICE_OFFICER_IMAGE_NAME=}" }
