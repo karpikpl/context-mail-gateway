@@ -13,7 +13,9 @@ from gateway import telemetry
 from tests.test_gateway import BrokenRelay, gateway, send  # noqa: F401  (fixture)
 
 BODY = "Hi Dr. Moss, Product A works in teens. Call Jane Doe at 555-201-3344 or jane@example.org."
-WORDS = ("Moss", "teens", "Jane", "555", "example.org", "example.com", "Product", "Hello", "test@")
+# What must never reach a span: words and whole values from the email. Never a bare digit run such as
+# "555": a random check ID or a timing can contain one, which would fail the test by chance.
+WORDS = ("Moss", "teens", "Jane", "555-201-3344", "jane@example.org", "example.com", "Product", "Hello", "test@")
 
 
 class Memory(SpanExporter):
