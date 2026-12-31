@@ -336,12 +336,18 @@ def build_delivery(cert: str | None, key: str | None):
                      starttls=os.environ.get("RELAY_STARTTLS", "on") != "off")
 
 
+def build_commit() -> str:
+    """The git commit the image was built from (GIT_COMMIT, set at build time), or "unknown"."""
+    return os.environ.get("GIT_COMMIT") or "unknown"
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     # aiosmtpd logs every connection, including the platform's TCP probes.
     logging.getLogger("mail.log").setLevel(logging.WARNING)
     # The Azure SDKs log every HTTP request at INFO; the notice worker polls storage.
     logging.getLogger("azure").setLevel(logging.WARNING)
+    log.info("build %s", build_commit())
     cert, key, version = _cert_files()
     exo_mode = exo_cert.mode_from_env()
     tls = listener_tls(cert, key, exo_mode)   # SystemExit, before anything starts, if TLS can't be set up

@@ -15,6 +15,8 @@ services:
     docker:
       path: Dockerfile
       context: .
+      buildArgs:
+        - GIT_COMMIT=${GIT_COMMIT}
   # The officer API (docs/officer-api.md): the same image, started with
   # `python -m gateway.officer`. Created only when OFFICER_API_CLIENT_ID is set.
   officer:
@@ -24,7 +26,15 @@ services:
     docker:
       path: Dockerfile
       context: .
+      buildArgs:
+        - GIT_COMMIT=${GIT_COMMIT}
 hooks:
+  # The image carries the commit it was built from; "+local" marks uncommitted changes.
+  prepackage:
+    posix:
+      shell: sh
+      run: azd env set GIT_COMMIT "$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo +local)"
+      continueOnError: true
   postprovision:
     posix:
       shell: sh

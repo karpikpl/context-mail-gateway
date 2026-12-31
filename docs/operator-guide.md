@@ -46,6 +46,8 @@ Related pages: [user guide](user-guide.md), [sample scenarios](scenarios.md), [e
 - **Exchange ranges:** refresh the ingress allow-list with `infra/exo-smtp-ranges.sh`.
 - **Scale down and up:** [exchange-handoff.md](exchange-handoff.md#scale-down-after-the-tests-scale-up-for-the-demo).
 
+- **Which code is running:** the first log line of the gateway and of the officer API is `build <commit>`, the git commit the image was built from; `+local` after it means the build had uncommitted changes. `azd` sets it at package time (`azure.yaml`); an image built another way says `unknown` unless `--build-arg GIT_COMMIT=...` is passed.
+
 ## Failure behaviour
 
 | What fails | What the gateway answers | What happens to the mail |

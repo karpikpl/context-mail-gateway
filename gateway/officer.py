@@ -441,6 +441,8 @@ def api_from_env() -> OfficerApi:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("azure").setLevel(logging.WARNING)
+    from .server import build_commit
+    log.info("build %s", build_commit())
     api = api_from_env()
     if os.environ.get("TLS_CERT_SECRET_URI"):
         from .server import _key_vault_secret, _watch_certificate
