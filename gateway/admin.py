@@ -32,11 +32,11 @@ from pathlib import Path
 # Runs as a script too (a job's arguments can't start with "-m").
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from gateway.holds import store_from_env  # noqa: E402
+from gateway.holds import Held, store_from_env  # noqa: E402
 from gateway.server import _cert_files, build_delivery  # noqa: E402
 
 
-def review_view(h) -> dict:
+def review_view(h: Held) -> dict:
     """What a reviewer sees: no addresses, no original text."""
     return {"id": h.id, "queue": h.queue, "received": h.received, "recipients": len(h.rcpt_tos),
             "reasons": [{"text": r.get("text"), "flagged": r.get("flagged"), "why": r.get("why")}
@@ -44,7 +44,7 @@ def review_view(h) -> dict:
             "redacted_text": h.record.get("review_text", "")}
 
 
-def _audit(event: str, h, officer: str) -> bool:
+def _audit(event: str, h: Held, officer: str) -> bool:
     """The decision goes into the audit record too; the officer is named on the command line."""
     from gateway.audit import AuditWriteError, audit_from_env, decision_record
     audit = audit_from_env()

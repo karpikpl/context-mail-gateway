@@ -16,6 +16,10 @@ Limits that shape the text:
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from checker.check import Verdict
 
 MAX_TEXT = 450
 
@@ -32,7 +36,7 @@ def _ndr_sentence(s: str) -> str:
     return s[:1].upper() + s[1:] + "." if s else ""
 
 
-def reject_text(verdict, check_id: str) -> str:
+def reject_text(verdict: Verdict, check_id: str) -> str:
     """The text after `550 5.7.1 `: what, why, how to fix, and a reference."""
     rs = [r for r in verdict.rep_reasons() if r.route == "return"] or verdict.rep_reasons()
     flagged = []
@@ -55,5 +59,5 @@ def reject_text(verdict, check_id: str) -> str:
     return f"{text} {ref}"
 
 
-def reject_line(verdict, check_id: str) -> str:
+def reject_line(verdict: Verdict, check_id: str) -> str:
     return f"550 5.7.1 {reject_text(verdict, check_id)}"

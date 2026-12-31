@@ -23,6 +23,12 @@ import os
 import time
 import uuid
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from checker.check import Verdict
+    from checker.model import DecisionClient
+    from gateway.holds import Held
 
 SCHEMA = "audit/1"
 
@@ -87,7 +93,7 @@ def _scores(scores):
     return {k: round(float(v), 6) for k, v in scores.items()} if isinstance(scores, dict) else scores
 
 
-def checked_record(rec: dict, verdict, pack: dict, client, mail_from: str, rcpt_tos: list[str]) -> dict:
+def checked_record(rec: dict, verdict: Verdict, pack: dict, client: DecisionClient, mail_from: str, rcpt_tos: list[str]) -> dict:
     """The gateway's decision on one email. `rec` is the check record (check_id, message_id, verdict.record())."""
     answers = rec.get("answers") or {}
     questions = []
@@ -121,7 +127,7 @@ def checked_record(rec: dict, verdict, pack: dict, client, mail_from: str, rcpt_
     }
 
 
-def decision_record(event: str, hold, actor: dict | str) -> dict:
+def decision_record(event: str, hold: Held, actor: dict | str) -> dict:
     """A reviewer's decision on a hold: released, returned or rejected."""
     r = hold.record or {}
     who = actor if isinstance(actor, dict) else {"type": "officer", "label": str(actor)}
@@ -200,7 +206,7 @@ class AzureAudit:
         return [json.loads(self.container.download_blob(n).readall()) for n in names]
 
 
-def audit_from_env():
+def audit_from_env() -> MemoryAudit | FileAudit | AzureAudit | None:
     """AUDIT_STORE: azure (the hold store's account, container AUDIT_CONTAINER, default `audit`),
     file (AUDIT_DIR), memory, or off (local tests only). The default follows HOLD_STORE."""
     kind = os.environ.get("AUDIT_STORE") or ("azure" if os.environ.get("HOLD_STORE") == "azure" else "memory")

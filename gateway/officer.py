@@ -305,14 +305,14 @@ class OfficerApi:
             return 400, {"error": "bad_request", "message": "The body must be a JSON object"}
         return self.release(actor, hold_id, data) if action == "release" else self.return_(actor, hold_id, data)
 
-    def health(self):
+    def health(self) -> tuple[int, dict]:
         try:
             self.store.recent(1)
         except Exception as e:
             return 503, {"error": "store_unavailable", "message": type(e).__name__}
         return 200, {"ok": True}
 
-    def list(self, actor, q):
+    def list(self, actor: dict, q: dict[str, list[str]]) -> tuple[int, dict]:
         status = (q.get("status") or ["pending"])[0]
         try:
             limit = max(1, min(int((q.get("limit") or ["100"])[0]), 500))
@@ -324,7 +324,7 @@ class OfficerApi:
         log.info("officer list %s", json.dumps({"by": actor_label(actor), "status": status, "count": len(holds)}))
         return 200, {"holds": [hold_view(h) for h in holds]}
 
-    def one(self, actor, hold_id):
+    def one(self, actor: dict, hold_id: str) -> tuple[int, dict]:
         h = self._get(hold_id)
         if h is None:
             return 404, {"error": "not_found", "message": "No such hold"}
@@ -332,13 +332,13 @@ class OfficerApi:
         return 200, hold_view(h, full=True)
 
     @staticmethod
-    def _detail(actor, action, data, **extra) -> dict:
+    def _detail(actor: dict, action: str, data: dict, **extra) -> dict:
         d = {"action": action, "at": _iso(time.time()), "by": actor, **extra}
         if actor["type"] == "app" and str(data.get("officer") or "").strip():
             d["asserted_officer"] = {"value": str(data["officer"]).strip()[:200], "authenticated": False}
         return d
 
-    def release(self, actor, hold_id, data):
+    def release(self, actor: dict, hold_id: str, data: dict) -> tuple[int, dict]:
         if self._get(hold_id) is None:
             return 404, {"error": "not_found", "message": "No such hold"}
         note = str(data.get("note") or "").strip()[:MAX_REASON]
@@ -357,7 +357,7 @@ class OfficerApi:
                                                     "reply": h.record.get("decision", {}).get("delivery", {}).get("reply", "")}))
         return 200, {**hold_view(h), "audit": self._audit("released", h, actor, detail)}
 
-    def return_(self, actor, hold_id, data):
+    def return_(self, actor: dict, hold_id: str, data: dict) -> tuple[int, dict]:
         reason = str(data.get("reason") or "").strip()
         if not reason or len(reason) > MAX_REASON:
             return 400, {"error": "reason_required", "message": f"A reason of 1 to {MAX_REASON} characters is required"}
