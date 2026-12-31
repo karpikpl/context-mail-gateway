@@ -8,7 +8,7 @@ Related pages: [user guide](user-guide.md), [sample scenarios](scenarios.md), [e
 
 1. **Certificate.** A public CA certificate for `<gateway-host>`, a name that is an accepted domain in the tenant, stored as a Key Vault secret. Exchange validates it on the way out and identifies the gateway by it on the way back.
 2. **Deploy** with `azd up` (prerequisites and commands in the [README](../README.md#deploy-with-azd)). Collect `GATEWAY_FQDN` and `GATEWAY_EGRESS_IP`; point `<gateway-host>` at the FQDN with a CNAME.
-3. **Check the egress IP's reputation** before Exchange sees it. A new cloud IP can already be on a blocklist; Exchange refuses mail from a listed IP on the return leg unless it recognises the gateway by its inbound connector.
+3. **Check the egress IP's reputation** before Exchange sees it. A new cloud IP can already be on a blocklist; Exchange refuses mail from a listed IP on the return leg unless it recognises the gateway by its inbound connector. `infra/check-deployment.sh` looks the IP up on Spamhaus ZEN and checks the app, the NAT IP, DNS and the tenant setting; it only reads.
 4. **Exchange** (an Exchange admin): accepted domain, outbound connector with domain validation, certificate-based inbound connector, the transport rule with `-RuleErrorAction Defer` and the egress IP as its only exception. Scripts with placeholders: `infra/exchange/`.
 5. **Smoke test** from inside the gateway's environment (`eval/azure_smoke.py` as a Container Apps job), then one real message from a test mailbox.
 6. **Tighten:** `EXO_CLIENT_CERT=require` once the log shows Exchange's client certificate as valid.

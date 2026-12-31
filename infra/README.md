@@ -11,6 +11,8 @@
 | `modules/foundry-role.bicep` | Cognitive Services User for the gateway's identity on the Foundry resource |
 | `modules/cert-access.bicep` | With your own certificate: Key Vault Secrets User for the gateway's identity on that one secret |
 | `hooks/postprovision.sh` | Without your own certificate: creates a self-signed one (dev only) in the gateway's Key Vault, then restarts the app |
+| `publish-pack.sh` | Makes nothing new: pushes a pack folder as a one-layer image to the gateway's registry and sets `PACK` to it by digest on the gateway and officer apps. `--dry-run` only loads the pack and prints the image name |
+| `check-deployment.sh` | Makes nothing: a read-only check of the app, the NAT's public IP against `GATEWAY_EGRESS_IP`, the IP on Spamhaus ZEN, DNS for the SMTP host name, and `ALLOWED_TENANT_ID` |
 | `exchange/1-outbound-connector.ps1` | Rule-scoped outbound connector to the gateway, disabled |
 | `exchange/2-inbound-connector.ps1` | Certificate-based inbound connector for the return leg (no sender IPs), disabled |
 | `exchange/3-transport-rule.ps1` | The routing rule, in audit mode, with `-RuleErrorAction Defer` |

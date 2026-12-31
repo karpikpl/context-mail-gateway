@@ -41,7 +41,7 @@ Two roles are involved. An Azure role runs `azd`. An Exchange administrator runs
    azd env get-value GATEWAY_EGRESS_IP   # the transport rule's only exception
    ```
 
-3. Check the gateway from inside its own environment before Exchange sees it: run `eval/azure_smoke.py <gateway-host>` as a Container Apps job (`docs/exchange-handoff.md`). Check the egress IP against public blocklists too; a listed IP is refused on the return leg until the inbound connector recognises the gateway.
+3. Run `infra/check-deployment.sh` (read-only: the app, the NAT IP, the blocklist lookup, DNS, the tenant setting). Then check the gateway from inside its own environment before Exchange sees it: run `eval/azure_smoke.py <gateway-host>` as a Container Apps job (`docs/exchange-handoff.md`). Check the egress IP against public blocklists too; a listed IP is refused on the return leg until the inbound connector recognises the gateway.
 
 4. Exchange administrator, in Exchange Online PowerShell after `Connect-ExchangeOnline`. Add `<gateway-host>` as an accepted domain first. Every script supports `-WhatIf`.
 

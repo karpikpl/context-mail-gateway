@@ -80,12 +80,22 @@ A labelled email:
 
 7. A change to wording or cut-offs is a new `version`. Freeze the version it replaces as `eval/baselines/<name>-<version>.yaml` with a `pack_dir: <name>` line, so the two can be measured side by side.
 
-8. A company's real pack stays out of this repo. Build it as a one-layer image in the company's own registry and point the gateway at it by digest:
+8. A company's real pack stays out of this repo, in the company's own repository. Publish it as a one-layer image in the gateway's registry and point the gateway at it by digest. The script loads the pack with the gateway's checker first, so a pack that can't be read is never pushed. Publishing changes a deployed gateway, so do it only when a person asks; `--dry-run` changes nothing.
 
    ```bash
-   printf 'FROM scratch\nCOPY . /pack/\n' > Dockerfile
-   docker build -t <registry>/packs/<name>:<version> . && docker push <registry>/packs/<name>:<version>
-   # then PACK=oci://<registry>/packs/<name>@sha256:<digest>
+   infra/publish-pack.sh <path-to-pack-folder> --dry-run     # loads the pack, prints the image name
+   infra/publish-pack.sh <path-to-pack-folder>               # push, then PACK=oci://<registry>/packs/<name>@sha256:<digest>
+   ```
+
+9. Test a private pack in its own repository's CI with this repo's checker, so a change to approved text or to the gateway shows up before a deploy. Check out this repo next to the pack, put it on the Python path, and assert on real cases: an email made only of approved blocks is sent, the same email with one word of a block changed is returned, and an approved image passes while a changed one is held.
+
+   ```python
+   from checker.check import Checker
+   from checker.model import MockDecisionClient
+
+   def test_approved_blocks_are_found_word_for_word():
+       v = Checker(client=MockDecisionClient(), pack="<path-to-pack-folder>").check("Follow-up", APPROVED_EMAIL_TEXT)
+       assert not any(r.source == "approved" for r in v.reasons)
    ```
 
 ## Check success
