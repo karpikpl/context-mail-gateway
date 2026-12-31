@@ -231,5 +231,10 @@ def test_settings_need_an_https_blob_url(monkeypatch):
         monkeypatch.setenv("APPROVED_SET_URL", bad)
         with pytest.raises(SystemExit):
             source_from_env()
+    # The identity package is in the azure extra, which a plain `uv sync` leaves out.
+    import sys
+    import types
+    monkeypatch.setitem(sys.modules, "azure", types.ModuleType("azure"))
+    monkeypatch.setitem(sys.modules, "azure.identity", types.SimpleNamespace(DefaultAzureCredential=lambda: None))
     monkeypatch.setenv("APPROVED_SET_URL", URL)
     assert source_from_env().poll == 30.0
