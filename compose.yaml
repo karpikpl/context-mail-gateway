@@ -4,6 +4,7 @@ services:
     build: .
     environment:
       MODEL: mock
+      TLS_MODE: "off"          # local tests only: plain SMTP; the deployed gateway refuses to start without TLS
       DELIVERY: smtp
       RELAY_HOST: mailpit
       RELAY_PORT: "1025"

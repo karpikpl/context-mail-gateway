@@ -156,7 +156,7 @@ Set the accepted domain for `<gateway-host>`, the outbound connector (domain val
 uv sync                                         # Python 3.11 or later
 uv run pytest                                   # mock model, no Azure, a few seconds (7 TLS session tests run only where Python links OpenSSL as a shared library, as in the image)
 uv run ruff check .                             # lint
-MODEL=mock uv run python -m gateway             # SMTP on 2525, mock delivery, holds in memory
+MODEL=mock TLS_MODE=off uv run python -m gateway   # SMTP on 2525, no TLS (local only), mock delivery, holds in memory
 docker compose up --build                       # gateway plus a catch-all mailbox at http://localhost:8025
 ```
 

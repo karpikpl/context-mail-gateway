@@ -25,6 +25,7 @@ import tempfile
 import threading
 import time
 import uuid
+from collections import deque
 from email import message_from_bytes, policy
 
 from aiosmtpd.controller import Controller
@@ -56,7 +57,9 @@ class GatewayHandler:
         self.holds = holds if holds is not None else MemoryHoldStore()
         self.check_timeout = check_timeout
         self.allowed_tenant = allowed_tenant
-        self.records: list[dict] = []
+        # The latest check records, for tests and eval/load.py. Bounded: a long-running gateway keeps
+        # RECORDS_KEPT (default 1,000), never an ever-growing list. The durable record is the log.
+        self.records: deque[dict] = deque(maxlen=int(os.environ.get("RECORDS_KEPT", "1000")))
 
     def handle_STARTTLS(self, server, session, envelope) -> bool:
         """After the handshake: did the client present Exchange Online's certificate?
@@ -246,6 +249,34 @@ def _watch_certificate(uri: str, version: str | None, every: float) -> None:
     threading.Thread(target=loop, daemon=True).start()
 
 
+TLS_SOURCES = ("TLS_CERT_SECRET_URI", "TLS_CERT_PEM", "TLS_CERT")
+
+
+def listener_tls(cert: str | None, key: str | None, exo_cert_mode: str = "off") -> ssl.SSLContext | None:
+    """The SMTP listener's TLS context. Fails closed: with TLS_MODE=require (the default) the gateway
+    does not start without a certificate it could load, so it never takes mail without STARTTLS.
+    Exchange keeps the mail queued and the platform restarts the gateway. TLS_MODE=off, for local
+    tests only, allows plain SMTP when no certificate is configured at all; a certificate that is
+    configured but fails to load stops the gateway in either mode."""
+    mode = os.environ.get("TLS_MODE", "require").strip().lower()
+    if mode not in ("require", "off"):
+        log.error("TLS_MODE must be require or off, not %r: refusing to start", mode)
+        raise SystemExit(2)
+    configured = any(os.environ.get(k) for k in TLS_SOURCES)
+    if not cert:
+        if configured or mode == "require" or exo_cert_mode == "require":
+            log.error("no TLS certificate loaded (%s): refusing to start. TLS_MODE=off is for local tests only",
+                      "configured but not loaded" if configured else "none configured")
+            raise SystemExit(2)
+        log.warning("TLS_MODE=off and no certificate: STARTTLS is off and mail is accepted in plain text. Local tests only")
+        return None
+    try:
+        return _tls_context(cert, key, exo_cert_mode)
+    except (ssl.SSLError, OSError, ValueError) as e:
+        log.error("TLS certificate could not be loaded (%s): refusing to start", type(e).__name__)
+        raise SystemExit(2) from None
+
+
 def _tls_context(cert: str | None, key: str | None, exo_cert_mode: str = "off") -> ssl.SSLContext | None:
     if not cert:
         return None
@@ -285,6 +316,8 @@ def main() -> None:
     # The Azure SDKs log every HTTP request at INFO; the notice worker polls storage.
     logging.getLogger("azure").setLevel(logging.WARNING)
     cert, key, version = _cert_files()
+    exo_mode = exo_cert.mode_from_env()
+    tls = listener_tls(cert, key, exo_mode)   # SystemExit, before anything starts, if TLS can't be set up
     if os.environ.get("TLS_CERT_SECRET_URI"):
         _watch_certificate(os.environ["TLS_CERT_SECRET_URI"], version,
                            float(os.environ.get("CERT_CHECK_SECONDS", "300")))
@@ -293,7 +326,6 @@ def main() -> None:
     notices = service_from_env(checker.pack, delivery)
     if notices is not None:
         notices.start(float(os.environ.get("NOTICE_POLL_SECONDS", "10")))
-    exo_mode = exo_cert.mode_from_env()
     if not isinstance(delivery, MockDelivery) and not os.environ.get("ALLOWED_TENANT_ID"):
         log.warning("ALLOWED_TENANT_ID is not set: mail from any Microsoft 365 tenant that can connect is checked "
                     "and relayed. Set it outside local tests")
@@ -301,7 +333,6 @@ def main() -> None:
                              check_timeout=float(os.environ.get("CHECK_TIMEOUT", "30")),
                              allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None, notices=notices,
                              exo_cert_mode=exo_mode)
-    tls = _tls_context(cert, key, exo_mode)
     ctl = Controller(handler, hostname="0.0.0.0", port=int(os.environ.get("LISTEN_PORT", "2525")),   # noqa: S104 (in a container)
                      server_hostname=os.environ.get("GATEWAY_HOSTNAME"),
                      tls_context=tls, require_starttls=tls is not None)

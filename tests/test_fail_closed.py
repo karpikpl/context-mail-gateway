@@ -83,7 +83,7 @@ def test_any_failure_in_the_check_is_451_and_nothing_is_sent_or_held(gateway, cl
     with pytest.raises(smtplib.SMTPDataError) as e:
         send(port)
     assert e.value.smtp_code == 451
-    assert h.delivery.sent == [] and h.holds.pending() == [] and h.records == []
+    assert h.delivery.sent == [] and h.holds.pending() == [] and list(h.records) == []
 
 
 def test_the_451_says_nothing_about_the_failure(gateway):
