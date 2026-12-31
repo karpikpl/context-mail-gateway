@@ -47,7 +47,7 @@ The company's content system (a claims library, for example) publishes the set t
 - `sha256`: SHA-256 of the blocks in canonical JSON. Each block is reduced to `id`, `kind`, `text` and `name` (a missing name reads as `""`), in the order stored, keys sorted, no spaces, UTF-8. It is the set's version. Each set is written once under its sha256, so the sha256 in an audit record always leads back to the texts it stood for.
 - `data_version`: the content system's own version, kept for the record.
 - `checked_at`: when the publisher last compared the set with its data. It moves at least every minute even when nothing changed, so a stopped publisher shows.
-- The publisher leaves out withdrawn, retired and expired text, and safety text that is no longer in effect.
+- The publisher leaves out withdrawn, retired and expired text, and safety text that isn't in effect today.
 
 ## What the gateway does
 
