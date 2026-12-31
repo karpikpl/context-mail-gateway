@@ -42,7 +42,7 @@ def reject_text(verdict, check_id: str) -> str:
     first = rs[0] if rs else None
     ref = f"Ref {check_id[:8]}"
     parts = ["Not sent: the compliance check returned this email to you.",
-             "Flagged: " + _sentence("; ".join(flagged[:3]) or "a finding of the compliance check")]
+             "Flagged: " + _sentence("; ".join(flagged[:3]) or "an item the compliance check flagged")]
     if first is not None and first.why:
         parts.append("Why: " + _sentence(first.why))
     if first is not None and first.fix:

@@ -257,6 +257,8 @@ DEFAULT_TEMPLATE = {
     "next_step": "Change the email as described, then send it again.",
     "held_next_step": "No action is needed. A reviewer will release it or contact you.",
     "footer": "This notice was sent by the compliance check. Reply to this mailbox with questions.",
+    # Used when no reviewer was involved (an automatic return, or a hold); falls back to footer.
+    "footer_automatic": "",
     "notify_on_hold": False,
 }
 
@@ -287,6 +289,8 @@ def render(n: Notice, pack: dict) -> tuple[str, str, str]:
     held = n.kind == "held"
     subject = "Your email is waiting for review" if held else "Your email was not sent"
     note = (n.record.get("reviewer_note") or "").strip()
+    if not note and t.get("footer_automatic"):
+        t = {**t, "footer": t["footer_automatic"]}
     if held:
         lead = "The compliance check is holding it for a reviewer before it goes out."
     elif note:

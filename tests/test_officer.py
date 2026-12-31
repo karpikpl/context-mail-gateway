@@ -388,7 +388,7 @@ def test_a_returned_model_finding_reaches_the_rep_in_plain_words(api):
         officer.set_pack(None)
     n = next(x for x in api.notices.items.values() if x.record.get("hold_id") == h.id)
     [f] = n.record["findings"]
-    assert f["flagged"] == "A use the label doesn't include" and f["why"].endswith("off-label promotion.")
+    assert f["flagged"] == "A use the label doesn't include" and f["why"].endswith("before it is sent.")
     _, html, text = render(n, pack)
     assert "Flagged: A use the label doesn't include." in text and "at 0.97" not in text and "unapproved_use" not in html
     assert "  Fix: Remove it. If the doctor asked about another use, send the question to Medical Information." in text

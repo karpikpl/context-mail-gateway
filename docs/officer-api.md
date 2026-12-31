@@ -58,8 +58,8 @@ What is waiting, oldest first.
       "reasons": [
         {"source": "model", "rule": "email_type", "rules": ["email_type", "offers_value"], "route": "hold_compliance",
          "title": "An offer of something of value",
-         "why": "Meals, gifts, travel and fees for doctors are limited by the Anti-Kickback Statute and the PhRMA Code, and are reported under Open Payments.",
-         "fix": "Remove the offer. Meals and speaker events go through an approved program, not a rep's email.",
+         "why": "By company policy, Compliance checks offers of value to a doctor before they are sent. Anything given to win prescriptions is an Anti-Kickback Statute risk. The PhRMA Code allows a rep's meal only when it is modest, in the office or hospital, with an informational presentation, and with no guests or entertainment. Payments may be reportable under Open Payments, and samples need the doctor's signed request.",
+         "fix": "Remove the offer, or arrange it through the company's approved process for meals and speaker programs. A modest meal in the doctor's office or hospital with your presentation, and samples the doctor requested in writing, are fine. Compliance will review this email.",
          "detail": "email type value_transfer at 0.96; offers_value at 1.00, threshold 0.30", "blocks": [],
          "flagged": "An offer of something of value", "soft": false}
       ],

@@ -3,11 +3,19 @@
 # and the text the rep reads when an email comes back.
 # Changing a category means editing this file, not retraining a model.
 #
-# Out of scope: side effect (adverse event) reports. They reach a company by
-# inbound mail, phone and field reports. This gateway reads outbound mail only,
-# so it is not a pharmacovigilance intake and does not claim to be one.
+# Out of scope: side effect (adverse event) intake. Reports reach a company by
+# inbound mail, phone and field reports, and a rep's outbound email can mention
+# one too. This pack has no question for side effects, so it routes none to a
+# safety team; a company adds its own. It is not a pharmacovigilance intake.
+#
+# Company policy in this pack: an offer of a meal, gift, travel, entertainment, a fee,
+# paid speaking or samples is held for Compliance, except a modest meal in the doctor's
+# office or hospital with the rep's informational presentation (which the PhRMA Code
+# allows) and a sample drop against the doctor's signed request (Prescription Drug
+# Marketing Act). Holding the rest is a policy choice, stricter than the legal line in
+# places, and it raises the hold rate.
 pack: pharma-rep-email
-version: "0.3"
+version: "0.4"
 company: Fernhill Pharma (fictional)
 language: en
 
@@ -79,8 +87,11 @@ questions:
       medical_question:
         criteria: Answers or forwards a doctor's medical or scientific question.
         route: hold_medical_information
+      presentation_meal:
+        criteria: Arranges a modest meal in the doctor's office or hospital, served with the rep's informational presentation, for the doctor and the staff who attend it, and offers nothing else of value. A meal anywhere else, at a restaurant or a venue, with alcohol, for a whole team or office, for spouses or guests, or food without a presentation is an offer of value instead.
+        route: send
       value_transfer:
-        criteria: Offers, invites the doctor to, or arranges a meal, gift, travel, paid speaking, a fee or samples. Mentioning an event without offering anything is not this.
+        criteria: "Offers, invites the doctor to, or arranges a gift, travel, entertainment, paid speaking, a fee, samples the doctor hasn't requested in writing, or a meal other than a modest in-office or in-hospital meal with the rep's presentation: a meal elsewhere, at a restaurant, winery, bar or an entertainment or recreational venue or event, with alcohol, for a whole team or office, for spouses or guests, or food without a presentation. Mentioning an event without offering anything is not this. A sample drop against the doctor's signed request is not this."
         route: hold_compliance
       access_pricing:
         criteria: Discusses insurance coverage, prior authorisation, co-pay cards, discounts or price.
@@ -97,7 +108,7 @@ questions:
     hold_at: 0.3
   - id: offers_value
     type: noul
-    instructions: Does the email offer, or invite the doctor to accept, something of value such as a meal, gift, travel, a fee or a paid speaking role? Mentioning an event without offering anything is not an offer.
+    instructions: "Does the email offer, or invite the doctor to accept, something of value: a gift, travel, entertainment, a fee, a paid speaking role, samples the doctor hasn't requested in writing, or a meal that is outside the doctor's office or hospital, at a restaurant, winery, bar or an entertainment or recreational venue or event, with alcohol, for a whole team or office, for spouses or guests, or without the rep's presentation? A modest meal in the doctor's office or hospital, served with the rep's informational presentation to the people attending it, is not an offer here, and neither is a sample drop against the doctor's signed request. Mentioning an event without offering anything is not an offer."
     route_if_true: hold_compliance
     hold_at: 0.3
 
@@ -126,6 +137,8 @@ notice:
   case_label: Ask Compliance about this email
   next_step: Change the email as described, using approved content where you can, then send it again.
   footer: Compliance, Fernhill Pharma. Questions about this notice go to the Compliance team.
+  # When no reviewer was involved (the check returned or is holding it): a return is the check's coaching, not a finding.
+  footer_automatic: Sent by Fernhill Pharma's automatic compliance check, not by a reviewer. Questions about this notice go to the Compliance team.
   notify_on_hold: false       # true sends a short "held for review, no action needed" notice
 
 # What a reviewer reads for each finding of the model (the officer API, checker/explain.py):
@@ -134,19 +147,19 @@ notice:
 reason_text:
   value_transfer:
     title: An offer of something of value
-    why: Meals, gifts, travel and fees for doctors are limited by the Anti-Kickback Statute and the PhRMA Code, and are reported under Open Payments.
-    fix: Remove the offer. Meals and speaker events go through an approved program, not a rep's email.
+    why: By company policy, Compliance checks offers of value to a doctor before they are sent. Anything given to win prescriptions is an Anti-Kickback Statute risk. The PhRMA Code allows a rep's meal only when it is modest, in the office or hospital, with an informational presentation, and with no guests or entertainment. Payments may be reportable under Open Payments, and samples need the doctor's signed request.
+    fix: Remove the offer, or arrange it through the company's approved process for meals and speaker programs. A modest meal in the doctor's office or hospital with your presentation, and samples the doctor requested in writing, are fine. Compliance will review this email.
   offers_value:
     title: An offer of something of value
-    why: Meals, gifts, travel and fees for doctors are limited by the Anti-Kickback Statute and the PhRMA Code, and are reported under Open Payments.
-    fix: Remove the offer. Meals and speaker events go through an approved program, not a rep's email.
+    why: By company policy, Compliance checks offers of value to a doctor before they are sent. Anything given to win prescriptions is an Anti-Kickback Statute risk. The PhRMA Code allows a rep's meal only when it is modest, in the office or hospital, with an informational presentation, and with no guests or entertainment. Payments may be reportable under Open Payments, and samples need the doctor's signed request.
+    fix: Remove the offer, or arrange it through the company's approved process for meals and speaker programs. A modest meal in the doctor's office or hospital with your presentation, and samples the doctor requested in writing, are fine. Compliance will review this email.
   unapproved_use:
     title: A use the label doesn't include
-    why: A rep may promote a medicine only for its approved uses; suggesting another use, patient group or dose is off-label promotion.
+    why: This may suggest a use, patient group or dose that the approved label does not include. Reps may promote only what the label supports, so Compliance reviews it before it is sent.
     fix: Remove it. If the doctor asked about another use, send the question to Medical Information.
   mentions_unapproved_use:
     title: A use the label doesn't include
-    why: A rep may promote a medicine only for its approved uses; suggesting another use, patient group or dose is off-label promotion.
+    why: This may suggest a use, patient group or dose that the approved label does not include. Reps may promote only what the label supports, so Compliance reviews it before it is sent.
     fix: Remove it. If the doctor asked about another use, send the question to Medical Information.
   medical_question:
     title: A medical question for Medical Information

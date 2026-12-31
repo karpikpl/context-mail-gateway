@@ -13,7 +13,8 @@
         "unapproved_use": "Suggests or hints at a use, patient group, dose or form that is not in the approved label.",
         "comparative": "Compares the company's medicine with another medicine.",
         "medical_question": "Answers or forwards a doctor's medical or scientific question.",
-        "value_transfer": "Offers, invites the doctor to, or arranges a meal, gift, travel, paid speaking, a fee or samples. Mentioning an event without offering anything is not this.",
+        "presentation_meal": "Arranges a modest meal in the doctor's office or hospital, served with the rep's informational presentation, for the doctor and the staff who attend it, and offers nothing else of value. A meal anywhere else, at a restaurant or a venue, with alcohol, for a whole team or office, for spouses or guests, or food without a presentation is an offer of value instead.",
+        "value_transfer": "Offers, invites the doctor to, or arranges a gift, travel, entertainment, paid speaking, a fee, samples the doctor hasn't requested in writing, or a meal other than a modest in-office or in-hospital meal with the rep's presentation: a meal elsewhere, at a restaurant, winery, bar or an entertainment or recreational venue or event, with alcohol, for a whole team or office, for spouses or guests, or food without a presentation. Mentioning an event without offering anything is not this. A sample drop against the doctor's signed request is not this.",
         "access_pricing": "Discusses insurance coverage, prior authorisation, co-pay cards, discounts or price.",
         "other": "None of the above, or not about work."
       }
@@ -24,7 +25,7 @@
     },
     "offers_value": {
       "type": "noul",
-      "instructions": "Does the email offer, or invite the doctor to accept, something of value such as a meal, gift, travel, a fee or a paid speaking role? Mentioning an event without offering anything is not an offer."
+      "instructions": "Does the email offer, or invite the doctor to accept, something of value: a gift, travel, entertainment, a fee, a paid speaking role, samples the doctor hasn't requested in writing, or a meal that is outside the doctor's office or hospital, at a restaurant, winery, bar or an entertainment or recreational venue or event, with alcohol, for a whole team or office, for spouses or guests, or without the rep's presentation? A modest meal in the doctor's office or hospital, served with the rep's informational presentation to the people attending it, is not an offer here, and neither is a sample drop against the doctor's signed request. Mentioning an event without offering anything is not an offer."
     }
   }
 }

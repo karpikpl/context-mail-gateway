@@ -3,6 +3,7 @@ environment, so latency is measured without a developer machine's network in
 the way. Prints one JSON line per run ("EVAL {...}") for the job's log.
 
     EVAL_DATA=test python eval/azure_eval.py     # the held-out test sets
+    EVAL_DATA=offers EVAL_PACKS=pharma EVAL_BEFORE=0.3 python eval/azure_eval.py   # meals and samples
 
 For each pack, on the chosen data:
 - before: the frozen 0.2 pack (eval/baselines), with its single cut-offs, and
@@ -25,6 +26,8 @@ from checker.check import load_pack  # noqa: E402
 from run import load_emails, replay, run, score  # noqa: E402
 
 DATA = os.environ.get("EVAL_DATA", "test")
+# The frozen pack to compare with (eval/baselines/<pack>-<version>.yaml). 0.2 also has untuned bands.
+BEFORE = os.environ.get("EVAL_BEFORE", "0.2")
 
 
 def emit(pack_name, label, kind, pack, rows, preds):
@@ -39,12 +42,17 @@ def emit(pack_name, label, kind, pack, rows, preds):
 
 for name in os.environ.get("EVAL_PACKS", "pharma,finance").split(","):
     data = ROOT / "packs" / name / f"{DATA}.jsonl" if DATA != "emails" else None
-    base = load_pack(ROOT / "eval" / "baselines" / f"{name}-0.2.yaml")
-    bands = load_pack(ROOT / "eval" / "baselines" / f"{name}-0.2-bands.yaml")
-    rows = load_emails(base, data)
-    preds = run("decision", rows, base)
-    emit(name, "0.2, single cut-offs", "decision", base, rows, preds)
-    emit(name, "0.2, untuned bands", "decision", bands, rows, replay(preds, bands))
+    base = load_pack(ROOT / "eval" / "baselines" / f"{name}-{BEFORE}.yaml")
     tuned = load_pack(name)
+    # The labels give the expected route under the current pack's options: a meal with a
+    # presentation (0.4) is expected to go out even when the frozen pack, which lacks that option, runs.
+    rows = load_emails(tuned, data)
+    preds = run("decision", rows, base)
+    if BEFORE == "0.2":
+        bands = load_pack(ROOT / "eval" / "baselines" / f"{name}-0.2-bands.yaml")
+        emit(name, "0.2, single cut-offs", "decision", base, rows, preds)
+        emit(name, "0.2, untuned bands", "decision", bands, rows, replay(preds, bands))
+    else:
+        emit(name, f"{BEFORE}, before", "decision", base, rows, preds)
     for kind in os.environ.get("EVAL_MODELS", "decision,openai-decisions,chat").split(","):
         emit(name, f"{tuned['version']}, tuned", kind, tuned, rows, run(kind, rows, tuned))

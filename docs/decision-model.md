@@ -24,10 +24,10 @@ Each pack is one folder: `packs/pharma/` and `packs/finance/`. `pack.yaml` holds
 
 | Pack | Pick-one question | Yes-or-no flags | Routes, least to most strict |
 | --- | --- | --- | --- |
-| Pharma, a rep to a doctor (Fernhill Pharma, invented) | `email_type`, 9 options | `mentions_unapproved_use`, `offers_value` | send, return, hold for Medical Information, hold for Compliance |
+| Pharma, a rep to a doctor (Fernhill Pharma, invented) | `email_type`, 10 options | `mentions_unapproved_use`, `offers_value` | send, return, hold for Medical Information, hold for Compliance |
 | Finance, a broker-dealer's registered rep to a retail customer (Quillfield Securities, invented) | `email_type`, 14 options | `promises_outcome`, `omits_risk`, `selective_performance`, `mentions_complaint`, `off_channel` | send, return, hold for the supervising principal |
 
-Side effect reports are out of the pharma pack's scope. They reach a company by inbound mail, phone and field reports; this gateway reads outbound mail only.
+Side-effect intake is out of the pharma pack's scope. Reports reach a company by inbound mail, phone and field reports, and a rep's outbound email can mention one; the pack has no question for it, so it routes none to a safety team.
 
 The instructions are short on purpose. A decision model reads the email and one sentence per question and per option. Short isn't the risk; wording is. Microsoft says scores change with how questions and options are phrased or ordered, so the repo measures it (`eval/sensitivity.py`, results in [evaluation.md](evaluation.md#sensitivity-to-wording-and-order)).
 

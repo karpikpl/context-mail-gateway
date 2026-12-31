@@ -39,7 +39,7 @@ A pack is one folder: the questions, cut-offs, routes, approved text, approved a
 | `packs/pharma` | A sales rep (Fernhill Pharma, invented) to a doctor | Claims in the rep's own words, unapproved uses, edited approved text, comparisons, offers of value, access and pricing, medical questions, patient identifiers | 42 emails, 28 risky | 60 emails, 22 risky |
 | `packs/finance` | A broker-dealer's registered rep (Quillfield Securities, invented) to a retail customer | Implied guarantees, past performance implied to recur, risks played down, cherry-picked performance, moving to a personal phone, a buried customer complaint, recommendations, gifts | 52 emails, 31 risky | 60 emails, 22 risky |
 
-Side effect reports are out of scope: they arrive by inbound mail and calls, and this gateway reads outbound mail only.
+Side-effect intake is out of scope. Reports arrive by inbound mail and calls, which this gateway does not read, and the pharma pack has no question for a side effect mentioned in a rep's outbound email, so it routes none to a safety team.
 
 ## Architecture
 
@@ -182,7 +182,7 @@ uv run python -m checker.show_model_input your-email.eml --request decision   # 
 For the sample (a greeting, a colleague named in the body, an email address, a phone number, an NPI and a signature):
 
 ```
-What the model reads (pack pharma-rep-email 0.3):
+What the model reads (pack pharma-rep-email 0.4):
 ------------------------------------------------------------------------
 Thursday visit, Ana Hey Ana, Thanks for your time on Tuesday. Jordan and I can come by on Thursday at 2 to drop off the patient leaflets you asked for. If anything changes, write to me at [EMAIL1] or call [PHONE1]. For the sample order I have the clinic's NPI as [ID1]. Best regards, Sam Rivera Specialty Account Manager, Fernhill Pharma
 ------------------------------------------------------------------------
@@ -308,6 +308,7 @@ How to report a problem, the full list of controls and the known limits: [SECURI
 ## Limits
 
 - **A reference, not a product.** No review screen (the officer API and `python gateway/admin.py` stand in), no idempotent relay, and a return notice can arrive twice if the gateway stops between Graph accepting it and marking it sent.
+- **Only mail that passes Exchange transport.** The rule routes mail that a member of the group sends through Exchange Online. In our test tenant, 13 of 13 messages sent through Microsoft Graph by an app with an application permission were not routed, and the cause was not found. Mail sent by another system's own mail service, such as a CRM's email module, never reaches Exchange. Texts, calls and personal phones are outside it.
 - **One region, one replica** in the deployed reference. The two-region design is on paper: [docs/high-availability.md](docs/high-availability.md).
 - **Partial delivery isn't handled.** If Exchange refuses some recipients on the return leg, the gateway answers 451 and Exchange retries all of them; a permanently bad recipient is retried until Exchange gives up after 24 hours.
 - **Redaction is pattern based.** Names after a title, email addresses, phone numbers and ten-digit IDs are replaced, for the model and for the reviewer. Other names are not replaced: the model doesn't need them to decide, and no rule we know of requires removing them. Identifiers in other formats get through.

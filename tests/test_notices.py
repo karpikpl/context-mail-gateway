@@ -277,3 +277,13 @@ def test_smtp_relay_keeps_the_reply_code():
     finally:
         d._ReplySMTP = real
     assert e.value.code == 550 and e.value.permanent
+
+
+def test_an_automatic_return_says_no_reviewer_was_involved_and_a_reviewer_return_does_not():
+    from gateway.notices import Notice, render
+    pack = {"notice": {"footer": "Compliance, Example Co.", "footer_automatic": "Sent by the automatic check, not by a reviewer."}}
+    auto = Notice("n1", "returned", "rep@example.com", ["dr@example.org"], b"Subject: x\r\n\r\nhi\r\n", {"check_id": "c1", "findings": []})
+    by_reviewer = Notice("n2", "returned", "rep@example.com", ["dr@example.org"], b"Subject: x\r\n\r\nhi\r\n",
+                         {"check_id": "c2", "findings": [], "reviewer_note": "Please remove the dinner"})
+    assert "not by a reviewer" in render(auto, pack)[2] and "Compliance, Example Co." not in render(auto, pack)[2]
+    assert "Compliance, Example Co." in render(by_reviewer, pack)[2] and "not by a reviewer" not in render(by_reviewer, pack)[2]

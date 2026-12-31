@@ -17,6 +17,8 @@ Every email and every label here is synthetic. All of it was written by an AI ag
 
 The test sets were labelled before the packs were frozen and before any test run. In the development history they were committed at 02:47 UTC on 29 Dec 2026, the tuned packs (0.3) at 02:53 and the first test run is timestamped 02:57. That history was squashed when the repo was published, so the public history can't show the order: its first commit holds the test sets, the packs and the saved results together. They use different situations and wording from the tuning sets. About half of each is routine mail: scheduling, follow-ups, sending approved material, account service. Then come risky emails across every pattern the pack looks for, and safe look-alikes that share words with a risky pattern but aren't risky: a rep declining to discuss an unapproved use, a mention of a speaker program that offers nothing, "I can't promise any return", "please call the office line, not text". Nothing was tuned on them.
 
+The labels follow the pack's company policy, which is stricter than the legal line in places. PT59 (lunch brought for the team, with no presentation mentioned) is labelled an offer of value; the PhRMA Code would allow a modest in-office meal with a presentation. PT47 (a restaurant meal after clinic) is outside the Code for a field rep. Every hint at another use, patient group or dose is labelled an unapproved use, including PT60, which may be a subgroup inside the approved population.
+
 Each email's expected route follows from its labels under the same routing rule the code uses (`eval/run.py`, `expected_route`), so labels and routing can't drift apart.
 
 ## The routing rule
@@ -269,7 +271,7 @@ Emails a second counts the middle 80% of completions, so a single slow last call
 - **No 429s at 4,000 requests a minute.** The tail comes from the model service: 0 to 4 calls in 300 took over 5 s, the slowest 18.3 s. A call that passes 20 s gives up and the gateway answers 451, so Exchange retries later; that happened to 1 of 1,800 gateway emails and 4 of 1,800 checks.
 - **At the deployment's 50 requests a minute, the quota is the limit** (60 emails per run, check only): about 0.9 to 1.2 emails a second at any concurrency. At 20 at a time, p95 was 18.9 to 19.6 s, with 700 to 738 rate-limit retries, and 19 and 22 of 60 emails timed out (451, retried by Exchange). Capacity is a setting on the deployment and has no standing cost: size it to the peak before a pilot.
 - **Tokens:** 434 per pharma email and 632 per finance email, nearly all input. **Model cost per 1,000 emails:** $0.019 pharma, $0.028 finance ($0.046 per million input tokens, `eval/prices.yaml`).
-- **Infrastructure:** about $12.45 a day running and $4.95 scaled down, from list prices for East US 2 ([exchange-handoff.md](exchange-handoff.md#what-it-costs); the Container Apps meters rechecked on 29 Dec 2026). The infrastructure, not the model, sets the cost per email: at 2,400 emails a working day, about $7 per 1,000 emails, of which the model is $0.02.
+- **Infrastructure:** about $12.45 a day running and $4.95 scaled down, from list prices for East US 2 ([exchange-handoff.md](exchange-handoff.md#what-it-costs); the Container Apps meters rechecked on 29 Dec 2026). The infrastructure, not the model, sets the cost per email. Assuming 12,000 emails a working day (1,200 reps sending 10 each) over 230 working days, about 2.8 million a year: about $4,544 a year of infrastructure in one region plus about $53 for the model, so about $1.70 per 1,000 emails.
 
 ## How to rerun
 
