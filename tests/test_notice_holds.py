@@ -187,7 +187,8 @@ def test_reviewer_sees_redacted_text_and_reveal_is_logged(tmp_path, monkeypatch,
     assert admin.main(["list"]) == 0
     view = capsys.readouterr().out
     assert "[NAME1]" in view and "[PHONE1]" in view
-    assert "Lee" not in view and "555" not in view and "example.org" not in view
+    # The whole phone number, not "555": the hold ID and the timestamp in the view are random digits.
+    assert "Lee" not in view and "555-201-3344" not in view and "201-3344" not in view and "example.org" not in view
     [held] = store.pending()
     with pytest.raises(ValueError):
         store.reveal(held.id, "officer-1", " ")
