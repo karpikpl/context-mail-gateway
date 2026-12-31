@@ -1,6 +1,6 @@
 # Approved set: approved text from a versioned store, with a version check
 
-The gateway passes approved text word for word and returns an email whose approved text was changed. Where that text comes from:
+The gateway passes approved text word for word and returns an email whose approved text was changed. It holds an email that still carries a claim the company has withdrawn, when the set lists it. Where that text comes from:
 
 | Source | When to use it | A withdrawn claim stops counting as approved text |
 | --- | --- | --- |
@@ -38,16 +38,22 @@ The company's content system (a claims library, for example) publishes the set t
    "text": "Important safety information: Product A can cause serious infections. ..."},
   {"id": "PA-STD-01", "kind": "template", "name": "an approved standard sentence",
    "text": "You are receiving this email because you asked Fernhill Pharma for information."}
+ ],
+ "withdrawn": [
+  {"id": "PA-EFF-09", "name": "the Product A claim “Product A cleared plaques in 9 of…”",
+   "text": "Product A cleared plaques in 9 of 10 patients within two weeks.",
+   "since": "2026-12-31", "why": "withdrawn"}
  ]
 }
 ```
 
 - `kind`: `claim`, `safety` or `template`. A claim needs its safety text in the same email, as with the pack's blocks.
 - `name`: optional, what the rep's notice and the reviewer read ("The approved safety text for Product A was changed.").
-- `sha256`: SHA-256 of the blocks in canonical JSON. Each block is reduced to `id`, `kind`, `text` and `name` (a missing name reads as `""`), in the order stored, keys sorted, no spaces, UTF-8. It is the set's version. Each set is written once under its sha256, so the sha256 in an audit record always leads back to the texts it stood for.
+- `withdrawn`: optional. Claims whose approval has ended: `why` is `withdrawn`, `expired` or `retired`, and `since` the date the approval ended (empty when the content system doesn't know it). A text that is also in `blocks` is ignored.
+- `sha256`: SHA-256 of the blocks in canonical JSON. Each block is reduced to `id`, `kind`, `text` and `name` (a missing name reads as `""`), in the order stored, keys sorted, no spaces, UTF-8. With a non-empty `withdrawn` list, the hashed value is `{"blocks": [...], "withdrawn": [...]}`, each withdrawn entry reduced to `id`, `text`, `name`, `since` and `why`. It is the set's version. Each set is written once under its sha256, so the sha256 in an audit record always leads back to the texts it stood for.
 - `data_version`: the content system's own version, kept for the record.
 - `checked_at`: when the publisher last compared the set with its data. It moves at least every minute even when nothing changed, so a stopped publisher shows.
-- The publisher leaves out withdrawn, retired and expired text, and safety text that isn't in effect today.
+- The publisher leaves out of `blocks` withdrawn, retired and expired text, and safety text that isn't in effect today, and lists the claims in `withdrawn`.
 
 ## What the gateway does
 
@@ -56,7 +62,8 @@ The company's content system (a claims library, for example) publishes the set t
 3. Swaps in a new set whole, between checks. A check in progress keeps the set it started with.
 4. Keeps the last good set when an answer fails, isn't JSON, has no blocks, or doesn't match its hash.
 5. **Fails closed when the set can't be confirmed.** The set counts as current while the pointer's `checked_at` and the gateway's last answer from the store are both within `APPROVED_SET_MAX_AGE_SECONDS` (300). Otherwise, and before the first load, an email that matches an approved block, word for word or edited, gets `451`: Exchange keeps it and tries again. The match uses the last set, or the pack's `approved.json` before the first load. A stale set could still hold a claim the company has withdrawn, so such an email waits. An email with no approved text is checked as usual.
-6. Writes which set each check used into the audit record: `approved_blocks.set` with `sha256`, `data_version`, `checked_seconds_ago`, `reached_seconds_ago` and `fresh` ([audit-record.md](audit-record.md)). Without a store, `set` is `{"source": "pack", "sha256": <the pack's hash>}`.
+6. **Holds an email that carries withdrawn text.** A withdrawn claim in the email, word for word or edited, sends it to the pack's hold route. The reviewer reads "This claim was withdrawn on 31 December 2026: the Product A claim “Product A cleared plaques in 9 of…”". A sentence that is closer to an approved block than to any withdrawn one stays an edited-text finding.
+7. Writes which set each check used into the audit record: `approved_blocks.set` with `sha256`, `data_version`, `checked_seconds_ago`, `reached_seconds_ago` and `fresh` ([audit-record.md](audit-record.md)). Without a store, `set` is `{"source": "pack", "sha256": <the pack's hash>}`.
 
 ## Settings
 
@@ -78,6 +85,6 @@ In `infra/`: `approvedSetUrl`, `approvedSetStorageId` (the store's storage accou
 ## Limits
 
 - **Up to one version check late.** A withdrawal reaches the gateway at its next check after the publisher writes it, 30 s by default, plus however long the content system takes to publish.
-- **A withdrawn claim's words are not blocked.** Withdrawal takes the claim out of the approved text, so the gateway no longer masks it or passes it as approved. An email that still carries those words is checked like any other text, and the decision model can send it. The set holds approved text only; the gateway has no list of withdrawn text to hold against.
+- **Withdrawn text is held only when the set lists it.** A claim that leaves `blocks` without an entry in `withdrawn` is checked like any other text, and the decision model can send it. The pack's `approved.json` can carry a `withdrawn` list too.
 - **A long outage of the publisher or the store delays email with approved text.** Exchange retries a `451` for up to 24 hours, then gives up and tells the sender.
 - **No transition period.** When an approved text changes, the old wording stops passing when the new one is published. An email drafted with the old wording before the change is returned with the edited-text notice.

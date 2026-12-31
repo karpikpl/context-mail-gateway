@@ -8,13 +8,18 @@ questions, cut-offs, notices and approved images. Contract and example: docs/app
 The store holds a small pointer, `current.json`, and the sets it points to:
 
     current.json          {"sha256", "data_version", "count", "set": "sets/<sha256>.json", "checked_at"}
-    sets/<sha256>.json    {"sha256", "data_version", "blocks": [{"id", "kind", "text", "name"}, ...]}
+    sets/<sha256>.json    {"sha256", "data_version", "blocks": [{"id", "kind", "text", "name"}, ...],
+                           "withdrawn": [{"id", "text", "name", "since", "why"}, ...]}   (withdrawn: optional)
 
 Every APPROVED_SET_POLL_SECONDS (default 30) the gateway sends the version of the pointer it holds
 (If-None-Match with its ETag), signed in with its managed identity. 304: unchanged. 200: a new pointer;
 when its sha256 differs from the set the gateway has, it reads that set, recomputes the SHA-256
 (canonical JSON: each block's id, kind, text and name, a missing name read as "", keys sorted, no
-spaces, UTF-8) and swaps it in. A wrong, empty or failed answer keeps the last good set.
+spaces, UTF-8; with a withdrawn list, an object {"blocks", "withdrawn"} with each withdrawn entry's
+id, text, name, since and why) and swaps it in. A wrong, empty or failed answer keeps the last good set.
+
+Withdrawn text: claims whose approval has ended, with the date it ended when known.
+An email that carries one, word for word or edited, is held for a person (checker/approved.py).
 
 Fail closed: the publisher rewrites the pointer's `checked_at` at least every minute or so. When the
 pointer hasn't been checked for APPROVED_SET_MAX_AGE_SECONDS (default 300), when the gateway hasn't
@@ -36,18 +41,25 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
-from checker.approved import Block
+from checker.approved import Block, Withdrawn
 
 log = logging.getLogger(__name__)
 KINDS = {"claim", "safety", "template"}
+WHY = {"withdrawn", "expired", "retired"}
 STORAGE_SCOPE = "https://storage.azure.com/.default"
 BLOB_API = "2023-11-03"
 
 
-def canonical_sha256(blocks: list[dict]) -> str:
-    canon = [{"id": b["id"], "kind": b["kind"], "text": b["text"], "name": b.get("name") or ""} for b in blocks]
+def canonical_sha256(blocks: list[dict], withdrawn: list[dict] | None = None) -> str:
+    canon: list | dict = [{"id": b["id"], "kind": b["kind"], "text": b["text"], "name": b.get("name") or ""}
+                          for b in blocks]
+    if withdrawn:
+        canon = {"blocks": canon,
+                 "withdrawn": [{"id": w["id"], "text": w["text"], "name": w.get("name") or "",
+                                "since": w.get("since") or "", "why": w.get("why") or "withdrawn"}
+                               for w in withdrawn]}
     return hashlib.sha256(json.dumps(canon, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
                           .encode("utf-8")).hexdigest()
 
@@ -61,6 +73,7 @@ class ApprovedSet:
     blocks: tuple[Block, ...]
     sha256: str
     data_version: str
+    withdrawn: tuple[Withdrawn, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -103,11 +116,33 @@ def parse(body: bytes) -> ApprovedSet:
         if not (isinstance(b, dict) and all(isinstance(b.get(k), str) for k in ("id", "kind", "text"))
                 and isinstance(b.get("name", ""), str) and b["text"].strip() and b["kind"] in KINDS):
             raise BadSet("a block without a string id, kind and text, or of an unknown kind")
-    sha = canonical_sha256(raw)
+    gone = d.get("withdrawn") or []
+    if not isinstance(gone, list):
+        raise BadSet("withdrawn is not a list")
+    for w in gone:
+        if not (isinstance(w, dict) and all(isinstance(w.get(k), str) for k in ("id", "text"))
+                and w["text"].strip() and isinstance(w.get("name", ""), str)
+                and (w.get("why") or "withdrawn") in WHY and _date_or_empty(w.get("since"))):
+            raise BadSet("a withdrawn entry without a string id and text, or with a bad since or why")
+    sha = canonical_sha256(raw, gone)
     if d.get("sha256") != sha:
         raise BadSet("sha256 doesn't match the blocks")
     return ApprovedSet(tuple(Block(b["id"], b["kind"], b["text"], b.get("name") or "") for b in raw), sha,
-                       str(d.get("data_version") or ""))
+                       str(d.get("data_version") or ""),
+                       tuple(Withdrawn(w["id"], w["text"], w.get("name") or "", w.get("since") or "",
+                                       w.get("why") or "withdrawn") for w in gone))
+
+
+def _date_or_empty(v) -> bool:
+    if v in (None, ""):
+        return True
+    if not isinstance(v, str):
+        return False
+    try:
+        date.fromisoformat(v)
+    except ValueError:
+        return False
+    return True
 
 
 class ApprovedSource:
@@ -167,8 +202,8 @@ class ApprovedSource:
             changed = current is None or new.sha256 != current.sha256
             self._set, self._pointer, self._etag, self._reached = new, pointer, rh.get("etag"), self._clock()
         if changed:
-            log.info("approved set loaded: %d blocks, sha256 %s, data version %s",
-                     len(new.blocks), new.sha256[:12], new.data_version)
+            log.info("approved set loaded: %d blocks, %d withdrawn, sha256 %s, data version %s",
+                     len(new.blocks), len(new.withdrawn), new.sha256[:12], new.data_version)
         return True
 
     def _fresh(self, pointer: Pointer | None, reached: float | None) -> bool:
@@ -186,7 +221,7 @@ class ApprovedSource:
         with self._lock:
             s, p, r = self._set, self._pointer, self._reached
         return {"source": "store", "sha256": s.sha256 if s else None, "data_version": s.data_version if s else None,
-                "blocks": len(s.blocks) if s else 0,
+                "blocks": len(s.blocks) if s else 0, "withdrawn": len(s.withdrawn) if s else 0,
                 "checked_seconds_ago": None if p is None else round(self._wall() - p.checked_at, 1),
                 "reached_seconds_ago": None if r is None else round(self._clock() - r, 1),
                 "fresh": self._fresh(p, r)}

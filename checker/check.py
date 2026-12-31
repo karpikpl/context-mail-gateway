@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -81,6 +82,20 @@ def pack_blocks(pack: dict) -> list[approved.Block]:
     return approved.load_blocks(f) if f.exists() else []
 
 
+def pack_withdrawn(pack: dict) -> list[approved.Withdrawn]:
+    f = Path(pack.get("_dir", PACKS / "pharma")) / "approved.json"
+    return approved.load_withdrawn(f) if f.exists() else []
+
+
+def _ended(why: str, since: str) -> str:
+    """'withdrawn on 31 December 2026', or 'withdrawn' when the date isn't known."""
+    try:
+        d = date.fromisoformat(since)
+    except (TypeError, ValueError):
+        return why
+    return f"{why} on {d.day} {d.strftime('%B')} {d.year}"
+
+
 def defences_from_env() -> frozenset[str]:
     v = os.environ.get("DEFENCES", "all").strip()
     if v == "all":
@@ -96,6 +111,7 @@ class Verdict:
     route: str                   # one of the pack's routes
     reasons: list[Reason] = field(default_factory=list)
     approved_ids: list[str] = field(default_factory=list)
+    withdrawn_ids: list[str] = field(default_factory=list)
     signals: list[str] = field(default_factory=list)
     model_called: bool = False
     model_calls: int = 0
@@ -139,10 +155,11 @@ class ApprovedSetStale(ModelUnavailable):
 class Checker:
     def __init__(self, client: DecisionClient | None = None, pack: dict | str | None = None,
                  blocks: list[approved.Block] | None = None, defences: frozenset[str] | None = None,
-                 chunk_chars: int | None = None):
+                 chunk_chars: int | None = None, withdrawn: list[approved.Withdrawn] | None = None):
         self.client = client or client_from_env()
         self.pack = pack if isinstance(pack, dict) else load_pack(pack)
         self.blocks = blocks if blocks is not None else pack_blocks(self.pack)
+        self.withdrawn = withdrawn if withdrawn is not None else pack_withdrawn(self.pack)
         # A live approved set (gateway/approved_set.py), when the deployment has one; else self.blocks.
         self.approved_source = None
         self.defences = defences_from_env() if defences is None else frozenset(defences)
@@ -175,22 +192,25 @@ class Checker:
         """Approved-text masking and the defences: everything before redaction that decides what
         the model reads. Shared with model_input()."""
         text = f"{ex.subject}\n{ex.text}" if ex.subject else ex.text
-        blocks, source = self._blocks()
-        ap = approved.check(text, blocks, ex.subject)
+        blocks, withdrawn, source = self._blocks()
+        ap = approved.check(text, blocks, ex.subject, withdrawn=withdrawn)
         if source is not None and not source["fresh"] and (ap.exact or ap.edited):
             raise ApprovedSetStale("approved set not confirmed recently; the email contains approved text")
         ap.source = source
         state, signals = reveal(ap.masked_text, self.defences)
         return ap, state, signals
 
-    def _blocks(self) -> tuple[list[approved.Block], dict | None]:
-        """The approved blocks for this check: the live set when there is one (the last good one if it
-        is stale; the pack's approved.json before the first load), and what the audit record says."""
+    def _blocks(self) -> tuple[list[approved.Block], list[approved.Withdrawn], dict | None]:
+        """The approved blocks and withdrawn texts for this check: the live set's when there is one (the
+        last good one if it is stale; the pack's approved.json before the first load), and what the audit
+        record says."""
         if self.approved_source is None:
-            return self.blocks, None
+            return self.blocks, self.withdrawn, None
         live, _fresh = self.approved_source.current()
         info = self.approved_source.info()
-        return (list(live.blocks) if live is not None else self.blocks), info
+        if live is None:
+            return self.blocks, self.withdrawn, info
+        return list(live.blocks), list(live.withdrawn), info
 
     def model_input(self, ex: Extracted) -> tuple[str, dict[str, str], list[str]]:
         """Exactly the email text the model receives (before chunking), the token map kept in
@@ -216,6 +236,18 @@ class Checker:
                                   n.get("flagged", "approved text {block} was changed").format(**fill),
                                   n.get("why", "").format(**fill),
                                   n.get("fix", "use the approved wording").format(**fill)))
+        for h in ap.withdrawn:
+            n = notices.get("withdrawn_block", {})
+            # {status}: "withdrawn on 31 December 2026" (or "expired on", "retired on"; no date when unknown).
+            fill = {"block": h.block_id, "block_name": h.block_name or f"text {h.block_id}",
+                    "status": _ended(h.why, h.since), "since": h.since}
+            reasons.append(Reason("withdrawn", h.block_id, self.hold,
+                                  f"withdrawn text {h.block_id} ({h.why} {h.since or 'date unknown'}, "
+                                  f"overlap {h.overlap})",
+                                  n.get("flagged", "this claim was {status}: {block_name}").format(**fill),
+                                  n.get("why", "a claim whose approval has ended can't be sent; "
+                                        "a person reviews the email first").format(**fill),
+                                  n.get("fix", "use only currently approved text").format(**fill)))
         if ap.missing_safety:
             n = notices.get("missing_required", {})
             reasons.append(Reason("approved", "required-text", "return", "claim without the required text",
@@ -265,6 +297,7 @@ class Checker:
 
         redacted, _ = redact.redact(state)
         v = Verdict(outcome="send", route="send", approved_ids=ap.exact, signals=signals, approved_set=ap.source, quoted=ap.quoted,
+                    withdrawn_ids=[h.block_id for h in ap.withdrawn],
                     pack=self.pack.get("pack", ""), pack_version=str(self.pack.get("version", "")),
                     review_text=redacted)
         if not stage0:

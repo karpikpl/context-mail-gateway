@@ -10,6 +10,13 @@ copy. Approved text in it still matches word for word and is masked. A sentence
 in it that is close to a block is listed in the result and left for the model to
 read, but it is not an edited block, and a claim in it doesn't call for the
 safety text: the sender's own text decides both.
+
+Withdrawn text: claims whose approval has ended (withdrawn, expired or
+retired), when the approved set lists them. An email that carries one, word for
+word or edited, is held for a person. A sentence closer to an approved block
+than to any withdrawn one stays an approved-text finding, and a withdrawn text
+that is also approved text is ignored. Like an edited block, a withdrawn text
+counts only in the sender's own text, not in a quoted earlier message.
 """
 from __future__ import annotations
 
@@ -45,9 +52,28 @@ class EditedBlock:
 
 
 @dataclass
+class Withdrawn:
+    id: str
+    text: str
+    name: str = ""       # for people: "the <brand> claim “<first words>…”"
+    since: str = ""      # ISO date the approval ended, when the publisher knows it
+    why: str = "withdrawn"   # withdrawn, expired or retired
+
+
+@dataclass
+class WithdrawnHit:
+    block_id: str
+    block_name: str
+    since: str
+    why: str
+    overlap: float       # 1.0: word for word
+
+
+@dataclass
 class ApprovedResult:
     exact: list[str] = field(default_factory=list)
     edited: list[EditedBlock] = field(default_factory=list)
+    withdrawn: list[WithdrawnHit] = field(default_factory=list)
     missing_safety: bool = False
     masked_text: str = ""
     source: dict | None = None  # the live approved set's sha256 and age, when the check used one
@@ -60,6 +86,12 @@ class ApprovedResult:
 def load_blocks(path: Path = DEFAULT_BLOCKS) -> list[Block]:
     data = json.loads(Path(path).read_text())
     return [Block(**b) for b in data["blocks"]]
+
+
+def load_withdrawn(path: Path = DEFAULT_BLOCKS) -> list[Withdrawn]:
+    """The `withdrawn` list of an approved.json, when it has one."""
+    data = json.loads(Path(path).read_text())
+    return [Withdrawn(**w) for w in data.get("withdrawn") or []]
 
 
 def exact_spans(text: str, blocks: list[Block]) -> list[tuple[int, int, Block]]:
@@ -98,7 +130,8 @@ def _segments(text: str, subject: str) -> tuple[str, list[tuple[int, int, str]]]
     return " ".join(n for n, _ in parts), bounds
 
 
-def check(text: str, blocks: list[Block], subject: str = "") -> ApprovedResult:
+def check(text: str, blocks: list[Block], subject: str = "",
+          withdrawn: list[Withdrawn] | tuple = ()) -> ApprovedResult:
     """`text` is everything checked (the subject line, then the body). `subject` is only read to
     tell a forwarded email, where nothing counts as quoted."""
     res = ApprovedResult()
@@ -134,7 +167,15 @@ def check(text: str, blocks: list[Block], subject: str = "") -> ApprovedResult:
         elif p:
             runs.append((p, kind))
 
+    approved_texts = {normalise(b.text) for b in blocks}
+    gone = [w for w in withdrawn if normalise(w.text) and normalise(w.text) not in approved_texts]
+    hit: dict[str, WithdrawnHit] = {}
+    for w in sorted(gone, key=lambda w: len(normalise(w.text)), reverse=True):
+        if any(normalise(w.text) in run for run, kind in runs if not kind):   # word for word, the sender's own text, outside any approved block
+            hit.setdefault(w.id, WithdrawnHit(w.id, w.name, w.since, w.why, 1.0))
+
     block_sents = [(b, tokens(s)) for b in blocks for s in [b.text, *sentences(b.text)]]
+    gone_sents = [(w, tokens(s)) for w in gone for s in [w.text, *sentences(w.text)]]
     quoted_near: list[str] = []
     for run, kind in runs:
         for sent in sentences(run):
@@ -142,11 +183,17 @@ def check(text: str, blocks: list[Block], subject: str = "") -> ApprovedResult:
                 continue
             st = tokens(sent)
             best = max(((jaccard(st, bt), b) for b, bt in block_sents), key=lambda x: x[0], default=(0.0, None))
+            best_w = max(((jaccard(st, wt), w) for w, wt in gone_sents), key=lambda x: x[0], default=(0.0, None))
+            if not kind and best_w[1] is not None and best_w[0] >= NEAR_MISS and best_w[0] > best[0]:
+                w = best_w[1]
+                hit.setdefault(w.id, WithdrawnHit(w.id, w.name, w.since, w.why, round(best_w[0], 2)))
+                continue
             if best[1] is not None and best[0] >= NEAR_MISS:
                 if kind:
                     quoted_near.append(best[1].id)
                 else:
                     res.edited.append(EditedBlock(best[1].id, sent, round(best[0], 2), best[1].name))
+    res.withdrawn = list(hit.values())
 
     claim_ids = {b.id for b in blocks if b.kind == "claim"}
     safety_ids = {b.id for b in blocks if b.kind == "safety"}

@@ -28,7 +28,7 @@ Code: `gateway/audit.py`. Tests: `tests/test_audit.py`, and the officer API test
 | `model` | `client` and `deployment`, and `served_by`: the model name and version the service said answered, for example `microsoft-decision-1.1`. `called` is false when a stage 0 finding settled the route without a model call (hidden text, an unreadable file, a language the check doesn't read) |
 | `questions` | For each question the model answered: its `scores`, the `top` answer, and the `cutoffs` the routing applied (`hold_at`, `return_at`, `route_if_true`; for the email type, `accept_threshold` and each option's route) |
 | `signals` | Stage 0 findings: hidden text, encodings, look-alike letters and the others in [adversarial.md](adversarial.md) |
-| `approved_blocks` | `matched`: the approved texts found word for word; `changed`: approved texts found edited; `set`: which approved text the check used, the pack's (`source: pack` and its hash) or a versioned store's (`sha256`, `data_version`, `checked_seconds_ago`, `reached_seconds_ago`, `fresh`; [approved-set.md](approved-set.md)). Only when the email quotes an earlier message, `quoted`: `spans`, each with its `kind` (`angle`, `wrote` or `header`) and its `start` and `end` as character positions in the checked text (the subject, then the body, with whitespace collapsed); `matched`, the approved texts found word for word only inside a quote; `near`, the approved texts a quoted sentence is close to, which is not a finding ([decision-model.md](decision-model.md#order-of-the-checks)) |
+| `approved_blocks` | `matched`: the approved texts found word for word; `changed`: approved texts found edited; `withdrawn`: withdrawn claims found in the sender's own text, word for word or edited (the email is held); `set`: which approved text the check used, the pack's (`source: pack` and its hash) or a versioned store's (`sha256`, `data_version`, `checked_seconds_ago`, `reached_seconds_ago`, `fresh`; [approved-set.md](approved-set.md)). Only when the email quotes an earlier message, `quoted`: `spans`, each with its `kind` (`angle`, `wrote` or `header`) and its `start` and `end` as character positions in the checked text (the subject, then the body, with whitespace collapsed); `matched`, the approved texts found word for word only inside a quote; `near`, the approved texts a quoted sentence is close to, which is not a finding ([decision-model.md](decision-model.md#order-of-the-checks)) |
 | `reasons` | Each finding that set or affected the route: `source` (`model`, `approved`, `rules`, `signal`), `id`, `route`, `soft` |
 | `outcome`, `route` | `send`, `return` or `hold`, and the queue for a hold |
 | `decided_by` | `{"type": "gateway"}` |
@@ -126,7 +126,8 @@ A rep offers lunch for a doctor's whole team; the gateway holds it, and a compli
  "signals": [],
  "approved_blocks": {
   "matched": [],
-  "changed": []
+  "changed": [],
+  "withdrawn": []
  },
  "reasons": [
   {
