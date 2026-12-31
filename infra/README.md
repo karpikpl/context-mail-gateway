@@ -7,7 +7,7 @@
 | `../azure.yaml` | The azd project: one service (`gateway`, the Dockerfile, on Container Apps) and a postprovision hook |
 | `main.bicep` | Subscription scope: the resource group, the gateway module, and the role on the existing Foundry resource |
 | `main.parameters.json` | Maps azd environment values to parameters |
-| `modules/gateway.bicep` | VNet, a Standard NAT gateway with a static IP on the app subnet, a Container Apps environment created after it with a Dedicated D4 profile, the gateway app with external TCP ingress on 25, a user-assigned identity, Key Vault, storage for held mail, container registry, Log Analytics |
+| `modules/gateway.bicep` | VNet, a Standard NAT gateway with a static IP on the app subnet, a Container Apps environment created after it with a Dedicated D4 profile, the gateway app with external TCP ingress on 25, a user-assigned identity, Key Vault, storage for held mail and the audit record (blob and container soft delete for 30 days, a `CanNotDelete` lock), container registry, Log Analytics with the Key Vault audit log and the blob read, write and delete logs |
 | `modules/foundry-role.bicep` | Cognitive Services User for the gateway's identity on the Foundry resource |
 | `modules/cert-access.bicep` | With your own certificate: Key Vault Secrets User for the gateway's identity on that one secret |
 | `hooks/postprovision.sh` | Without your own certificate: creates a self-signed one (dev only) in the gateway's Key Vault, then restarts the app |
@@ -17,6 +17,8 @@
 | `exchange/2-inbound-connector.ps1` | Certificate-based inbound connector for the return leg (no sender IPs), disabled |
 | `exchange/3-transport-rule.ps1` | The routing rule, in audit mode, with `-RuleErrorAction Defer` |
 | `exchange/remove-all.ps1` | Removes all three |
+
+Before `azd down`, remove the storage account's delete lock (`keep-held-mail-and-audit`); the command is in [docs/operator-guide.md](../docs/operator-guide.md#reset-and-remove). `STORAGE_DELETE_LOCK=false` leaves the lock out of a throwaway deployment.
 
 The README's "Deploy with azd" section has the steps and the settings. `docs/exchange-handoff.md` has the values from the current deployment and what to set in Exchange.
 

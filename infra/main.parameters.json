@@ -24,6 +24,7 @@
     "approvedSetUrl": { "value": "${APPROVED_SET_URL=}" },
     "approvedSetStorageId": { "value": "${APPROVED_SET_STORAGE_ID=}" },
     "natPublicIpName": { "value": "${NAT_PUBLIC_IP_NAME=pip-cmg-nat}" },
+    "storageDeleteLock": { "value": "${STORAGE_DELETE_LOCK=true}" },
     "officerApiClientId": { "value": "${OFFICER_API_CLIENT_ID=}" },
     "officerImage": { "value": "${SERVICE_OFFICER_IMAGE_NAME=}" }
   }

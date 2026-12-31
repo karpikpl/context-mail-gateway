@@ -71,6 +71,9 @@ param approvedSetStorageId string = ''
 param approvedSetContainer string = 'gateway-approved-set'
 @description('Name of the NAT gateway public IP (the gateway\'s fixed egress IP).')
 param natPublicIpName string = 'pip-cmg-nat'
+@description('true: a CanNotDelete lock on the gateway storage account (held mail, the audit record). Set STORAGE_DELETE_LOCK=false for a throwaway deployment.')
+@allowed([ 'true', 'false' ])
+param storageDeleteLock string = 'true'
 
 @description('Officer API: client ID of its Entra app registration (infra/officer-app.sh). Empty: no officer API')
 param officerApiClientId string = ''
@@ -126,6 +129,7 @@ module gateway 'modules/gateway.bicep' = {
     approvedSetUrl: approvedSetUrl
     approvedSetStorageId: approvedSetStorageId
     natPublicIpName: natPublicIpName
+    storageDeleteLock: storageDeleteLock
     officerApiClientId: officerApiClientId
     officerImage: officerImage
   }

@@ -30,6 +30,9 @@ param officerImage string = ''
 param officerApiTenantId string = ''
 @description('Name of the NAT gateway public IP. Change it to move outbound mail to a new IP, for example when the old one is listed on a DNS blocklist: allocate the new IP, add it to Exchange first, then deploy.')
 param natPublicIpName string = 'pip-cmg-nat'
+@description('true: a CanNotDelete lock on the storage account that holds held mail and the audit record. Remove the lock before azd down.')
+@allowed([ 'true', 'false' ])
+param storageDeleteLock string = 'true'
 
 param vnetPrefix string = '10.40.0.0/16'
 param appSubnetPrefix string = '10.40.0.0/23'
@@ -162,6 +165,16 @@ resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
   }
 }
 
+// Who read or changed a secret (the certificate, the approval token), in the gateway's workspace.
+resource vaultLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: vault
+  name: 'to-workspace'
+  properties: {
+    workspaceId: logs.id
+    logs: [ { category: 'AuditEvent', enabled: true } ]
+  }
+}
+
 resource vaultEndpoint 'Microsoft.Network/privateEndpoints@2024-05-01' = {
   name: 'pe-cmg-vault'
   location: location
@@ -222,6 +235,32 @@ resource storageEndpointDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGr
 resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
   parent: storage
   name: 'default'
+  properties: {
+    // A deleted held email or container can be restored for 30 days.
+    deleteRetentionPolicy: { enabled: true, days: 30 }
+    containerDeleteRetentionPolicy: { enabled: true, days: 30 }
+  }
+}
+
+// Held mail and the audit record live here: nobody deletes the account by accident.
+resource storageLock 'Microsoft.Authorization/locks@2020-05-01' = if (storageDeleteLock == 'true') {
+  scope: storage
+  name: 'keep-held-mail-and-audit'
+  properties: { level: 'CanNotDelete', notes: 'Held mail and the audit record. Remove this lock before azd down.' }
+}
+
+// Who read, wrote or deleted a blob (held mail, audit records), in the gateway's workspace.
+resource blobLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: blobService
+  name: 'to-workspace'
+  properties: {
+    workspaceId: logs.id
+    logs: [
+      { category: 'StorageRead', enabled: true }
+      { category: 'StorageWrite', enabled: true }
+      { category: 'StorageDelete', enabled: true }
+    ]
+  }
 }
 
 resource holdsContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
@@ -480,6 +519,11 @@ resource officer 'Microsoft.App/containerApps@2024-03-01' = if (officerOn) {
           probes: [
             { type: 'Startup', tcpSocket: { port: 8080 }, periodSeconds: 2, failureThreshold: 60 }
             { type: 'Liveness', tcpSocket: { port: 8080 }, periodSeconds: 10 }
+            // /healthz answers 200 only when the hold store is reachable, so a replica that
+            // can't list holds gets no requests. The placeholder image has no /healthz.
+            usePlaceholder
+              ? { type: 'Readiness', tcpSocket: { port: 8080 }, periodSeconds: 10 }
+              : { type: 'Readiness', httpGet: { path: '/healthz', port: 8080 }, periodSeconds: 15, timeoutSeconds: 5 }
           ]
           resources: { cpu: json('0.5'), memory: '1Gi' }
         }

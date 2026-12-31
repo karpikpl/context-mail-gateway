@@ -3,6 +3,8 @@ COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --extra azure
+# Nothing installs packages at run time: uv built the environment above, so pip leaves the image.
+RUN python -m pip uninstall -y pip
 COPY checker ./checker
 COPY gateway ./gateway
 COPY packs ./packs

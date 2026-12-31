@@ -61,7 +61,7 @@ Two roles are involved. An Azure role runs `azd`. An Exchange administrator runs
 
 Certificate renewal: put the new version in the same Key Vault secret. The gateway looks every five minutes and restarts to load it.
 
-To remove: `./infra/exchange/remove-all.ps1` first (so no mail is routed to a gateway that is gone), then `azd down`.
+To remove: `./infra/exchange/remove-all.ps1` first (so no mail is routed to a gateway that is gone), then remove the storage account's delete lock (the command is in `docs/operator-guide.md`, "Reset and remove"), then `azd down`.
 
 ## Check success
 

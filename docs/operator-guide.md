@@ -64,7 +64,7 @@ Related pages: [user guide](user-guide.md), [sample scenarios](scenarios.md), [e
 | --- | --- |
 | Exchange routing | `infra/exchange/remove-all.ps1`: the rule first, so no mail is routed to a connector that is about to go, then the connectors and the notice mailbox's scoped permission (the mailbox itself is kept) |
 | Held mail | Release or reject each hold before removing storage |
-| Everything in Azure | `azd down --purge` |
+| Everything in Azure | Remove the delete lock on the storage account first (`az lock delete --name keep-held-mail-and-audit --resource-group <resource-group> --resource-type Microsoft.Storage/storageAccounts --resource <storage-account>`), then `azd down --purge`. A deleted blob or container stays restorable for 30 days. For a throwaway deployment, `azd env set STORAGE_DELETE_LOCK false` before `azd up` leaves the lock out |
 
 ## Known limits
 
