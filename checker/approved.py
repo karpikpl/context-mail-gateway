@@ -55,7 +55,7 @@ def exact_spans(text: str, blocks: list[Block]) -> list[tuple[int, int, Block]]:
 
     Longest block first: a block can contain another one (a safety text that
     repeats a claim sentence), and the claim must not be masked out of the
-    middle of the safety text, or the safety text no longer matches and reads
+    middle of the safety text, or the safety text doesn't match and reads
     as edited. A block inside a longer matched block is part of that block; the
     same block elsewhere in the email still counts on its own."""
     spans: list[tuple[int, int, Block]] = []

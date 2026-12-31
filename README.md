@@ -168,7 +168,7 @@ uv run python eval/run.py --pack finance --model keywords --data packs/finance/t
 uv run python eval/report.py                    # prints the tables below from the result files in eval/results/
 ```
 
-The model rows need a Foundry deployment: [docs/evaluation.md](docs/evaluation.md#how-to-rerun).
+The model rows need a Foundry deployment: [docs/evaluation.md](docs/evaluation.md#how-to-run-the-evaluation).
 
 ### Prove it yourself
 
@@ -201,7 +201,7 @@ Every email and label is synthetic, written by an AI agent for this repo, the sa
 
 ### Before and after tuning, and three models, on the test sets
 
-Measured on 31 Dec 2026 with the code at `bf2455e` (the model input is the same at `d240787`): the same redaction as version 1.0, and one change to the model's input, the pharma test set's signature name (`5a0c1df`). Version 1.0's numbers, the ones in the white paper, are at the `white-paper-v1.0` tag and in the `2026-12-29T0257Z` result files; what moved and why: [re-run on 31 Dec 2026](docs/evaluation.md#re-run-on-31-dec-2026).
+Measured 31 Dec 2026 at commit `d240787`: two runs, identical routes for the decision model ([repeatability](docs/evaluation.md#repeatability)).
 
 Every model got the same questions and criteria ([the real requests](docs/decision-model.md#the-real-requests)). Latency is one model call, measured from a Container Apps job in the gateway's own environment in East US 2. Cost is from the tokens each response reported and list prices. "0.2" is the pack before tuning, "0.3" the frozen, tuned pack.
 
@@ -229,10 +229,10 @@ Every model got the same questions and criteria ([the real requests](docs/decisi
 
 What this shows, on these emails:
 
-- **Nothing risky went out with the decision model, and after tuning no safe email went back to a rep.** Before tuning, one safe finance email was returned; now it is held.
+- **Nothing risky went out with the decision model, and after tuning no safe email went back to a rep.** Tuning on the development set moved one safe finance email from returned to held.
 - **Return only when sure moves work to people.** Fewer risky emails go straight back to the rep (3 of 22 pharma, 10 of 22 finance) and more wait for a reviewer. A person reviewed 35 to 38% of all test emails (21 and 23 of 60).
 - **Tuning cut pharma false alarms from 8 to 4 of 38**; finance stayed at 9 of 38, mostly safe emails that deny a risky pattern ("I can't promise any return").
-- **Speed and cost separate the models more than recall does.** Microsoft-Decision-1.1 answered in about 0.1 s at the median, about 2 times faster than the Decisions API and 15 to 21 times faster than the chat model, at a quarter to a fifth of the Decisions API's cost and about an eighth of the chat model's. The chat model raised the fewest false alarms (2 and 1 of 38); on 29 Dec it let one finance complaint through, which it caught in both runs on 31 Dec. The decision model gives the same routes for the same input; the other two vary from run to run.
+- **Speed and cost separate the models more than recall does.** Microsoft-Decision-1.1 answered in about 0.1 s at the median, about 2 times faster than the Decisions API and 15 to 21 times faster than the chat model, at a quarter to a fifth of the Decisions API's cost and about an eighth of the chat model's. The chat model raised the fewest false alarms (2 and 1 of 38). The decision model gives the same routes for the same input; the other two vary from run to run.
 - **A keyword list missed most risky email:** 18 of 22 pharma and 14 of 22 finance.
 - **Structured output held.** No call to any of the three returned an answer the code couldn't parse.
 
@@ -269,7 +269,7 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 | [docs/user-guide.md](docs/user-guide.md) | What senders, reviewers, recipients and Exchange admins see and do |
 | [docs/operator-guide.md](docs/operator-guide.md) | Order of work, settings, identities and permissions, failure behaviour, reset and remove |
 | [docs/scenarios.md](docs/scenarios.md) | Sample scenarios with the test or measurement that proves each one |
-| [docs/evaluation.md](docs/evaluation.md) | Data, routing rule, tuning log, test-set tables, sensitivity to wording, how to rerun |
+| [docs/evaluation.md](docs/evaluation.md) | Data, routing rule, tuning log, test-set tables, sensitivity to wording, how to run it |
 | [docs/adversarial.md](docs/adversarial.md) | The 56 adversarial emails, each defence, before and after, and the research behind the techniques |
 | [docs/decision-model.md](docs/decision-model.md) | Order of the checks, the questions, the real requests, cut-offs and routing, what Microsoft documents |
 | [docs/rejected-email.md](docs/rejected-email.md) | The return notice and the NDR fallback, samples, how notices are sent |

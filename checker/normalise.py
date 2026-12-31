@@ -181,10 +181,10 @@ def _fold_leet_word(w: str) -> str:
     return w
 
 
-# An email address, as redact.py finds it. The leet step must leave it whole: "@" is also a leet
-# "a", and an address folded to "ana.leeaclinic.example.com" is no longer found and tokenised by
-# redaction, so the model would read it. (_WORDLIKE stops at ".", so the "@" and "." test in
-# _fold_leet_word never saw a whole address.)
+# An email address, as redact.py finds it. The leet step runs before redaction, so the order of the
+# two matters: "@" is also a leet "a", and an address folded to "ana.leeaclinic.example.com" doesn't
+# match redaction's address pattern, so it would reach the model as text. Matching the address
+# first keeps it whole. (_WORDLIKE stops at ".", so it never sees a whole address.)
 _ADDRESS = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 _ADDRESS_OR_WORD = re.compile(rf"(?P<address>{_ADDRESS.pattern})|{_WORDLIKE.pattern}")
 

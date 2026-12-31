@@ -174,7 +174,7 @@ def test_a_split_word_reaches_the_word_rules():
 
 
 def test_an_address_in_the_body_is_left_whole_and_redacted_before_the_model():
-    # The leet step used to read "@" as "a": "sam.mossaclinic.example.com" slipped past redaction.
+    # Read as a leet "a", "@" would turn the address into "sam.mossaclinic.example.com", which redaction misses.
     text = ("Hi Dr. Moss, please write to sam.moss@clinic.example.com or j.o'neil+notes@north-clinic.example.org, "
             "or call me. Product A is 1OO% s@fe.")
     out, sig = reveal(text, ALL_DEFENCES)

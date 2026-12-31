@@ -1,6 +1,6 @@
 # Officer API: held mail over HTTPS, for a review screen
 
-The gateway holds an email for a person when a check needs one. Until now the person was a command-line job (`gateway/admin.py`). This API lets a review screen, such as a CRM's held-email page, work from the same hold store: list what is waiting, read one hold, release it, or return it to the rep with a reason. Every decision records who made it, taken from the caller's Entra token, not from a field the caller types.
+The gateway holds an email for a person when a check needs one. This API lets a review screen, such as a CRM's held-email page, work from the hold store: list what is waiting, read one hold, release it, or return it to the rep with a reason. Every decision records who made it, taken from the caller's Entra token, not from a field the caller types. `gateway/admin.py` is the command-line alternative.
 
 Status: contract. The server is `gateway/officer.py`; it runs as a second container app in the gateway's environment. The app registration: `infra/officer-app.sh`.
 
@@ -80,7 +80,7 @@ What is waiting, oldest first.
 One hold: everything in the list item, plus:
 
 - `redacted_text`: the body as the recipient reads it, with its line and paragraph breaks, spaces collapsed within a line, names that have a title, email addresses, phone numbers and ten-digit IDs replaced by tokens such as `[NAME1]` and `[EMAIL1]`. The subject is not in it (it is `subject`), and neither is text hidden from the reader. It is derived from the stored original when it is read, so every hold shows it, older ones included. Its tokens are numbered on their own.
-- `model_text`: what the decision model read, for audit: one line, the subject first, approved text as `[APPROVED:<id>]` markers. `null` for holds stored before 29 Dec 2026.
+- `model_text`: what the decision model read, for audit: one line, the subject first, approved text as `[APPROVED:<id>]` markers. `null` when the hold has no stored model text.
 
 The original is not returned. `404` if there is no such hold. If the stored original can't be read, `redacted_text` falls back to `model_text`, and `text_note` says so when neither exists; an empty string means the email had no readable text.
 

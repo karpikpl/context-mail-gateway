@@ -89,7 +89,7 @@ az containerapp job update -g rg-context-mail-gateway -n cmg-smoke \
 az containerapp job start -g rg-context-mail-gateway -n cmg-smoke
 ```
 
-Checked on 28 Dec 2026: `list` from the job returned the smoke test's hold. The job is left set to `list`; to rerun the smoke test, set `--args eval/azure_smoke.py <smart host>`.
+Checked on 28 Dec 2026: `list` from the job returned the smoke test's hold. The job is left set to `list`; to run the smoke test, set `--args eval/azure_smoke.py <smart host>`.
 
 `release <id> <officer>` relays the held message to Exchange; `reject <id> <officer>` closes it. The job needs the gateway's settings for release, copied from the app: `DELIVERY`, `RELAY_HOST` and `TLS_CERT_SECRET_URI`, or with the Graph relay `DELIVERY`, `RELAY_TRANSPORT=graph` and `APPROVED_TOKEN_SECRET_URI`. Without `DELIVERY` the command refuses to release: it would otherwise hand the message to the mock and mark the hold released with nothing sent. It prints the delivery used and its reply (`250 ...` from the relay, `202 Accepted request-id=...` from Graph); if delivery fails the hold stays pending.
 

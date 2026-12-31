@@ -17,7 +17,7 @@ import json, sys
 mode = sys.argv[1]
 sets = [e for e in json.load(sys.stdin) if e.get("id") == 10]
 if not sets or "25" not in sets[0].get("tcpPorts", "").split(","):
-    sys.exit("endpoint set 10 not found or no longer on port 25: check the web service by hand")
+    sys.exit("endpoint set 10 not found or not on port 25: check the web service by hand")
 ips = sorted(set(sets[0].get("ips", [])))
 if mode != "--all":
     ips = [i for i in ips if ":" not in i]

@@ -217,7 +217,7 @@ def hold_view(h: Held, full: bool = False, pack: dict | None = None) -> dict:
     if full:
         out["redacted_text"] = reviewer_text(h)
         # What the decision model read: one line, subject first, approved text as markers.
-        # Holds stored by gateway builds before 29 Dec 2026 don't have it.
+        # None when the hold has no stored model text.
         out["model_text"] = r.get("review_text")
         if out["redacted_text"] is None:
             out["redacted_text"] = r.get("review_text")
