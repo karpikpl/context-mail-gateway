@@ -28,7 +28,7 @@ If-None-Match: "<sha256 of the set the gateway has>"
    "text": "Product A is approved for adults with moderate to severe plaque psoriasis who are candidates for systemic therapy."},
   {"id": "PA-ISI-01", "kind": "safety", "name": "the approved safety text for Product A",
    "text": "Important safety information: Product A can cause serious infections. ..."},
-  {"id": "STD-01", "kind": "template", "name": "an approved standard sentence",
+  {"id": "PA-STD-01", "kind": "template", "name": "an approved standard sentence",
    "text": "You are receiving this email because you asked Fernhill Pharma for information."}
  ]
 }
