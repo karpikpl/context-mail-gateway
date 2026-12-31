@@ -26,7 +26,8 @@ def _ascii(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def _sentence(s: str) -> str:
+def _ndr_sentence(s: str) -> str:
+    """One sentence for the single-line SMTP reply: capital first, exactly one full stop last."""
     s = s.strip().rstrip(".")
     return s[:1].upper() + s[1:] + "." if s else ""
 
@@ -42,11 +43,11 @@ def reject_text(verdict, check_id: str) -> str:
     first = rs[0] if rs else None
     ref = f"Ref {check_id[:8]}"
     parts = ["Not sent: the compliance check returned this email to you.",
-             "Flagged: " + _sentence("; ".join(flagged[:3]) or "an item the compliance check flagged")]
+             "Flagged: " + _ndr_sentence("; ".join(flagged[:3]) or "an item the compliance check flagged")]
     if first is not None and first.why:
-        parts.append("Why: " + _sentence(first.why))
+        parts.append("Why: " + _ndr_sentence(first.why))
     if first is not None and first.fix:
-        parts.append("Fix: " + _sentence(first.fix) + " Then send it again.")
+        parts.append("Fix: " + _ndr_sentence(first.fix) + " Then send it again.")
     text = _ascii(" ".join(parts))
     budget = MAX_TEXT - len(ref) - 1
     if len(text) > budget:

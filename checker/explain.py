@@ -23,19 +23,20 @@ UNSURE = {"title": "The check couldn't tell what kind of email this is",
           "fix": ""}
 
 
-def _sentence(s: str) -> str:
+def _capitalised(s: str) -> str:
+    """Trimmed, with a capital first letter. For titles, which take no full stop."""
     s = (s or "").strip()
     return s[:1].upper() + s[1:] if s else ""
 
 
-def _full(s: str) -> str:
-    """A why or fix as a sentence: capital first, full stop last."""
-    s = _sentence(s)
+def full_sentence(s: str) -> str:
+    """A why or fix as a sentence: capital first, full stop last unless it already ends one."""
+    s = _capitalised(s)
     return s + "." if s and s[-1] not in ".!?" else s
 
 
 def _humanize(key: str) -> str:
-    return _sentence(key.replace("_", " "))
+    return _capitalised(key.replace("_", " "))
 
 
 def _question(pack: dict, qid: str) -> dict | None:
@@ -54,7 +55,7 @@ def explain(reason: dict, record: dict, pack: dict | None) -> dict:
     """{title, why, fix, detail} for one stored reason."""
     text = reason.get("text") or ""
     flagged, why, fix = reason.get("flagged") or "", reason.get("why") or "", reason.get("fix") or ""
-    out = {"title": _sentence(flagged or text), "why": _full(why), "fix": _full(fix), "detail": text}
+    out = {"title": _capitalised(flagged or text), "why": full_sentence(why), "fix": full_sentence(fix), "detail": text}
     if reason.get("source") != "model" or not pack:
         return out
     if text.startswith("model unsure"):
@@ -75,4 +76,4 @@ def explain(reason: dict, record: dict, pack: dict | None) -> dict:
         title = src.get("title") or q.get("flagged") or flagged or _humanize(q["id"])
         why = src.get("why") or q.get("why") or why or q.get("instructions", "")
         fix = src.get("fix") or q.get("fix") or fix
-    return {"title": _sentence(title), "why": _full(why), "fix": _full(fix), "detail": text}
+    return {"title": _capitalised(title), "why": full_sentence(why), "fix": full_sentence(fix), "detail": text}

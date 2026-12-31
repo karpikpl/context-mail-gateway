@@ -37,6 +37,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Protocol
 
+from checker.explain import full_sentence
+
 log = logging.getLogger("gateway.notices")
 
 # Graph limits a sendMail request to 4 MB. Above this the original is not
@@ -267,14 +269,6 @@ def template(pack: dict) -> dict:
     return {**DEFAULT_TEMPLATE, **(pack.get("notice") or {})}
 
 
-def _sentence(s: str) -> str:
-    s = (s or "").strip()
-    if not s:
-        return ""
-    s = s[:1].upper() + s[1:]
-    return s if s[-1] in ".!?" else s + "."
-
-
 def _fill(url: str, ref: str) -> str:
     return url.replace("{ref}", ref) if url else ""
 
@@ -284,7 +278,7 @@ def render(n: Notice, pack: dict) -> tuple[str, str, str]:
     t = template(pack)
     ref = n.record.get("check_id", n.id)[:8]
     # A check's notice carries at most three findings; a reviewer's return carries every one.
-    findings = [{k: _sentence(v) for k, v in f.items()} for f in n.record.get("findings", [])]
+    findings = [{k: full_sentence(v) for k, v in f.items()} for f in n.record.get("findings", [])]
     attached = len(n.content) <= MAX_ATTACHMENT
     held = n.kind == "held"
     subject = "Your email is waiting for review" if held else "Your email was not sent"
