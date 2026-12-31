@@ -36,7 +36,7 @@ from checker.check import Checker, Verdict
 from checker.model import ModelUnavailable
 from checker.notice import reject_line
 
-from . import exo_cert
+from . import exo_cert, telemetry
 from .delivery import DeliveryError, GraphRelay, MockDelivery, SecretToken, SmtpRelay, key_vault_secret
 from .approved_set import source_from_env as approved_source_from_env
 from .audit import AuditWriteError, audit_from_env, checked_record
@@ -93,7 +93,16 @@ class GatewayHandler:
         """One email: check it, write the audit record, then send, return or hold it.
 
         Every path answers 250 only after the email is relayed or stored, and 451 when
-        anything on the way failed, so Exchange keeps the message and retries."""
+        anything on the way failed, so Exchange keeps the message and retries. With
+        TRACING=on, one span per email (gateway/telemetry.py): IDs, outcome, timings and
+        the cause of a 451; a tracing failure never changes the answer."""
+        with telemetry.email_check() as span:
+            reply = await self._check_and_act(envelope)
+            span.set(reply_code=int(reply[:3]))
+            return reply
+
+    async def _check_and_act(self, envelope) -> str:
+        span = telemetry.current()
         msg = message_from_bytes(envelope.content, policy=policy.default)
 
         if self.allowed_tenant:
@@ -101,20 +110,24 @@ class GatewayHandler:
             # an IP allow-list alone lets another tenant use this gateway.
             tenant = msg.get("X-MS-Exchange-CrossTenant-Id", "")
             if tenant.strip().lower() != self.allowed_tenant.lower():
+                span.set(outcome="refused_tenant")
                 return "550 5.7.1 Not accepted for this organisation"
 
         # A copy of our header that arrives from outside is not ours. Drop it.
         del msg[AUDIT_HEADER]
 
         check_id = str(uuid.uuid4())
+        span.set(check_id=check_id)
         try:
             verdict = await asyncio.wait_for(asyncio.to_thread(self.checker.check_message, msg),
                                              timeout=self.check_timeout)
         except (ModelUnavailable, asyncio.TimeoutError) as e:
             log.warning("check %s unavailable: %s", check_id, type(e).__name__)
+            span.error("check_unavailable")
             return TEMPFAIL
-        except Exception:
+        except Exception as e:
             log.exception("check %s failed", check_id)
+            span.error("check_failed:" + type(e).__name__)
             return TEMPFAIL
 
         rec = {"check_id": check_id, "message_id": msg.get("Message-ID"), **verdict.record()}
@@ -122,6 +135,7 @@ class GatewayHandler:
         log.info("check %s", json.dumps({k: rec[k] for k in
                                          ("check_id", "message_id", "outcome", "route", "model",
                                           "latency_ms", "model_ms", "signals")}))
+        span.set(**{k: rec[k] for k in ("outcome", "route", "model", "latency_ms", "model_ms", "signals")})
 
         # The audit record comes before any action: no record, no send, return or hold (451, Exchange retries).
         if self.audit is not None:
@@ -131,6 +145,7 @@ class GatewayHandler:
                 await asyncio.to_thread(self.audit.append, event)
             except AuditWriteError as e:
                 log.warning("audit write failed for %s: %s", check_id, e)
+                span.error("audit_write_failed")
                 return TEMPFAIL
 
         if verdict.outcome == "send":
@@ -146,6 +161,7 @@ class GatewayHandler:
             await asyncio.to_thread(self.delivery.deliver, envelope.mail_from, envelope.rcpt_tos, msg.as_bytes())
         except DeliveryError as e:
             log.warning("relay failed for %s: %s", check_id, e)
+            telemetry.current().error("relay_failed")
             return TEMPFAIL
         return f"250 2.0.0 Checked and sent id={check_id}"
 
@@ -160,6 +176,7 @@ class GatewayHandler:
                                         envelope.content, notice_record(rec, verdict, self._pack()))
         except NoticeWriteError as e:
             log.warning("notice write failed for %s: %s", check_id, e)
+            telemetry.current().error("notice_write_failed")
             return TEMPFAIL
         log.info("returned %s by notice %s", check_id, n.id)
         return f"250 2.0.0 Not delivered; returned to the sender by notice id={check_id}"
@@ -177,6 +194,7 @@ class GatewayHandler:
         except HoldWriteError as e:
             # Not stored means not accepted. Exchange keeps it and retries.
             log.warning("hold write failed for %s: %s", check_id, e)
+            telemetry.current().error("hold_write_failed")
             return TEMPFAIL
         log.info("held %s in %s", held.id, verdict.route)
         if self.notices is not None and self.notices.active and self.notices.notify_on_hold:
@@ -347,6 +365,7 @@ def main() -> None:
     logging.getLogger("mail.log").setLevel(logging.WARNING)
     # The Azure SDKs log every HTTP request at INFO; the notice worker polls storage.
     logging.getLogger("azure").setLevel(logging.WARNING)
+    telemetry.setup()  # off unless TRACING=on and APPLICATIONINSIGHTS_CONNECTION_STRING are set
     log.info("build %s", build_commit())
     cert, key, version = _cert_files()
     exo_mode = exo_cert.mode_from_env()

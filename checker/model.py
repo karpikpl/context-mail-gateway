@@ -28,6 +28,10 @@ from typing import Protocol
 
 Answers = dict[str, dict[str, float]]
 
+# Set by gateway/telemetry.py when tracing is on: a context manager per model call that records
+# deployment, model version, tokens, status and error class (never the request or the answer).
+trace_call = None
+
 
 class ModelUnavailable(Exception):
     """The model could not answer. The gateway must not send the email."""
@@ -124,6 +128,12 @@ class _Http:
                 "rate_limit_retries": getattr(self._local, "retries", 0)}
 
     def post(self, url: str, body: dict) -> dict:
+        if trace_call is None:
+            return self._post(url, body, None)
+        with trace_call("check", url, body) as span:
+            return self._post(url, body, span)
+
+    def _post(self, url: str, body: dict, span) -> dict:
         import requests
         s = getattr(self._local, "session", None)
         if s is None:
@@ -151,6 +161,13 @@ class _Http:
             break
         # Time of the attempt that answered, without waits for rate limits.
         self._local.call_ms = (time.monotonic() - t0) * 1000
+        if span is not None:
+            try:
+                answer = r.json()
+            except ValueError:
+                answer = None
+            span.response(r.status_code, answer)
+            span.set(rate_limit_retries=self._local.retries)
         if r.status_code != 200:
             raise ModelUnavailable(f"HTTP {r.status_code}: {r.text[:200]}")
         try:
