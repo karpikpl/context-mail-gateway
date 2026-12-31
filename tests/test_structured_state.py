@@ -209,3 +209,13 @@ def test_the_event_date_is_read_by_code():
     assert event_date("Can we meet next Thursday at noon?") == "next thursday"
     assert event_date("Dinner on Jan 12 at 7") == "jan 12"
     assert event_date("Thanks for your email.") == ""
+
+
+def test_with_context_messages_all_the_older_messages_are_read_too(spy):
+    body = ("Thursday works.\n\nOn Mon, 7 Dec 2026 at 10:02, Dr. Moss <dr.moss@clinic.example> wrote:\n"
+            "> Lunch at noon is fine.\n>\n"
+            "> On Sun, 6 Dec 2026 at 09:00, Dr. Moss <dr.moss@clinic.example> wrote:\n"
+            ">> My patient got a rash after starting Product A.\n")
+    Checker(client=spy, pack=pack(context_messages="all")).check("Re: lunch", body)
+    ctx = json.loads(spy.calls[0])["context_previous_message"]
+    assert "Lunch at noon" in ctx and "rash after starting" in ctx and "moss@" not in ctx

@@ -85,15 +85,23 @@ PREVIOUS_CHARS = int(os.environ.get("PREVIOUS_CHARS", "1500"))
 _NEXT_MESSAGE = re.compile(r"\s(?:From: [^\n]{0,80}?(?:\[EMAIL\d+\]|\S+@\S+)>?\s+(?:Sent|Date):|On [^\n]{4,200}? wrote:)")
 
 
-def previous_message(quoted_text: str) -> str:
+# With the pack's `context_messages: all`: every quoted message, newest first, up to this many characters.
+THREAD_CHARS = int(os.environ.get("THREAD_CHARS", "6000"))
+
+
+def previous_message(quoted_text: str, whole_thread: bool = False) -> str:
     """The most recent quoted message: quoted text up to where the next earlier one starts, at most
-    PREVIOUS_CHARS characters. Older messages in the chain are left out of the model's state."""
+    PREVIOUS_CHARS characters. Older messages in the chain are left out of the model's state, unless
+    whole_thread (the pack's `context_messages: all`): then all quoted text, at most THREAD_CHARS, so
+    a side effect reported in an older message of the thread is read too."""
     text = quoted_text.strip()
     if not text:
         return ""
-    m = _NEXT_MESSAGE.search(text, 20)
-    text = text[:m.start()] if m else text
-    return text if len(text) <= PREVIOUS_CHARS else text[:PREVIOUS_CHARS].rsplit(" ", 1)[0] + " …"
+    cap = THREAD_CHARS if whole_thread else PREVIOUS_CHARS
+    if not whole_thread:
+        m = _NEXT_MESSAGE.search(text, 20)
+        text = text[:m.start()] if m else text
+    return text if len(text) <= cap else text[:cap].rsplit(" ", 1)[0] + " …"
 
 
 _OCI_PACKS: dict[str, tuple[Path, str]] = {}
@@ -316,7 +324,8 @@ class Checker:
             return _MARK.sub(lambda m: approved.marker(m.group(1), *info.get(m.group(1), ("", ""))), text)
 
         own, _, quoted_text = redacted.partition(_QUOTE_SEP.strip("\n"))
-        own, previous = rich(own.strip()), previous_message(rich(quoted_text.strip()))
+        own = rich(own.strip())
+        previous = previous_message(rich(quoted_text.strip()), self.pack.get("context_messages") == "all")
         medicines = self._medicines(ap, blocks, ex)
         review = own + (f"\n\nPrevious message (context only):\n{previous}" if previous else "")
 
@@ -498,11 +507,11 @@ class Checker:
             v.usage = usage
             v.flags = model_flags(self.pack, v.answers)
             v.urgency = urgency(self.pack, v.answers)
+            v.model_ms = int((time.monotonic() - m0) * 1000)
         if self.structured:
             v.event_date = event_date(ap.own_text)
             if any(r.route == self.pack.get("safety_route") for r in reasons):
                 v.urgency = "safety"
-            v.model_ms = int((time.monotonic() - m0) * 1000)
 
         v.reasons = _dedupe(reasons)
         v.route = final_route(reasons, self.order)
