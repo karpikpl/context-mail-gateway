@@ -1,9 +1,10 @@
-"""Approved text from a service, kept current: the approved set.
+"""Approved text from a service, with a version check: the approved set.
 
 A pack's approved.json is fixed when the pack is built. With APPROVED_SET_URL set, the gateway loads
-its approved blocks from a service instead (for example the company's claims or content library) and
-asks again every APPROVED_SET_POLL_SECONDS (default 30). A claim the company withdraws stops counting
-as approved text at the next poll after the service drops it, with no pack rebuild. The pack still
+its approved blocks from a service instead (for example the company's claims or content library).
+Every APPROVED_SET_POLL_SECONDS (default 30) it sends the version it holds, the set's SHA-256; the
+service answers 304 (unchanged) or the new set. A claim the company withdraws stops counting as
+approved text at the next version check after the service drops it, with no pack rebuild. The pack still
 supplies the questions, cut-offs, notices and approved images. Contract and example: docs/approved-set.md.
 
     GET <APPROVED_SET_URL>
