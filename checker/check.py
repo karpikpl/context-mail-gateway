@@ -168,11 +168,14 @@ class Checker:
         ap = approved.check(text, self.blocks)
         for e in ap.edited:
             n = notices.get("edited_block", {})
+            # {block} is the ID; {block_name} is the block's name in approved.json when it has one
+            # ("the approved safety text for <brand>"), else "approved text <ID>". The ID stays in the text.
+            fill = {"block": e.block_id, "block_name": e.block_name or f"approved text {e.block_id}"}
             reasons.append(Reason("approved", e.block_id, "return",
                                   f"approved text {e.block_id} was changed",
-                                  n.get("flagged", "approved text {block} was changed").format(block=e.block_id),
-                                  n.get("why", "").format(block=e.block_id),
-                                  n.get("fix", "use the approved wording").format(block=e.block_id)))
+                                  n.get("flagged", "approved text {block} was changed").format(**fill),
+                                  n.get("why", "").format(**fill),
+                                  n.get("fix", "use the approved wording").format(**fill)))
         if ap.missing_safety:
             n = notices.get("missing_required", {})
             reasons.append(Reason("approved", "required-text", "return", "claim without the required text",

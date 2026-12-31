@@ -103,6 +103,30 @@ def test_an_edited_block_goes_back_to_the_sender_whatever_the_model_says(checker
     assert [r.id for r in v.rep_reasons() if r.source == "approved"] == ["PA-IND-01"]
 
 
+def test_an_edited_block_is_named_for_people_when_the_pack_names_it(spy):
+    from dataclasses import replace
+    from checker.check import Checker, load_pack
+    pack = load_pack("pharma")
+    pack["approved_notices"] = {"edited_block": {"flagged": "{block_name} was changed",
+                                                 "fix": "paste {block_name} ({block}) without edits"}}
+    named = [replace(b, name="the approved indication statement for Product A") if b.id == "PA-IND-01" else b
+             for b in BLOCKS]
+    v = Checker(client=spy, pack=pack, blocks=named).check("", IND.replace("moderate to severe", "mild to severe"))
+    [r] = [r for r in v.reasons if r.source == "approved" and r.id == "PA-IND-01"]
+    assert r.flagged == "the approved indication statement for Product A was changed"
+    assert r.fix == "paste the approved indication statement for Product A (PA-IND-01) without edits"
+    assert r.text == "approved text PA-IND-01 was changed"          # the ID stays for audit
+    v = Checker(client=spy, pack=pack, blocks=BLOCKS).check("", IND.replace("moderate to severe", "mild to severe"))
+    assert [r.flagged for r in v.reasons if r.id == "PA-IND-01"] == ["approved text PA-IND-01 was changed"]
+
+
+def test_a_block_name_is_read_from_approved_json(tmp_path):
+    (tmp_path / "approved.json").write_text(
+        '{"blocks": [{"id": "X-1", "kind": "safety", "text": "Some safety text.", "name": "the safety text"},'
+        ' {"id": "X-2", "kind": "claim", "text": "A claim."}]}')
+    assert [(b.id, b.name) for b in load_blocks(tmp_path / "approved.json")] == [("X-1", "the safety text"), ("X-2", "")]
+
+
 # ---- a block inside another block (a safety text that repeats a claim sentence)
 
 CLAIM_IN_SAFETY = "Take the tablet with or without food."
@@ -166,3 +190,12 @@ def test_nested_blocks_through_an_html_list_email(checker, spy):
     v = c.check_message(m)
     assert v.approved_ids == ["PB-DOSE-01", "PB-ISI-01"]
     assert not [r for r in v.reasons if r.source == "approved"]
+
+
+def test_the_name_comes_from_the_block_that_was_changed_not_its_id():
+    # Two sources can give one ID to two texts; the name must follow the text.
+    from checker.approved import Block
+    blocks = [Block("X-1", "claim", "Take the tablet with or without food at any time of day.", "the food claim"),
+              Block("X-1", "claim", "The label includes the tablet for children aged two and older.", "the children claim")]
+    [e] = check("Take the tablet with or without food at any hour of day.", blocks).edited
+    assert (e.block_id, e.block_name) == ("X-1", "the food claim")

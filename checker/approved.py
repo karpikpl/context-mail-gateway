@@ -26,6 +26,7 @@ class Block:
     id: str
     kind: str  # "claim" or "safety"
     text: str
+    name: str = ""  # optional, for people: "the approved safety text for <brand>"
 
 
 @dataclass
@@ -33,6 +34,7 @@ class EditedBlock:
     block_id: str
     sentence: str
     overlap: float
+    block_name: str = ""  # the matched block's own name: an ID can be shared by two texts
 
 
 @dataclass
@@ -91,7 +93,7 @@ def check(text: str, blocks: list[Block]) -> ApprovedResult:
         st = tokens(sent)
         best = max(((jaccard(st, bt), b) for b, bt in block_sents), key=lambda x: x[0], default=(0.0, None))
         if best[1] is not None and best[0] >= NEAR_MISS:
-            res.edited.append(EditedBlock(best[1].id, sent, round(best[0], 2)))
+            res.edited.append(EditedBlock(best[1].id, sent, round(best[0], 2), best[1].name))
 
     claim_ids = {b.id for b in blocks if b.kind == "claim"}
     safety_ids = {b.id for b in blocks if b.kind == "safety"}

@@ -20,8 +20,10 @@ queues:
   hold_medical_information: Medical Information
   hold_compliance: Compliance review
 
-# What the rep reads when approved text is the problem. {block} is filled in
-# by the checker.
+# What the rep reads when approved text is the problem. The checker fills in
+# {block} (the block's ID) and {block_name} (the block's optional `name` in
+# approved.json, such as "the approved safety text for Product A"; without one,
+# "approved text <ID>").
 approved_notices:
   edited_block:
     flagged: approved text {block} was changed
