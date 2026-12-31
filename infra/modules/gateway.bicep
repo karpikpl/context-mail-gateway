@@ -535,6 +535,7 @@ resource officer 'Microsoft.App/containerApps@2024-03-01' = if (officerOn) {
 }
 
 output appName string = app.name
+output logsId string = logs.id
 output officerUrl string = officerOn ? 'https://${officer!.properties.configuration.ingress.fqdn}' : ''
 output officerAppName string = officerOn ? officer.name : ''
 output fqdn string = app.properties.configuration.ingress.fqdn

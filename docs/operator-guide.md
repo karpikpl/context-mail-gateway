@@ -26,6 +26,7 @@ Related pages: [user guide](user-guide.md), [sample scenarios](scenarios.md), [e
 | Audit record | `AUDIT_STORE`, `AUDIT_CONTAINER`, `AUDIT_BLOB_URL`, `AUDIT_DIR` | One record per checked email, written before the email is sent, returned or held; no record means `451`. Container `audit` with a retention policy: [audit-record.md](audit-record.md) |
 | Officer API | `OFFICER_API_TENANT_ID`, `OFFICER_API_AUDIENCE`, `OFFICER_API_ROLE`, `OFFICER_API_SCOPE`, `OFFICER_API_PORT`, `OFFICER_API_AUTH` | Set by Bicep when `OFFICER_API_CLIENT_ID` is in the azd environment |
 | Notices | `RETURN_MODE` (`notice` or `ndr`), `NOTICE_FROM`, `NOTICE_TRANSPORT` (`smtp` or `graph`), `NOTICE_MAILBOX`, `NOTICE_POLL_SECONDS`, `NOTICE_PROBE_SECONDS` | Graph recommended until the relay IP is recognised |
+| Alerts and budget (azd settings, off unless `ALERT_EMAIL` is set) | `ALERT_EMAIL`, `ALERT_FREQUENCY` (`PT15M` or `PT5M`), `BUDGET_USD` | Three alerts, by email: the gateway answered `451` for an email (any cause; the alert lists the cause and the check ID), an audit record wasn't written (gateway or officer API), the decision model's deployment answered `429`. The first two are log queries on `ContainerAppConsoleLogs` over 15 minutes ([infra/modules/alerts.bicep](../infra/modules/alerts.bicep)); about USD 0.50 a month each at `PT15M`, 1.50 at `PT5M`, list prices. `BUDGET_USD` adds a monthly budget on the resource group with notices at 80% spent and 100% forecast. There is no alert on the age of held mail |
 
 ## Identities and permissions
 

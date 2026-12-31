@@ -74,6 +74,13 @@ param natPublicIpName string = 'pip-cmg-nat'
 @description('true: a CanNotDelete lock on the gateway storage account (held mail, the audit record). Set STORAGE_DELETE_LOCK=false for a throwaway deployment.')
 @allowed([ 'true', 'false' ])
 param storageDeleteLock string = 'true'
+@description('Optional. An address for alerts: the gateway answered 451, an audit record was not written, the decision model deployment answered 429. Empty: no alerts and no budget.')
+param alertEmail string = ''
+@description('With alertEmail: how often the two log alerts run.')
+@allowed([ 'PT5M', 'PT15M' ])
+param alertFrequency string = 'PT15M'
+@description('With alertEmail: a monthly budget in USD on the gateway resource group, with notices at 80% spent and 100% forecast. 0: no budget.')
+param budgetUsd string = '0'
 
 @description('Officer API: client ID of its Entra app registration (infra/officer-app.sh). Empty: no officer API')
 param officerApiClientId string = ''
@@ -158,6 +165,32 @@ module certAccess 'modules/cert-access.bicep' = if (byoCert) {
     vaultName: byoCert ? last(split(certificateVaultId, '/')) : 'none'
     secretName: certificateSecretName
     principalId: gateway.outputs.identityPrincipalId
+  }
+}
+
+var alertsOn = !empty(alertEmail)
+
+module alerts 'modules/alerts.bicep' = if (alertsOn) {
+  scope: rg
+  name: 'alerts'
+  params: {
+    location: location
+    tags: tags
+    workspaceId: gateway.outputs.logsId
+    alertEmail: alertEmail
+    evaluationFrequency: alertFrequency
+    budgetUsd: int(budgetUsd)
+  }
+}
+
+module foundryAlert 'modules/foundry-alert.bicep' = if (alertsOn) {
+  scope: resourceGroup(foundryResourceGroup)
+  name: 'foundry-alert-${uniqueString(rg.id)}'
+  params: {
+    accountName: foundry.name
+    deployment: decisionDeployment
+    actionGroupId: alertsOn ? alerts!.outputs.actionGroupId : ''
+    tags: tags
   }
 }
 
