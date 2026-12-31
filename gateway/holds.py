@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import time
 import uuid
 from dataclasses import asdict, dataclass, field
@@ -205,7 +206,6 @@ class _Decisions:
 
 class MemoryHoldStore(_Decisions):
     def __init__(self) -> None:
-        import threading
         self._items: dict[str, Held] = {}
         self._lock = threading.Lock()
 
@@ -237,9 +237,7 @@ class MemoryHoldStore(_Decisions):
         return [h for h in self._items.values() if h.decision is None and (queue is None or h.queue == queue)]
 
 
-import threading as _threading  # noqa: E402
-
-_FILE_LOCK = _threading.Lock()
+_FILE_LOCK = threading.Lock()
 
 
 class FileHoldStore(_Decisions):
