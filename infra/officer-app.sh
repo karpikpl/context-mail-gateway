@@ -2,17 +2,20 @@
 # The officer API's Entra app registration (docs/officer-api.md), idempotent.
 #
 #   infra/officer-app.sh [--name "Compliance holds API"] [--assign-group <group object id>]...
-#                        [--assign-app <client app id>]... [--dry-run]
+#                        [--assign-app <client app id>]... [--assign-appeal-group <group object id>]...
+#                        [--dry-run]
 #
 # Creates or updates, in the tenant of the signed-in Azure CLI:
 # - an app registration with app ID URI api://<client id>, v2 tokens, the app
 #   role Holds.Review (users and applications) and the delegated scope
 #   Holds.Access, which a review screen asks for on behalf of the signed-in officer
-#   (Entra refuses a scope and a role with the same value);
+#   (Entra refuses a scope and a role with the same value), and the app role
+#   Holds.Appeal (users only), with which a rep appeals their own returned email;
 # - its service principal, with assignment required, so only people and apps
 #   given the role can get a token for it;
-# - role assignments for each --assign-group (the compliance officers) and each
-#   --assign-app (for example a test runner), skipped when they exist.
+# - role assignments for each --assign-group (the compliance officers), each
+#   --assign-app (for example a test runner) and each --assign-appeal-group (the
+#   reps who may appeal, Holds.Appeal), skipped when they exist.
 # Then sets OFFICER_API_CLIENT_ID in the current azd environment, so the next
 # `azd provision` creates the officer API app.
 #
@@ -23,12 +26,14 @@ set -euo pipefail
 NAME="Compliance holds API"
 ASSIGN_GROUPS=()
 APPS=()
+APPEAL_GROUPS=()
 DRY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --name) NAME="$2"; shift 2 ;;
     --assign-group) ASSIGN_GROUPS+=("$2"); shift 2 ;;
     --assign-app) APPS+=("$2"); shift 2 ;;
+    --assign-appeal-group) APPEAL_GROUPS+=("$2"); shift 2 ;;
     --dry-run) DRY=1; shift ;;
     *) echo "unknown argument $1" >&2; exit 2 ;;
   esac
@@ -36,6 +41,7 @@ done
 
 G=https://graph.microsoft.com/v1.0
 ROLE=Holds.Review
+APPEAL_ROLE=Holds.Appeal
 SCOPE=Holds.Access   # Entra refuses a scope and an app role with the same value
 run() { if [ "$DRY" = 1 ]; then echo "would: $*"; else "$@"; fi; }
 
@@ -44,6 +50,7 @@ count=$(echo "$app_json" | python3 -c 'import json,sys; print(len(json.load(sys.
 
 if [ "$count" = 0 ]; then
   role_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
+  appeal_role_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
   scope_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
   body=$(cat <<EOF
 {"displayName": "$NAME", "signInAudience": "AzureADMyOrg",
@@ -55,7 +62,10 @@ if [ "$count" = 0 ]; then
      "userConsentDescription": "Review held email as you."}]},
  "appRoles": [{"id": "$role_id", "value": "$ROLE", "isEnabled": true, "allowedMemberTypes": ["User", "Application"],
    "displayName": "Compliance reviewer",
-   "description": "Can list held email, read its redacted text, release it or return it to the sender."}]}
+   "description": "Can list held email, read its redacted text, release it or return it to the sender."},
+  {"id": "$appeal_role_id", "value": "$APPEAL_ROLE", "isEnabled": true, "allowedMemberTypes": ["User"],
+   "displayName": "Appeal a returned email",
+   "description": "Can ask for a review of their own returned email; a compliance reviewer releases it or confirms the return."}]}
 EOF
 )
   if [ "$DRY" = 1 ]; then echo "would create app registration '$NAME'"; exit 0; fi
@@ -68,6 +78,19 @@ else
   app_id=$(echo "$app_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["value"][0]["appId"])')
   role_id=$(echo "$app_json" | python3 -c "import json,sys; print(next(r['id'] for r in json.load(sys.stdin)['value'][0]['appRoles'] if r['value']=='$ROLE'))")
   echo "app registration '$NAME' exists"
+  appeal_role_id=$(echo "$app_json" | python3 -c "import json,sys; print(next((r['id'] for r in json.load(sys.stdin)['value'][0]['appRoles'] if r['value']=='$APPEAL_ROLE'), ''))")
+  if [ -z "$appeal_role_id" ]; then
+    appeal_role_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
+    roles=$(echo "$app_json" | python3 -c "
+import json, sys
+roles = json.load(sys.stdin)['value'][0]['appRoles']
+roles.append({'id': '$appeal_role_id', 'value': '$APPEAL_ROLE', 'isEnabled': True, 'allowedMemberTypes': ['User'],
+              'displayName': 'Appeal a returned email',
+              'description': 'Can ask for a review of their own returned email; a compliance reviewer releases it or confirms the return.'})
+print(json.dumps({'appRoles': roles}))")
+    run az rest --method PATCH --url "$G/applications/$obj" --headers Content-Type=application/json --body "$roles" -o none
+    echo "added app role $APPEAL_ROLE"
+  fi
 fi
 
 uris=$(az rest --method GET --url "$G/applications/$obj?\$select=identifierUris" -o json | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)["identifierUris"]))')
@@ -92,7 +115,7 @@ else
 fi
 
 assigned=$(az rest --method GET --url "$G/servicePrincipals/$sp/appRoleAssignedTo?\$select=principalId,appRoleId" -o json)
-has() { echo "$assigned" | python3 -c "import json,sys; print(any(a['principalId']=='$1' and a['appRoleId']=='$role_id' for a in json.load(sys.stdin)['value']))"; }
+has() { echo "$assigned" | python3 -c "import json,sys; print(any(a['principalId']=='$1' and a['appRoleId']=='${2:-$role_id}' for a in json.load(sys.stdin)['value']))"; }
 
 for g in "${ASSIGN_GROUPS[@]:-}"; do
   [ -z "$g" ] && continue
@@ -110,6 +133,14 @@ for a in "${APPS[@]:-}"; do
   run az rest --method POST --url "$G/servicePrincipals/$sp/appRoleAssignedTo" --headers Content-Type=application/json \
     --body "{\"principalId\": \"$client_sp\", \"resourceId\": \"$sp\", \"appRoleId\": \"$role_id\"}" -o none
   echo "assigned $ROLE to app $a"
+done
+
+for g in "${APPEAL_GROUPS[@]:-}"; do
+  [ -z "$g" ] && continue
+  if [ "$(has "$g" "$appeal_role_id")" = True ]; then echo "group $g already has $APPEAL_ROLE"; continue; fi
+  run az rest --method POST --url "$G/servicePrincipals/$sp/appRoleAssignedTo" --headers Content-Type=application/json \
+    --body "{\"principalId\": \"$g\", \"resourceId\": \"$sp\", \"appRoleId\": \"$appeal_role_id\"}" -o none
+  echo "assigned $APPEAL_ROLE to group $g"
 done
 
 if command -v azd >/dev/null && [ "$DRY" = 0 ]; then

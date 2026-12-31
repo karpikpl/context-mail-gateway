@@ -6,7 +6,8 @@ the check and answer in the same SMTP session:
 - send:   relay back to Exchange with an audit header, then 250
 - return: in notice mode (the default), store the original and a pending
           notice, then 250; a worker emails the rep a branded notice with the
-          original attached, over the relay or Graph. In ndr mode, 550 5.7.1
+          original attached, over the relay or Graph. The email is also kept in
+          the hold store as returned, so the rep can appeal it once. In ndr mode, 550 5.7.1
           with what was flagged, why and how to fix it, and Exchange bounces
           the message
 - hold:   write it to durable storage, then 250. A person decides later.
@@ -151,7 +152,7 @@ class GatewayHandler:
         if verdict.outcome == "send":
             return await self._send(envelope, msg, check_id)
         if verdict.outcome == "return":
-            return await self._return(envelope, verdict, rec)
+            return await self._return(envelope, msg, verdict, rec)
         return await self._hold(envelope, msg, verdict, rec)
 
     async def _send(self, envelope, msg: EmailMessage, check_id: str) -> str:
@@ -165,7 +166,7 @@ class GatewayHandler:
             return TEMPFAIL
         return f"250 2.0.0 Checked and sent id={check_id}"
 
-    async def _return(self, envelope, verdict: Verdict, rec: dict) -> str:
+    async def _return(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict) -> str:
         """Back to the sender: a stored notice and 250, or a 550 the sender's server turns into an NDR."""
         check_id = rec["check_id"]
         if self.notices is None or not self.notices.active:
@@ -179,7 +180,23 @@ class GatewayHandler:
             telemetry.current().error("notice_write_failed")
             return TEMPFAIL
         log.info("returned %s by notice %s", check_id, n.id)
+        await self._keep_returned(envelope, msg, verdict, rec, n.id)
         return f"250 2.0.0 Not delivered; returned to the sender by notice id={check_id}"
+
+    async def _keep_returned(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict, notice_id: str) -> None:
+        """The returned email in the hold store, already decided, so its rep can appeal it
+        (officer API, POST /api/appeals). The notice is already stored and the rep gets it
+        either way, so a failed write is logged and the email simply can't be appealed."""
+        check_id = rec["check_id"]
+        msg[AUDIT_HEADER] = f"returned; id={check_id}; route={verdict.route}"
+        record = {**rec, "review_text": verdict.review_text, "returned_by": "check",
+                  "decision": {"action": "return", "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                               "by": {"type": "gateway"}, "notice_id": notice_id}}
+        try:
+            await asyncio.to_thread(self.holds.put, verdict.route, envelope.mail_from, envelope.rcpt_tos,
+                                    msg.as_bytes(), record, "returned", "gateway")
+        except Exception as e:   # HoldWriteError, or a store without the returned state
+            log.warning("returned %s not kept for appeal: %s", check_id, type(e).__name__)
 
     async def _hold(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict) -> str:
         """Store the email for a reviewer. 250 only when it is stored."""

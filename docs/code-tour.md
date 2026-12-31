@@ -66,16 +66,16 @@ The whole design in five sentences:
 
 **Key functions.**
 
-- [`GatewayHandler.handle_DATA`](../gateway/server.py#L90): the whole decision for one email. In order: tenant check, drop a forged audit header, run the check in a thread with a time limit, write the audit record, then send, return or hold.
-- [`GatewayHandler.handle_STARTTLS`](../gateway/server.py#L66): after the TLS handshake, asks `exo_cert` whether the client presented Exchange Online's certificate.
-- [`GatewayHandler.handle_exception`](../gateway/server.py#L78): any error outside the check becomes `451` with no detail for the client.
-- [`listener_tls`](../gateway/server.py#L267): builds the TLS context or stops the process.
-- [`_cert_files`](../gateway/server.py#L225) and [`_watch_certificate`](../gateway/server.py#L245): load the certificate from Key Vault and restart when a new version appears.
-- [`build_delivery`](../gateway/server.py#L301) and [`main`](../gateway/server.py#L324): wire the parts from environment variables.
+- [`GatewayHandler.handle_DATA`](../gateway/server.py#L93): the whole decision for one email. In order: tenant check, drop a forged audit header, run the check in a thread with a time limit, write the audit record, then send, return or hold.
+- [`GatewayHandler.handle_STARTTLS`](../gateway/server.py#L69): after the TLS handshake, asks `exo_cert` whether the client presented Exchange Online's certificate.
+- [`GatewayHandler.handle_exception`](../gateway/server.py#L81): any error outside the check becomes `451` with no detail for the client.
+- [`listener_tls`](../gateway/server.py#L317): builds the TLS context or stops the process.
+- [`_cert_files`](../gateway/server.py#L275) and [`_watch_certificate`](../gateway/server.py#L295): load the certificate from Key Vault and restart when a new version appears.
+- [`build_delivery`](../gateway/server.py#L351) and [`main`](../gateway/server.py#L379): wire the parts from environment variables.
 
 **Design choices.**
 
-- One `TEMPFAIL` line for every failure ([`TEMPFAIL`](../gateway/server.py#L47)). Not taken: telling the client what failed. The detail goes to the log only.
+- One `TEMPFAIL` line for every failure ([`TEMPFAIL`](../gateway/server.py#L50)). Not taken: telling the client what failed. The detail goes to the log only.
 - The check runs in a worker thread under [`asyncio.wait_for`](../gateway/server.py#L105) with `CHECK_TIMEOUT` (30 s), so one slow model call can't block other sessions.
 - The tenant is read from `X-MS-Exchange-CrossTenant-Id` ([tenant check](../gateway/server.py#L93)). Every Microsoft 365 tenant sends from the same IP ranges, so an IP allow-list alone would let another tenant use the gateway. The header alone is not proof either; it works together with the ingress allow-list and the certificate check.
 - The gateway deletes any incoming copy of its own audit header before it sets one ([`del msg[AUDIT_HEADER]`](../gateway/server.py#L101)).
@@ -92,7 +92,7 @@ The whole design in five sentences:
 | Return notice not stored | [except NoticeWriteError](../gateway/server.py#L147) | `451` |
 | Hold not stored | [except HoldWriteError](../gateway/server.py#L159) | `451` |
 | Mail from another tenant | [tenant check](../gateway/server.py#L98) | `550` |
-| No certificate could be loaded | [`listener_tls`](../gateway/server.py#L280) | The process exits; Exchange queues |
+| No certificate could be loaded | [`listener_tls`](../gateway/server.py#L317) | The process exits; Exchange queues |
 
 One failure is deliberately not fatal: if the optional "held for review" notice can't be stored, the hold itself is already stored, so the gateway still answers `250` ([hold notice](../gateway/server.py#L169)).
 
@@ -263,14 +263,14 @@ A company's own pack usually can't live in a public image. [`packsource.fetch`](
 
 **Key functions.**
 
-- [`checked_record`](../gateway/audit.py#L90): what was decided and why: pack name, version and hash, the hash of the question set, the model that answered, every score with the cut-offs applied, the reasons and the route.
-- [`decision_record`](../gateway/audit.py#L122): who decided, from the Entra token.
-- [`pack_identity`](../gateway/audit.py#L57) and [`questions_hash`](../gateway/audit.py#L69): tie the record to the exact policy.
-- [`AzureAudit.append`](../gateway/audit.py#L191): `overwrite=False`, into a container with a time-based immutability policy ([Bicep](../infra/modules/gateway.bicep#L236)).
+- [`checked_record`](../gateway/audit.py#L97): what was decided and why: pack name, version and hash, the hash of the question set, the model that answered, every score with the cut-offs applied, the reasons and the route.
+- [`decision_record`](../gateway/audit.py#L135): who decided, from the Entra token.
+- [`pack_identity`](../gateway/audit.py#L64) and [`questions_hash`](../gateway/audit.py#L76): tie the record to the exact policy.
+- [`AzureAudit.append`](../gateway/audit.py#L203): `overwrite=False`, into a container with a time-based immutability policy ([Bicep](../infra/modules/gateway.bicep#L236)).
 
 **Design choices.** The record is written before the action, not after. Not taken: logging after the fact, where a crash between acting and logging leaves an email with no record. Records for one email share a prefix (the Message-ID hash), so one listing returns the whole history.
 
-**Failure behaviour.** [`AuditWriteError`](../gateway/audit.py#L30) on a `checked` record means `451`. A reviewer's decision is different: the email may already be delivered, so a failed write is logged and reported in the API response, not undone ([here](../gateway/officer.py#L239)).
+**Failure behaviour.** [`AuditWriteError`](../gateway/audit.py#L37) on a `checked` record means `451`. A reviewer's decision is different: the email may already be delivered, so a failed write is logged and reported in the API response, not undone ([here](../gateway/officer.py#L239)).
 
 **Tests.** `tests/test_audit.py`, `tests/test_officer.py`. Format and an example: [`docs/audit-record.md`](../docs/audit-record.md).
 
@@ -303,7 +303,7 @@ A company's own pack usually can't live in a public image. [`packsource.fetch`](
 **Design choices.**
 
 - Store first, answer `250` second, send from a worker. The SMTP session never waits on sending a notice.
-- The notice holds findings, not email text ([`notice_record`](../gateway/server.py#L174)).
+- The notice holds findings, not email text ([`notice_record`](../gateway/server.py#L230)).
 - At least once: if the gateway stops between sending and marking it sent, the notice goes again after the lease runs out. Not taken: exactly-once delivery, which would need an idempotent relay.
 
 **Failure behaviour.** A notice that can't be stored is `451` for the email. If the notice sender isn't permitted yet (Graph `Mail.Send` missing), the gateway falls back to `550` with the reason and logs why; mail is never failed for it ([`check_permission`](../gateway/notices.py#L477)).
@@ -316,31 +316,33 @@ A company's own pack usually can't live in a public image. [`packsource.fetch`](
 
 **Key functions.**
 
-- [`AzureHoldStore.put`](../gateway/holds.py#L336): the blob first, then the table row. The row marks the hold as stored.
-- [`_Decisions._claim`](../gateway/holds.py#L133): marks a hold as being decided, only if nobody else has. In Azure it is an ETag-conditional update ([here](../gateway/holds.py#L368)).
-- [`release`](../gateway/holds.py#L148), [`return_to_sender`](../gateway/holds.py#L163), [`reject`](../gateway/holds.py#L184) and [`reveal`](../gateway/holds.py#L192).
-- [`returned_findings`](../gateway/holds.py#L91): the findings a notice lists.
+- [`AzureHoldStore.put`](../gateway/holds.py#L408): the blob first, then the table row. The row marks the hold as stored.
+- [`_Decisions._claim`](../gateway/holds.py#L166): marks a hold as being decided, only if nobody else has. In Azure it is an ETag-conditional update ([here](../gateway/holds.py#L440)).
+- [`release`](../gateway/holds.py#L181), [`return_to_sender`](../gateway/holds.py#L198), [`reject`](../gateway/holds.py#L259) and [`reveal`](../gateway/holds.py#L267).
+- [`returned_findings`](../gateway/holds.py#L124): the findings a notice lists.
+- [`appeal`](../gateway/holds.py#L230) and [`confirm_return`](../gateway/holds.py#L221): a returned email is kept in the same store, already decided; the rep's appeal moves it back to pending in the `appeal` queue, once, and a reviewer releases it or confirms the return. [`by_message_id`](../gateway/holds.py#L255) finds it by its Message-ID.
 
 **Design choices.**
 
 - Three stores, one interface: Azure Blob and Table, files, memory. The decisions live in one shared class so they behave the same everywhere.
-- Claim, act, then confirm. If delivery fails the claim is undone and the hold is pending again. A claim older than five minutes counts as abandoned ([`CLAIM_SECONDS`](../gateway/holds.py#L78)).
+- Claim, act, then confirm. If delivery fails the claim is undone and the hold is pending again. A claim older than five minutes counts as abandoned ([`CLAIM_SECONDS`](../gateway/holds.py#L111)).
 - The reviewer works from the redacted text. Showing the original is a separate action that needs a reason and is recorded on the hold and logged.
 
-**Failure behaviour.** [`HoldWriteError`](../gateway/holds.py#L30) means `451`. A blob without a table row is an orphan from a failed write; Exchange sends the message again. A second decision on the same hold raises [`AlreadyDecided`](../gateway/holds.py#L68).
+**Failure behaviour.** [`HoldWriteError`](../gateway/holds.py#L41) means `451`. A blob without a table row is an orphan from a failed write; Exchange sends the message again. A second decision on the same hold raises [`AlreadyDecided`](../gateway/holds.py#L92).
 
 **Tests.** `tests/test_notice_holds.py`, `tests/test_officer.py`, `tests/test_gateway.py`.
 
 ### 2.16 `gateway/officer.py`: the officer API
 
-**What and why.** The HTTPS API a review screen uses: list holds, read one, release, return, and read the audit records for a Message-ID. It runs as a second container app with the same settings as the gateway, so a release goes back to Exchange the way approved mail does. [`gateway/admin.py`](../gateway/admin.py#L61) is the same thing from the command line, plus `reject`, `reveal` and `archive`.
+**What and why.** The HTTPS API a review screen uses: list holds, read one, release, return or confirm a return, read the audit records for a Message-ID, and take a rep's appeal of their own returned email. It runs as a second container app with the same settings as the gateway, so a release goes back to Exchange the way approved mail does. [`gateway/admin.py`](../gateway/admin.py#L61) is the same thing from the command line, plus `reject`, `reveal` and `archive`.
 
 **Key functions.**
 
-- [`EntraTokens.actor`](../gateway/officer.py#L72): validates the token (RS256 signature, issuer, tenant, audience, expiry, app role, and for a user the scope) and returns who called.
-- [`OfficerApi.handle`](../gateway/officer.py#L269): the router. Every path but `/healthz` authenticates first.
-- [`hold_view`](../gateway/officer.py#L196): what a reviewer sees. It never returns the original message.
-- [`OfficerApi.release`](../gateway/officer.py#L334) and [`OfficerApi.return_`](../gateway/officer.py#L353): the two decisions, with the audit record appended after each.
+- [`EntraTokens.actor`](../gateway/officer.py#L77): validates the token (RS256 signature, issuer, tenant, audience, expiry, app role, and for a user the scope) and returns who called.
+- [`OfficerApi.handle`](../gateway/officer.py#L320): the router. Every path but `/healthz` authenticates first.
+- [`hold_view`](../gateway/officer.py#L208): what a reviewer sees. It never returns the original message.
+- [`OfficerApi.release`](../gateway/officer.py#L397) and [`OfficerApi.return_`](../gateway/officer.py#L416): the decisions, with the audit record appended after each. On an appeal, `return_` confirms the return.
+- [`OfficerApi.appeal`](../gateway/officer.py#L442): a rep's appeal of their own returned email, with the `Holds.Appeal` role; anyone else's email is `404`.
 
 **Design choices.**
 
@@ -382,8 +384,8 @@ Both were run locally on this commit with `MODEL=mock`, a file hold store and a 
 | Step | Call | What it writes |
 | --- | --- | --- |
 | 1 | Exchange's transport rule matches (sender in the field group, recipient outside the organisation) and the outbound connector opens SMTP with STARTTLS | Nothing in the gateway yet |
-| 2 | [`handle_STARTTLS`](../gateway/server.py#L66) calls [`exo_cert.evaluate`](../gateway/exo_cert.py#L185) | Log: `starttls {...}` with the certificate status |
-| 3 | [`handle_DATA`](../gateway/server.py#L90): tenant header checked, any incoming `X-Gateway-Check` dropped, a `check_id` made | Nothing |
+| 2 | [`handle_STARTTLS`](../gateway/server.py#L69) calls [`exo_cert.evaluate`](../gateway/exo_cert.py#L185) | Log: `starttls {...}` with the certificate status |
+| 3 | [`handle_DATA`](../gateway/server.py#L93): tenant header checked, any incoming `X-Gateway-Check` dropped, a `check_id` made | Nothing |
 | 4 | [`Checker.check_message`](../checker/check.py#L146) calls [`extract`](../checker/extract.py#L153), then [`_check`](../checker/check.py#L176) | Nothing |
 | 5 | [`_prepare`](../checker/check.py#L161): [`approved.check`](../checker/approved.py#L77) finds no blocks, [`reveal`](../checker/normalise.py#L274) finds no tricks | Nothing |
 | 6 | Stage 0: [`rules.run`](../checker/rules.py#L59), [`rules.injection`](../checker/rules.py#L44) and the signal checks find nothing | Nothing |
@@ -391,7 +393,7 @@ Both were run locally on this commit with `MODEL=mock`, a file hold store and a 
 | 8 | [`ask_with_meta`](../checker/model.py#L50) calls the client; in Azure [`FoundryDecisionClient.ask_meta`](../checker/model.py#L173) posts `{model, state, questions}` | Nothing |
 | 9 | [`model_reasons`](../checker/routing.py#L57): the email type is `logistics`, route `send`; both flags are below `hold_at`. [`final_route`](../checker/routing.py#L35) returns `send` | Nothing |
 | 10 | Back in `handle_DATA`: the check record is logged | Log: `check {"check_id", "message_id", "outcome": "send", "route": "send", "model", "latency_ms", ...}` |
-| 11 | [`checked_record`](../gateway/audit.py#L90), then `audit.append` | Audit: `<sha256 of Message-ID>/<time>-checked-<check id>-<random>.json` |
+| 11 | [`checked_record`](../gateway/audit.py#L97), then `audit.append` | Audit: `<sha256 of Message-ID>/<time>-checked-<check id>-<random>.json` |
 | 12 | The header `X-Gateway-Check: checked; id=<check id>; route=send` is added and [`delivery.deliver`](../gateway/server.py#L133) relays to Exchange | Nothing stored; the email leaves |
 | 13 | The answer to Exchange | `250 2.0.0 Checked and sent id=<check id>` |
 
@@ -409,13 +411,13 @@ Exchange receives the relayed copy through the inbound connector. The transport 
 | 11 | `audit.append` with the `checked` record | Audit: `<hash>/<time>-checked-...json`, with every score and cut-off |
 | 12 | The header `X-Gateway-Check: held; id=<check id>; route=hold_compliance` is added and [`holds.put`](../gateway/server.py#L157) stores it | Hold store: the original as `<hold id>.eml`, then the row with the check record and the redacted text |
 | 13 | The answer to Exchange | `250 2.0.0 Held for review id=<hold id>` |
-| 14 | Reviewer: `GET /api/holds`. [`OfficerApi.handle`](../gateway/officer.py#L269) authenticates, [`list`](../gateway/officer.py#L308) returns [`hold_view`](../gateway/officer.py#L196) for each | Log: `officer list {"by", "status", "count"}` |
-| 15 | Reviewer: `GET /api/holds/<hold id>`. [`one`](../gateway/officer.py#L320) adds the redacted text: "Hello Dr. [NAME1], I would like to invite you to dinner next week ..." | Log: `officer read {"by", "hold"}` |
-| 16 | Reviewer: `POST /api/holds/<hold id>/release` with a note. [`OfficerApi.release`](../gateway/officer.py#L334) calls [`store.release`](../gateway/holds.py#L148) | See 17 to 19 |
-| 17 | [`_claim`](../gateway/holds.py#L133) sets the decision to `releasing` | Hold row: `decision=releasing`, `claimed_at` |
-| 18 | `delivery.deliver` sends the stored original with `X-Gateway-Check: released; id=<hold id>` ([`with_audit_header`](../gateway/holds.py#L81)) | The email leaves |
+| 14 | Reviewer: `GET /api/holds`. [`OfficerApi.handle`](../gateway/officer.py#L320) authenticates, [`list`](../gateway/officer.py#L366) returns [`hold_view`](../gateway/officer.py#L208) for each | Log: `officer list {"by", "status", "count"}` |
+| 15 | Reviewer: `GET /api/holds/<hold id>`. [`one`](../gateway/officer.py#L383) adds the redacted text: "Hello Dr. [NAME1], I would like to invite you to dinner next week ..." | Log: `officer read {"by", "hold"}` |
+| 16 | Reviewer: `POST /api/holds/<hold id>/release` with a note. [`OfficerApi.release`](../gateway/officer.py#L397) calls [`store.release`](../gateway/holds.py#L73) | See 17 to 19 |
+| 17 | [`_claim`](../gateway/holds.py#L166) sets the decision to `releasing` | Hold row: `decision=releasing`, `claimed_at` |
+| 18 | `delivery.deliver` sends the stored original with `X-Gateway-Check: released; id=<hold id>` ([`with_audit_header`](../gateway/holds.py#L114)) | The email leaves |
 | 19 | The decision is saved | Hold row: `decision=released`, `decided_by`, and `record.decision` with who, when, the note and the relay's reply |
-| 20 | [`OfficerApi._audit`](../gateway/officer.py#L237) appends [`decision_record`](../gateway/audit.py#L122) | Audit: `<same hash>/<time>-released-...json` with the reviewer from the token |
+| 20 | [`OfficerApi._audit`](../gateway/officer.py#L286) appends [`decision_record`](../gateway/audit.py#L135) | Audit: `<same hash>/<time>-released-...json` with the reviewer from the token |
 | 21 | The API answers | `200` with the hold, `status: released`, `audit: {"written": true}` |
 
 A second release of the same hold answers `409 already_decided`. If Exchange had refused the relay at step 18, the claim would be undone, the hold would be pending again and the API would answer `502`. `GET /api/audit?message_id=<Message-ID>` then returns both records, `checked` and `released`, in order.
@@ -511,7 +513,7 @@ Every setting is an environment variable. In Azure, [`infra/modules/gateway.bice
 | --- | --- | --- | --- |
 | `OFFICER_API_AUTH` | `entra` | `off` gives a fixed local reviewer; refused with `HOLD_STORE=azure` | `entra` |
 | `OFFICER_API_TENANT_ID`, `OFFICER_API_AUDIENCE` | none, required | The tenant and the API's app registration that tokens must be for | Set |
-| `OFFICER_API_ROLE`, `OFFICER_API_SCOPE` | `Holds.Review`, `Holds.Access` | The app role every caller needs, and the scope a user token needs | Defaults |
+| `OFFICER_API_ROLE`, `OFFICER_API_SCOPE`, `OFFICER_API_APPEAL_ROLE` | `Holds.Review`, `Holds.Access`, `Holds.Appeal` | The app role a reviewer needs, the scope a user token needs, and the app role a rep needs to appeal | Defaults |
 | `OFFICER_API_PORT` | `8080` | Port the API listens on | `8080` |
 
 The officer API also needs `DELIVERY` set, and reads the store, relay, notice and certificate settings above. The eval scripts read their own variables (`EVAL_*`, `LOAD_*`, `SMOKE_TLS_NAME`); each script's docstring lists them. Operator view of the same settings: [`docs/operator-guide.md`](../docs/operator-guide.md#L16).
@@ -528,7 +530,7 @@ Routing is an Exchange transport rule on group membership, not something in the 
 
 **3. What if someone connects to the gateway directly and uses it as a relay?**
 
-Three checks: an ingress allow-list of Exchange Online's ranges ([Bicep](../infra/modules/gateway.bicep#L386)), the tenant header ([here](../gateway/server.py#L93)), and Exchange Online's client certificate ([`check_chain`](../gateway/exo_cert.py#L151)). And it relays to one fixed host only ([`build_delivery`](../gateway/server.py#L317)).
+Three checks: an ingress allow-list of Exchange Online's ranges ([Bicep](../infra/modules/gateway.bicep#L386)), the tenant header ([here](../gateway/server.py#L93)), and Exchange Online's client certificate ([`check_chain`](../gateway/exo_cert.py#L151)). And it relays to one fixed host only ([`build_delivery`](../gateway/server.py#L351)).
 
 **4. Why not Microsoft Purview?**
 
@@ -544,7 +546,7 @@ So an email goes back to the sender only when the check is sure, and a close cal
 
 **7. How is a pack versioned?**
 
-`version:` in `pack.yaml` ([finance](../packs/finance/pack.yaml#L13)). Every audit record carries the pack's name, version and a SHA-256 of `pack.yaml` plus `approved.json` ([`pack_identity`](../gateway/audit.py#L57)), and a separate hash of the question set, so a wording change shows even if nobody bumped the version ([`questions_hash`](../gateway/audit.py#L69)). A private pack is an image pinned by digest, and the digest is recorded too ([`load_pack`](../checker/check.py#L65)). Old versions are kept in `eval/baselines/`, and each version's test set is measured once with the pack frozen.
+`version:` in `pack.yaml` ([finance](../packs/finance/pack.yaml#L13)). Every audit record carries the pack's name, version and a SHA-256 of `pack.yaml` plus `approved.json` ([`pack_identity`](../gateway/audit.py#L64)), and a separate hash of the question set, so a wording change shows even if nobody bumped the version ([`questions_hash`](../gateway/audit.py#L76)). A private pack is an image pinned by digest, and the digest is recorded too ([`load_pack`](../checker/check.py#L65)). Old versions are kept in `eval/baselines/`, and each version's test set is measured once with the pack frozen.
 
 **8. What does the model never see?**
 
@@ -558,7 +560,7 @@ It does see names without a title and identifiers in other formats. That limit i
 
 **9. How is a decision reproduced later?**
 
-From the audit record: it holds the pack hash, the question-set hash, the model version that answered, every score, the cut-offs applied, the reasons and the route ([`checked_record`](../gateway/audit.py#L90)). Routing is deterministic code, so the scores and cut-offs in the record give the same route again. To ask the model again you need the email itself, which the audit record deliberately doesn't hold: a held email's original is in the hold store, and sent mail is in the mailbox and in the tenant's retention. With the email and the pack at that hash, `show_model_input` rebuilds the exact request.
+From the audit record: it holds the pack hash, the question-set hash, the model version that answered, every score, the cut-offs applied, the reasons and the route ([`checked_record`](../gateway/audit.py#L97)). Routing is deterministic code, so the scores and cut-offs in the record give the same route again. To ask the model again you need the email itself, which the audit record deliberately doesn't hold: a held email's original is in the hold store, and sent mail is in the mailbox and in the tenant's retention. With the email and the pack at that hash, `show_model_input` rebuilds the exact request.
 
 **10. What happens to a held email if the gateway restarts or storage is down?**
 
@@ -566,11 +568,11 @@ The hold is written to durable storage before `250` ([here](../gateway/server.py
 
 **11. Can two reviewers release the same email twice?**
 
-No. A decision first claims the hold with an ETag-conditional update; the second caller gets `AlreadyDecided`, which the API returns as `409` ([`_claim`](../gateway/holds.py#L368), [`release`](../gateway/officer.py#L343)).
+No. A decision first claims the hold with an ETag-conditional update; the second caller gets `AlreadyDecided`, which the API returns as `409` ([`_claim`](../gateway/holds.py#L166), [`release`](../gateway/officer.py#L397)).
 
 **12. What does a reviewer see, and can they read the original?**
 
-The redacted text and the reasons in plain words ([`hold_view`](../gateway/officer.py#L196)). The officer API never returns the original. The original can be shown only through [`reveal`](../gateway/holds.py#L192), from the admin command, with a reason that is recorded on the hold and logged.
+The redacted text and the reasons in plain words ([`hold_view`](../gateway/officer.py#L208)). The officer API never returns the original. The original can be shown only through [`reveal`](../gateway/holds.py#L267), from the admin command, with a reason that is recorded on the hold and logged.
 
 **13. What about prompt injection?**
 
@@ -578,7 +580,7 @@ Text addressed to a model is held by a fixed rule before any model call, and the
 
 **14. Who released this email, and can that record be changed?**
 
-The reviewer's identity comes from the Entra token, not the request body ([`actor`](../gateway/officer.py#L72)), and goes into a `released` audit record ([`decision_record`](../gateway/audit.py#L122)). Records are written with `overwrite=False` into a container with a time-based immutability policy ([Bicep](../infra/modules/gateway.bicep#L236)). The policy is created unlocked so it can be tested; lock it for regulatory retention.
+The reviewer's identity comes from the Entra token, not the request body ([`actor`](../gateway/officer.py#L77)), and goes into a `released` audit record ([`decision_record`](../gateway/audit.py#L135)). Records are written with `overwrite=False` into a container with a time-based immutability policy ([Bicep](../infra/modules/gateway.bicep#L236)). The policy is created unlocked so it can be tested; lock it for regulatory retention.
 
 **15. What about attachments and images?**
 

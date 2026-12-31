@@ -11,6 +11,11 @@ Three stores share one interface:
   Keyless, with the app's managed identity. Used in Azure.
 - FileHoldStore: one folder per message on local disk. For development.
 - MemoryHoldStore: a dict. For tests only; a restart loses everything.
+
+A returned email is kept in the same store, already decided (`returned`), so
+its rep can appeal it once: the appeal puts it back in the queue (`appeal`)
+with the rep's question, where a reviewer releases it as written or confirms
+the return. Same retention, same redacted reviewer view as a hold.
 """
 from __future__ import annotations
 
@@ -61,7 +66,8 @@ def _abandoned(h: "Held") -> bool:
 
 
 class HoldStore(Protocol):
-    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Held: ...
+    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict,
+            decision: str | None = None, decided_by: str | None = None) -> Held: ...
     def get(self, hold_id: str) -> Held: ...
     def pending(self, queue: str | None = None) -> list[Held]: ...
     def release(self, hold_id: str, officer: str, delivery: Delivery, detail: dict | None = None) -> Held: ...
@@ -69,6 +75,18 @@ class HoldStore(Protocol):
     def return_to_sender(self, hold_id: str, officer: str, reason: str, notices: NoticeStore,
                          detail: dict | None = None, pack: dict | None = None) -> tuple[Held, Notice]: ...
     def recent(self, limit: int = 100) -> list[Held]: ...
+    def appeal(self, hold_id: str, rep: dict, question: str) -> Held: ...
+    def by_message_id(self, message_id: str) -> list[Held]: ...
+
+
+APPEAL_QUEUE = "appeal"
+
+
+def same_message_id(a: str | None, b: str | None) -> bool:
+    """Two Message-IDs are the same with or without angle brackets and surrounding spaces."""
+    def norm(x: str | None) -> str:
+        return (x or "").strip().strip("<>").strip()
+    return bool(norm(a)) and norm(a) == norm(b)
 
 
 class AlreadyDecided(ValueError):
@@ -77,6 +95,15 @@ class AlreadyDecided(ValueError):
     def __init__(self, held: "Held"):
         super().__init__(f"{held.id} already {held.decision}")
         self.held = held
+
+
+class NotAppealable(ValueError):
+    """Only a returned email can be appealed, and only once. `why` is
+    `already_appealed` or `not_returned`; `held` is its current state."""
+
+    def __init__(self, held: "Held", why: str):
+        super().__init__(f"{held.id} {why}")
+        self.held, self.why = held, why
 
 
 # A claim (releasing, returning) older than this is treated as abandoned: the
@@ -160,6 +187,8 @@ class _Decisions:
             raise
         h.decision, h.decided_by = "released", officer
         h.record.pop("claimed_at", None)
+        if h.record.get("appeal"):
+            h.record["appeal"]["outcome"] = "released"
         if detail is not None:
             h.record["decision"] = {**detail, "delivery": {"transport": type(delivery).__name__,
                                                            "reply": getattr(delivery, "last_reply", "")}}
@@ -183,9 +212,49 @@ class _Decisions:
             raise
         h.decision, h.decided_by = "returned", officer
         h.record.pop("claimed_at", None)
+        if h.record.get("appeal"):
+            h.record["appeal"]["outcome"] = "return_confirmed"
         h.record["decision"] = {**(detail or {}), "notice_id": n.id}
         self._save(h)
         return h, n
+
+    def confirm_return(self, hold_id: str, officer: str, reason: str, notices: NoticeStore,
+                       detail: dict | None = None, pack: dict | None = None) -> tuple[Held, Notice]:
+        """An appeal answered no: the email stays returned and the rep gets a notice
+        with the reviewer's answer. Only for an email in the appeal queue."""
+        h = self.get(hold_id)
+        if h.queue != APPEAL_QUEUE or not h.record.get("appeal"):
+            raise NotAppealable(h, "not_appealed")
+        return self.return_to_sender(hold_id, officer, reason, notices, detail, pack)
+
+    def appeal(self, hold_id: str, rep: dict, question: str) -> Held:
+        """The rep disagrees with a return: returned -> pending, in the appeal
+        queue, with the rep's question. Once per email. What it was returned
+        with (who, when, the reviewer's reason) is kept in `record.appeal.returned`."""
+        q = (question or "").strip()
+        if not q:
+            raise ValueError("a question is required to appeal")
+        cur = self.get(hold_id)
+        if cur.record.get("appeal"):
+            raise NotAppealable(cur, "already_appealed")
+        if cur.decision != "returned":
+            raise NotAppealable(cur, "not_returned")
+        cur.record["appeal"] = {"question": q, "at": time.time(), "by": rep,
+                                "returned": {"queue": cur.queue, "by": cur.decided_by,
+                                             "decision": cur.record.pop("decision", None),
+                                             "by_check": cur.record.get("returned_by") == "check"}}
+        cur.queue, cur.decision, cur.decided_by = APPEAL_QUEUE, None, None
+        self._save_if_unchanged(cur)
+        return cur
+
+    def _save_if_unchanged(self, h: Held) -> None:
+        """Save `h` only if nobody changed it since it was read; NotAppealable if
+        someone did. The memory and file stores hold a lock around the read instead."""
+        self._save(h)
+
+    def by_message_id(self, message_id: str) -> list[Held]:
+        """Every stored email with this Message-ID, oldest first."""
+        return [h for h in self.recent(100000) if same_message_id(h.record.get("message_id"), message_id)]
 
     def reject(self, hold_id: str, officer: str) -> Held:
         h = self.get(hold_id)
@@ -216,6 +285,10 @@ class MemoryHoldStore(_Decisions):
         with self._lock:
             return super()._claim(h, claim, officer)
 
+    def appeal(self, hold_id: str, rep: dict, question: str) -> Held:
+        with self._lock:
+            return super().appeal(hold_id, rep, question)
+
     def recent(self, limit: int = 100) -> list[Held]:
         return sorted(self._items.values(), key=lambda h: h.received)[-limit:]
 
@@ -225,8 +298,10 @@ class MemoryHoldStore(_Decisions):
         self.archived[hold_id] = h
         return f"memory:{hold_id}"
 
-    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Held:
-        h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
+    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict,
+            decision: str | None = None, decided_by: str | None = None) -> Held:
+        h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record,
+                 decision=decision, decided_by=decided_by)
         self._items[h.id] = h
         return h
 
@@ -251,8 +326,10 @@ class FileHoldStore(_Decisions):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
 
-    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Held:
-        h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
+    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict,
+            decision: str | None = None, decided_by: str | None = None) -> Held:
+        h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record,
+                 decision=decision, decided_by=decided_by)
         try:
             d = self.root / h.id
             d.mkdir()
@@ -274,6 +351,10 @@ class FileHoldStore(_Decisions):
         # One process per folder (development), so a thread lock is enough.
         with _FILE_LOCK:
             return super()._claim(h, claim, officer)
+
+    def appeal(self, hold_id: str, rep: dict, question: str) -> Held:
+        with _FILE_LOCK:
+            return super().appeal(hold_id, rep, question)
 
     def recent(self, limit: int = 100) -> list[Held]:
         out = [self.get(m.parent.name) for m in self.root.glob("*/meta.json")]
@@ -324,8 +405,10 @@ class AzureHoldStore(_Decisions):
                 "rcpt_tos": json.dumps(h.rcpt_tos), "record": json.dumps(h.record),
                 "received": h.received, "decided_by": h.decided_by or "", "decision": h.decision or ""}
 
-    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Held:
-        h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
+    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict,
+            decision: str | None = None, decided_by: str | None = None) -> Held:
+        h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record,
+                 decision=decision, decided_by=decided_by)
         try:
             self.container.upload_blob(f"{h.id}.eml", content, overwrite=False)
             self.table.create_entity(self._entity(h))
@@ -350,10 +433,16 @@ class AzureHoldStore(_Decisions):
             raise AlreadyDecided(cur)
         cur.decision, cur.decided_by = claim, officer
         cur.record["claimed_at"] = time.time()
+        if not self._replace_if_unchanged(cur):
+            raise AlreadyDecided(self.get(h.id))
+        return cur
+
+    def _replace_if_unchanged(self, cur: Held) -> bool:
+        """An ETag-conditional replace. False if the row changed since `cur` was read."""
         etag = getattr(cur, "_etag", None)
         if etag is None:   # test doubles without ETags
             self._save(cur)
-            return cur
+            return True
         from azure.core import MatchConditions
         from azure.core.exceptions import HttpResponseError
         from azure.data.tables import UpdateMode
@@ -361,8 +450,19 @@ class AzureHoldStore(_Decisions):
             self.table.update_entity(self._entity(cur), mode=UpdateMode.REPLACE, etag=etag,
                                      match_condition=MatchConditions.IfNotModified)
         except HttpResponseError:
-            raise AlreadyDecided(self.get(h.id)) from None
-        return cur
+            return False
+        return True
+
+    def _save_if_unchanged(self, h: Held) -> None:
+        if not self._replace_if_unchanged(h):
+            raise NotAppealable(self.get(h.id), "already_appealed")
+
+    def by_message_id(self, message_id: str) -> list[Held]:
+        """Reads the rows only; the original is downloaded for the matches."""
+        rows = [e for e in self.table.query_entities("PartitionKey eq 'hold'")
+                if same_message_id(json.loads(e.get("record") or "{}").get("message_id"), message_id)]
+        rows.sort(key=lambda e: float(e["received"]))
+        return [self._from_entity(e) for e in rows]
 
     def archive(self, hold_id: str) -> str:
         """Out of the live store, kept in the same private storage: the original

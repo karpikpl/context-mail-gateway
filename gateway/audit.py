@@ -1,7 +1,8 @@
 """An append-only audit record for every checked email, and for every reviewer decision.
 
 One JSON document per event: `checked` (the gateway's decision: send, return or
-hold) and `released`, `returned`, `rejected` (a reviewer's decision on a hold).
+hold), `released`, `returned`, `rejected`, `return_confirmed` (a reviewer's
+decision on a hold or an appeal) and `appealed` (a rep's appeal of a return).
 No email text and no full addresses: the Message-ID is hashed, senders and
 recipients are kept as domains. Format and an example: docs/audit-record.md.
 
@@ -132,15 +133,17 @@ def checked_record(rec: dict, verdict: Verdict, pack: dict, client: DecisionClie
 
 
 def decision_record(event: str, hold: Held, actor: dict | str) -> dict:
-    """A reviewer's decision on a hold: released, returned or rejected."""
+    """A decision on a stored email: a reviewer's `released`, `returned`, `rejected` or
+    `return_confirmed`, or the rep's `appealed` (decided_by.decision says which)."""
     r = hold.record or {}
     who = actor if isinstance(actor, dict) else {"type": "officer", "label": str(actor)}
     who = {("actor" if k == "type" else k): v for k, v in who.items()
-           if k in ("type", "oid", "upn", "name", "app_id", "label", "asserted_officer") and v}
+           if k in ("type", "oid", "upn", "name", "app_id", "label", "asserted_officer", "asserted_rep") and v}
     return {
         "schema": SCHEMA, "event": event, "at": now(),
         "message_id_sha256": message_hash(r.get("message_id")), "check_id": r.get("check_id"), "hold_id": hold.id,
-        "route": hold.queue, "decided_by": {"type": "reviewer", **who, "decision": event},
+        "route": hold.queue,
+        "decided_by": {"type": "rep" if event == "appealed" else "reviewer", **who, "decision": event},
     }
 
 

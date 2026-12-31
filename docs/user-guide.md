@@ -20,6 +20,8 @@ The email still appears in the sender's Sent Items, because Outlook saves it at 
 
 **What a sender should do with a return:** read Flagged, Why and Fix; change the email as Fix says (for example "Add block PA-ISI-01 from the content library"), then send it again. The reference finds the check record if they want to ask Compliance.
 
+**If the sender thinks the return is wrong:** they can appeal it once, from a screen that calls the [officer API](officer-api.md#post-apiappeals) with their question (for example a CRM's "Ask compliance" button). In notice mode the gateway keeps every returned email in the hold store, already decided, for this. The appeal puts the email in the reviewers' `appeal` queue with the question. A reviewer then releases it as written, or confirms the return, and the sender gets a notice with the reviewer's answer. Only the sender of the email can appeal it, and only a returned one.
+
 What gets an email returned or held, by pack:
 
 | Pack | Examples |
@@ -38,8 +40,12 @@ The model never sees an address. It reads the same redacted text, with the email
 | Action | What it does |
 | --- | --- |
 | **Release** | Relays the held message to Exchange, as written. The hold stays pending if delivery fails |
+| **Return** | Not delivered; the sender gets a notice with the reviewer's reason and the original attached (officer API) |
+| **Confirm return** | For an appeal: the email stays returned, and the sender gets a notice with the reviewer's answer to their question (officer API) |
 | **Reject** | Closes the hold. The message is never delivered |
 | **Reveal** | Shows the original. Needs a reason; who, when and why are recorded on the hold and in the log. An empty reason is refused |
+
+An appeal arrives in the `appeal` queue with the sender's question, how the email was returned first (by the check, or by a reviewer with their reason) and the check's original reasons. **Release** on an appeal relays the email exactly as it was returned.
 
 In this repo the reviewer's screen is a command (`python gateway/admin.py list | release | reject | reveal`); there is no officer UI. A CRM or case tool can build its screen over the same store. See [exchange-handoff.md](exchange-handoff.md#holds-list-release-reject-reveal).
 

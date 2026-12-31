@@ -1,4 +1,4 @@
-# Audit record: one per checked email, one per reviewer decision
+# Audit record: one per checked email, one per decision on it
 
 Every email the gateway checks gets a record of what was decided and why: sent, returned or held. A reviewer's decision on a held email gets a second record. Records are JSON, written once, and kept in a storage container that doesn't allow them to be changed or deleted. They hold no email text and no full addresses.
 
@@ -9,7 +9,8 @@ Code: `gateway/audit.py`. Tests: `tests/test_audit.py`, and the officer API test
 | Event | Written by | When | If the write fails |
 | --- | --- | --- | --- |
 | `checked` | The gateway | After the check, before the email is sent, returned or held | The gateway answers `451` and does nothing else. Exchange keeps the email and tries again, so nothing leaves or is held without a record. A retry is checked again and writes another `checked` record with the same Message-ID hash |
-| `released`, `returned` | The officer API | After the reviewer's decision | The decision stands (the email may already be delivered). The response says `"audit": {"written": false}` and the log has an error. The decision is also on the hold itself |
+| `appealed` | The officer API | After the sender's appeal of a returned email | The appeal stands; the response says `"audit": {"written": false}` and the log has an error. The appeal is also on the hold itself |
+| `released`, `returned`, `return_confirmed` | The officer API | After the reviewer's decision | The decision stands (the email may already be delivered). The response says `"audit": {"written": false}` and the log has an error. The decision is also on the hold itself |
 | `released`, `rejected` | `python gateway/admin.py release` or `reject` | After the decision | As above; the command prints `"audit": false` |
 
 ## What a record holds
@@ -33,7 +34,7 @@ Code: `gateway/audit.py`. Tests: `tests/test_audit.py`, and the officer API test
 | `outcome`, `route` | `send`, `return` or `hold`, and the queue for a hold |
 | `decided_by` | `{"type": "gateway"}` |
 
-`released`, `returned`, `rejected`: `message_id_sha256`, `check_id` and `hold_id` to tie it to the `checked` record, the hold's `route`, and `decided_by` with `type: "reviewer"`, the `decision`, and who: `actor` (`user` or `app` from the Entra token, or `admin-command`), and the token's `oid`, `upn` and `name`, or the app's `app_id` and any `asserted_officer` it named. The reviewer's note or reason is not copied in: it is free text and may quote the email. It stays on the hold.
+`released`, `returned`, `return_confirmed`, `rejected`, `appealed`: `message_id_sha256`, `check_id` and `hold_id` to tie it to the `checked` record, the hold's `route`, and `decided_by` with `type: "reviewer"` (`"rep"` for `appealed`), the `decision`, and who: `actor` (`user` or `app` from the Entra token, or `admin-command`), and the token's `oid`, `upn` and `name`, or the app's `app_id` and any `asserted_officer` or `asserted_rep` it named. A return by the check writes no second record: the `checked` record is the return. The reviewer's note or reason and the sender's question are not copied in: they are free text and may quote the email. They stay on the hold.
 
 ## Example
 

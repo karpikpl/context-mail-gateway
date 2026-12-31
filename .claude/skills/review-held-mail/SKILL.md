@@ -43,7 +43,14 @@ AUTH="Authorization: Bearer $TOKEN"
         -d '{"reason": "Please remove the dinner offer"}' "$BASE/api/holds/<hold-id>/return"
    ```
 
-4. Read the trail for the email: the gateway's `checked` record, then the reviewer's.
+   An appeal (`"route": "appeal"`) is a returned email its rep asked about: read `appeal.question` and `appeal.returned` with the reasons. Release sends it as it was returned; `confirm-return` keeps it returned and sends the rep your answer as the reason.
+
+   ```bash
+   curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" \
+        -d '{"reason": "The comparison is not in the label; use the approved claim"}' "$BASE/api/holds/<hold-id>/confirm-return"
+   ```
+
+4. Read the trail for the email: the gateway's `checked` record, then the reviewer's (and for an appeal, the rep's `appealed` before it).
 
    ```bash
    curl -s -H "$AUTH" --get "$BASE/api/audit" --data-urlencode "message_id=<message_id from the hold>"

@@ -6,12 +6,15 @@
     GET  /api/holds/{id}
     POST /api/holds/{id}/release      {"note": "...", "officer": "..."}
     POST /api/holds/{id}/return       {"reason": "...", "officer": "..."}
+    POST /api/holds/{id}/confirm-return {"reason": "...", "officer": "..."}   an appeal answered no
+    POST /api/appeals                 {"message_id": "...", "question": "...", "rep": "..."}   Holds.Appeal
     GET  /api/audit?message_id=<Message-ID>   or   GET /api/audit/{sha256 of the Message-ID}
     GET  /healthz
 
 Contract: docs/officer-api.md. Every call but /healthz needs an Entra access
 token for the API's app registration with the app role OFFICER_API_ROLE
-(Holds.Review); a delegated token must also carry the scope OFFICER_API_SCOPE
+(Holds.Review), except POST /api/appeals, which needs OFFICER_API_APPEAL_ROLE
+(Holds.Appeal); a delegated token must also carry the scope OFFICER_API_SCOPE
 (Holds.Access). The decision maker is taken from the token: a signed-in user
 (delegated token) or an app (app-only token). An `officer` named in the body
 by an app is kept as asserted_officer and marked as not authenticated.
@@ -31,13 +34,14 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from .holds import AlreadyDecided, Held
+from .holds import APPEAL_QUEUE, AlreadyDecided, Held, NotAppealable
 
 log = logging.getLogger("gateway.officer")
 
 MAX_BODY = 16 * 1024
 MAX_REASON = 1000
-HOLD_PATH = re.compile(r"^/api/holds/([0-9a-fA-F-]{36})(?:/(release|return))?$")
+HOLD_PATH = re.compile(r"^/api/holds/([0-9a-fA-F-]{36})(?:/(release|return|confirm-return))?$")
+MAX_MESSAGE_ID = 998
 AUDIT_PATH = re.compile(r"^/api/audit/([0-9a-f]{64})$")
 
 
@@ -55,10 +59,11 @@ class EntraTokens:
     Returns who called, for the decision record."""
 
     def __init__(self, tenant: str, audiences: list[str], role: str = "Holds.Review", key_for=None,
-                 scope: str = "Holds.Access"):
+                 scope: str = "Holds.Access", appeal_role: str = "Holds.Appeal"):
         if not tenant or not audiences:
             raise SystemExit("OFFICER_API_TENANT_ID and OFFICER_API_AUDIENCE are required")
         self.tenant, self.audiences, self.role, self.scope = tenant.lower(), audiences, role, scope
+        self.appeal_role = appeal_role
         self.issuers = {f"https://login.microsoftonline.com/{self.tenant}/v2.0", f"https://sts.windows.net/{self.tenant}/"}
         self._key_for = key_for or self._jwks_key
 
@@ -69,7 +74,8 @@ class EntraTokens:
                 f"https://login.microsoftonline.com/{self.tenant}/discovery/v2.0/keys", cache_keys=True, lifespan=3600)
         return self._jwks.get_signing_key_from_jwt(token).key
 
-    def actor(self, authorization: str | None) -> dict:
+    def actor(self, authorization: str | None, appeal: bool = False) -> dict:
+        """Who called. `appeal`: the call is a rep's appeal, which needs the appeal role, not the reviewer role."""
         import jwt
         if not authorization or not authorization.lower().startswith("bearer "):
             raise AuthError(401, "unauthenticated", "A bearer token is required")
@@ -83,21 +89,26 @@ class EntraTokens:
             raise AuthError(401, "unauthenticated", "The token is from another tenant")
         roles = claims.get("roles") or []
         scopes = (claims.get("scp") or "").split()
-        if self.role not in roles:
-            raise AuthError(403, "forbidden", f"The caller does not have the {self.role} role")
+        need = self.appeal_role if appeal else self.role
+        if need not in roles:
+            raise AuthError(403, "forbidden", f"The caller does not have the {need} role")
         if scopes:   # delegated: a signed-in person, through an app that asked for the scope
             if self.scope not in scopes:
                 raise AuthError(403, "forbidden", f"The token was not issued for the {self.scope} scope")
             return {"type": "user", "oid": claims["oid"],
                     "upn": claims.get("preferred_username") or claims.get("upn") or claims.get("unique_name", ""),
-                    "name": claims.get("name", ""), "via_app": claims.get("azp") or claims.get("appid", "")}
+                    "name": claims.get("name", ""), "via_app": claims.get("azp") or claims.get("appid", ""),
+                    "email": claims.get("email", "")}
         return {"type": "app", "oid": claims["oid"], "app_id": claims.get("azp") or claims.get("appid", "")}
 
 
 class NoAuth:
     """Local development only."""
 
-    def actor(self, authorization):
+    def actor(self, authorization, appeal: bool = False):
+        # A local appeal names its rep in the body, as an app caller does.
+        if appeal:
+            return {"type": "app", "oid": "local", "app_id": "local"}
         return {"type": "user", "oid": "local", "upn": "local-reviewer", "name": "Local reviewer"}
 
 
@@ -215,6 +226,8 @@ def hold_view(h: Held, full: bool = False, pack: dict | None = None) -> dict:
     }
     if h.decision in ("released", "returned", "rejected"):
         out["decision"] = r.get("decision") or {"action": h.decision, "by": {"label": h.decided_by}}
+    if r.get("appeal"):
+        out["appeal"] = appeal_view(r["appeal"])
     if full:
         out["redacted_text"] = reviewer_text(h)
         # What the decision model read: one line, subject first, approved text as markers.
@@ -224,6 +237,34 @@ def hold_view(h: Held, full: bool = False, pack: dict | None = None) -> dict:
             out["redacted_text"] = r.get("review_text")
         if out["redacted_text"] is None:
             out["text_note"] = "The text of this email can't be read from the stored original."
+    return out
+
+
+def appeal_view(a: dict) -> dict:
+    """The rep's appeal as a reviewer reads it: the question, who asked and when, how the
+    email was returned first (by the check, or by a reviewer with a reason) and the outcome."""
+    ret = a.get("returned") or {}
+    dec = ret.get("decision") or {}
+    by = a.get("by") or {}
+    return {"question": a.get("question"), "at": _iso(a.get("at")),
+            "by": {k: by.get(k) for k in ("type", "oid", "upn", "name", "asserted_rep") if by.get(k)},
+            "returned": {"by_check": bool(ret.get("by_check")), "at": dec.get("at"),
+                         "by": dec.get("by") or {"label": ret.get("by")}, "reason": dec.get("reason"),
+                         "route": ret.get("queue")},
+            "outcome": a.get("outcome")}
+
+
+def _addresses(h: Held) -> set[str]:
+    """The sender of a stored email: its envelope sender and its From address."""
+    from email import policy
+    from email.parser import BytesHeaderParser
+    from email.utils import getaddresses
+    out = {h.mail_from.strip().lower()} if h.mail_from else set()
+    try:
+        frm = BytesHeaderParser(policy=policy.default).parsebytes(h.content).get_all("From") or []
+        out |= {a.strip().lower() for _, a in getaddresses([str(v) for v in frm]) if a}
+    except Exception:   # noqa: S110 (the envelope sender is enough)
+        pass
     return out
 
 
@@ -252,6 +293,8 @@ class OfficerApi:
                "app_id": actor.get("app_id")}
         if detail.get("asserted_officer"):
             who["asserted_officer"] = detail["asserted_officer"]["value"]
+        if detail.get("asserted_rep"):
+            who["asserted_rep"] = detail["asserted_rep"]["value"]
         try:
             self.audit.append(decision_record(event, h, who))
             return {"written": True}
@@ -278,10 +321,18 @@ class OfficerApi:
         url = urlparse(path)
         if method == "GET" and url.path == "/healthz":
             return self.health()
+        appeal = url.path == "/api/appeals"
         try:
-            actor = self.auth.actor(authorization)
+            actor = self.auth.actor(authorization, appeal=True) if appeal else self.auth.actor(authorization)
         except AuthError as e:
             return e.status, {"error": e.code, "message": str(e)}
+        if appeal:
+            if method != "POST":
+                return 405, {"error": "bad_request", "message": "Method not allowed"}
+            data = _json_object(body)
+            if data is None:
+                return 400, {"error": "bad_request", "message": "The body must be a JSON object"}
+            return self.appeal(actor, data)
         if method == "GET" and url.path == "/api/holds":
             return self.list(actor, parse_qs(url.query))
         if method == "GET" and url.path == "/api/audit":
@@ -298,13 +349,12 @@ class OfficerApi:
             return self.one(actor, hold_id)
         if method != "POST" or action is None:
             return 405, {"error": "bad_request", "message": "Method not allowed"}
-        try:
-            data = json.loads(body or b"{}")
-            if not isinstance(data, dict):
-                raise ValueError
-        except ValueError:
+        data = _json_object(body)
+        if data is None:
             return 400, {"error": "bad_request", "message": "The body must be a JSON object"}
-        return self.release(actor, hold_id, data) if action == "release" else self.return_(actor, hold_id, data)
+        if action == "release":
+            return self.release(actor, hold_id, data)
+        return self.return_(actor, hold_id, data, confirm=action == "confirm-return")
 
     def health(self) -> tuple[int, dict]:
         try:
@@ -321,7 +371,12 @@ class OfficerApi:
             return 400, {"error": "bad_request", "message": "limit must be a number"}
         if status not in ("pending", "all"):
             return 400, {"error": "bad_request", "message": "status must be pending or all"}
-        holds = self.store.pending()[:limit] if status == "pending" else self.store.recent(limit)
+        if status == "pending":
+            holds = self.store.pending()[:limit]
+        else:
+            # A return by the check is kept only so its rep can appeal it: listed once appealed.
+            holds = [h for h in self.store.recent(limit)
+                     if h.record.get("returned_by") != "check" or h.record.get("appeal")]
         log.info("officer list %s", json.dumps({"by": actor_label(actor), "status": status, "count": len(holds)}))
         return 200, {"holds": [hold_view(h) for h in holds]}
 
@@ -358,7 +413,9 @@ class OfficerApi:
                                                     "reply": h.record.get("decision", {}).get("delivery", {}).get("reply", "")}))
         return 200, {**hold_view(h), "audit": self._audit("released", h, actor, detail)}
 
-    def return_(self, actor: dict, hold_id: str, data: dict) -> tuple[int, dict]:
+    def return_(self, actor: dict, hold_id: str, data: dict, confirm: bool = False) -> tuple[int, dict]:
+        """Return to the rep with a reason. On an appeal (or with `confirm`, which requires one) this
+        confirms the return: the reason is the reviewer's answer to the rep's question."""
         reason = str(data.get("reason") or "").strip()
         if not reason or len(reason) > MAX_REASON:
             return 400, {"error": "reason_required", "message": f"A reason of 1 to {MAX_REASON} characters is required"}
@@ -366,15 +423,68 @@ class OfficerApi:
             return 404, {"error": "not_found", "message": "No such hold"}
         if self.notices is None:
             return 503, {"error": "store_unavailable", "message": "No notice store configured"}
-        detail = self._detail(actor, "return", data, reason=reason)
+        appealed = self.store.get(hold_id).queue == APPEAL_QUEUE
+        if confirm and not appealed:
+            return 409, {"error": "not_appealed", "message": "Only an appealed email can have its return confirmed",
+                         "hold": hold_view(self.store.get(hold_id))}
+        action = "confirm_return" if appealed else "return"
+        detail = self._detail(actor, action, data, reason=reason)
         try:
             h, n = self.store.return_to_sender(hold_id, actor_label(actor), reason, self.notices, detail,
                                                 pack=_PACK)
         except AlreadyDecided as e:
             return 409, {"error": "already_decided", "message": str(e), "hold": hold_view(e.held)}
-        log.info("officer decision %s", json.dumps({"hold": hold_id, "action": "return", "actor_type": actor["type"],
+        log.info("officer decision %s", json.dumps({"hold": hold_id, "action": action, "actor_type": actor["type"],
                                                     "actor": actor_label(actor), "notice": n.id}))
-        return 200, {**hold_view(h), "audit": self._audit("returned", h, actor, detail)}
+        event = "return_confirmed" if appealed else "returned"
+        return 200, {**hold_view(h), "audit": self._audit(event, h, actor, detail)}
+
+    def appeal(self, actor: dict, data: dict) -> tuple[int, dict]:
+        """A rep asks for their own returned email to be reviewed: returned -> pending, queue `appeal`.
+        The caller must be the email's sender: a signed-in rep by the token's address, an app by `rep`
+        in the body (kept as asserted_rep, not authenticated). Anything else is 404, so a caller
+        can't learn about other people's email."""
+        mid = str(data.get("message_id") or "").strip()
+        question = str(data.get("question") or "").strip()
+        if not mid or len(mid) > MAX_MESSAGE_ID:
+            return 400, {"error": "bad_request", "message": "message_id is required"}
+        if not question or len(question) > MAX_REASON:
+            return 400, {"error": "question_required", "message": f"A question of 1 to {MAX_REASON} characters is required"}
+        if actor["type"] == "user":
+            caller = {a.strip().lower() for a in (actor.get("upn"), actor.get("email")) if a}
+            rep = {k: actor.get(k) for k in ("type", "oid", "upn", "name") if actor.get(k)}
+        else:
+            asserted = str(data.get("rep") or "").strip().lower()[:200]
+            if not asserted:
+                return 400, {"error": "bad_request", "message": "An app caller names the rep in `rep`"}
+            caller = {asserted}
+            rep = {"type": "app", "oid": actor.get("oid"), "app_id": actor.get("app_id"),
+                   "asserted_rep": {"value": asserted, "authenticated": False}}
+        mine = [h for h in self.store.by_message_id(mid) if _addresses(h) & caller]
+        if not mine:
+            log.info("officer appeal %s", json.dumps({"by": actor_label(actor), "found": False}))
+            return 404, {"error": "not_found", "message": "No returned email of yours with this Message-ID"}
+        target = next((h for h in reversed(mine) if h.record.get("appeal")), None) or \
+            next((h for h in reversed(mine) if h.decision == "returned"), None) or mine[-1]
+        try:
+            h = self.store.appeal(target.id, rep, question)
+        except NotAppealable as e:
+            return 409, {"error": e.why, "message": {
+                "already_appealed": "This email has been appealed already",
+                "not_returned": "Only a returned email can be appealed"}.get(e.why, str(e)),
+                "id": e.held.id, "status": STATUS.get(e.held.decision, e.held.decision)}
+        log.info("officer appeal %s", json.dumps({"hold": h.id, "by": actor_label(actor), "actor_type": actor["type"]}))
+        written = self._audit("appealed", h, actor, {"asserted_rep": rep["asserted_rep"]} if "asserted_rep" in rep else {})
+        return 201, {"id": h.id, "status": "pending", "route": h.queue, "appealed_at": _iso(h.record["appeal"]["at"]),
+                     "audit": written}
+
+
+def _json_object(body: bytes) -> dict | None:
+    try:
+        data = json.loads(body or b"{}")
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def make_handler(api: OfficerApi):
@@ -426,7 +536,8 @@ def api_from_env() -> OfficerApi:
         auth = EntraTokens(os.environ.get("OFFICER_API_TENANT_ID", ""),
                            [a.strip() for a in os.environ.get("OFFICER_API_AUDIENCE", "").split(",") if a.strip()],
                            os.environ.get("OFFICER_API_ROLE", "Holds.Review"),
-                           scope=os.environ.get("OFFICER_API_SCOPE", "Holds.Access"))
+                           scope=os.environ.get("OFFICER_API_SCOPE", "Holds.Access"),
+                           appeal_role=os.environ.get("OFFICER_API_APPEAL_ROLE", "Holds.Appeal"))
     if not os.environ.get("DELIVERY"):
         raise SystemExit("the officer API needs DELIVERY (smtp, or mock to test); use the gateway's settings")
     cert, key, _ = _cert_files()
