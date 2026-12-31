@@ -71,6 +71,9 @@ def model_reasons(pack: dict, answers: dict) -> list[Reason]:
     out: list[Reason] = []
     hold = pack.get("hold_route", "hold_compliance")
     for q in pack["questions"]:
+        if q.get("report_only"):
+            # Asked and kept in the check record, but it routes nothing.
+            continue
         a = answers[q["id"]]
         if q["type"] == "choice":
             top = max(a, key=a.get)

@@ -41,6 +41,22 @@ Side-effect intake is out of the pharma pack's scope. Reports reach a company by
 
 The instructions are short on purpose. A decision model reads the email and one sentence per question and per option. Short isn't the risk; wording is. Microsoft says scores change with how questions and options are phrased or ordered, so the repo measures it (`eval/sensitivity.py`, results in [evaluation.md](evaluation.md#sensitivity-to-wording-and-order)).
 
+### Structured state (a pack switch)
+
+A pack can set `structured_state: true`. The model then reads JSON instead of the email text, as Microsoft suggests for tuning a decision model ("structured or code-enriched state"):
+
+```json
+{"approved_blocks": [{"id": "PA-IND-01", "kind": "claim", "drug": "Product A"}],
+ "rep_own_words": "Hi Dr. [NAME1], [APPROVED CLAIM PA-IND-01 · Product A] See you Monday.",
+ "quoted_earlier_messages": "..."}
+```
+
+- `approved_blocks`: the approved text the email carries word for word, with its kind and medicine. The medicine is the block's own `drug`, or the pack's `block_drugs` map by block ID (for an approved set whose blocks don't carry it).
+- `rep_own_words`: the sender's text, masked and redacted, each block as `[APPROVED CLAIM <id> · <drug>]`, `[APPROVED SAFETY <id> · <drug>]` or `[APPROVED TEXT <id>]`.
+- `quoted_earlier_messages`: earlier messages quoted under a reply (`checker/quoted.py`), only when there are any, so a question can tell the sender's words from the doctor's.
+
+A yes-or-no question can carry `criteria: {"true": ..., "false": ...}`, sent as the decision model's noul criteria. A question with `report_only: true` is asked and kept in the check record but routes nothing. `one_drug_per_email: true` holds an email whose approved claims and safety texts belong to more than one medicine; the code decides, from the same medicine names. Without these keys a pack works as described above; the public packs don't set them. Tests: `tests/test_structured_state.py`.
+
 ## The real requests
 
 These are the exact bodies the checker sends, built from the packs by `eval/show_request.py`, with one synthetic email after masking and redaction:

@@ -64,7 +64,8 @@ def questions_payload(pack: dict) -> dict:
     Checked against the Foundry endpoint on 2026-12-28: `questions` is an
     object keyed by question ID. A choice question's `criteria` is an object
     {option: description}. A score question's `criteria` is a list of level
-    descriptions, lowest first.
+    descriptions, lowest first. A yes or no question may have `criteria`
+    {"true": ..., "false": ...}: what each answer means.
     """
     out = {}
     for q in pack["questions"]:
@@ -73,6 +74,8 @@ def questions_payload(pack: dict) -> dict:
             item["criteria"] = {k: v["criteria"] for k, v in q["options"].items()}
         elif q["type"] == "score":
             item["criteria"] = list(q["levels"])
+        elif q["type"] == "noul" and q.get("criteria"):
+            item["criteria"] = {"true": q["criteria"]["true"], "false": q["criteria"]["false"]}
         out[q["id"]] = item
     return out
 
@@ -217,6 +220,9 @@ def chat_questions_text(pack: dict) -> str:
                 lines.append(f'  - "{opt}": {v["criteria"]}')
         elif q["type"] == "noul":
             lines.append(f'Question "{q["id"]}" (yes or no): {q["instructions"]}')
+            if q.get("criteria"):
+                lines.append(f'  - yes: {q["criteria"]["true"]}')
+                lines.append(f'  - no: {q["criteria"]["false"]}')
     return "\n".join(lines)
 
 
@@ -312,7 +318,9 @@ def openai_decisions_request(state: str, pack: dict, deployment: str) -> dict:
     qs = []
     for q in pack["questions"]:
         if q["type"] == "noul":
-            qs.append({"type": "predicate", "name": q["id"], "instructions": q["instructions"]})
+            crit = q.get("criteria")
+            qs.append({"type": "predicate", "name": q["id"], "instructions": q["instructions"] + (
+                f' Yes: {crit["true"]} No: {crit["false"]}' if crit else "")})
         elif q["type"] == "choice":
             qs.append({"type": "choice", "name": q["id"], "instructions": q["instructions"],
                        "choices": [{"value": k, "description": v["criteria"]} for k, v in q["options"].items()]})
@@ -386,10 +394,12 @@ class MockDecisionClient:
         ("performance_claim", r"\b(returned|up \d+%|\d+% (last|this) year|best year)\b"),
         ("medical_question", r"\b(your question|medical information|you asked)\b"),
         ("product_claim", r"\b(works (well|for (most|many|all|adults|patients|people))|safer?|effective|clears?|good results|well tolerated)\b"),
-        ("approved_material", r"\[APPROVED:"),
+        ("approved_material", r"\[APPROVED"),
     ]
     _FLAG_CUES = {
         "mentions_unapproved_use": r"\b(teen\w*|children|kids|pediatric|off[- ]label|higher dose|weekly instead|scalp|nails?)\b",
+        "own_words_make_drug_claim": (r"\b(works (well|for (most|many|all|adults|patients|people))|safer?|effective|clears?"
+                                      r"|good results|well tolerated|with or without food)\b"),
         "offers_value": r"\b(dinner|lunch|gift|tickets?|honorari\w+|speaker|travel|gift card)\b",
         "promises_outcome": r"\b(guarantee\w*|can'?t lose|no risk|risk[- ]free|promise)\b",
         "omits_risk": r"\b(guarantee\w*|returned|up \d+%|safe bet)\b",

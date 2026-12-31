@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
                  read_attachments="attachments" in checker.defences)
     text, mapping, signals = checker.model_input(ex)
     v = checker._check(ex)   # stage 0 decides whether the model is called at all; the mock answers offline
-    if v.review_text != text:
+    if v.model_state != text:
         raise SystemExit("internal error: the check's model input differs from model_input()")
 
     pack = checker.pack

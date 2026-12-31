@@ -41,6 +41,7 @@ class Block:
     kind: str  # "claim" or "safety"
     text: str
     name: str = ""  # optional, for people: "the approved safety text for <brand>"
+    drug: str = ""  # optional: the medicine the block is about, for the model's marker and the one-medicine check
 
 
 @dataclass
@@ -76,6 +77,11 @@ class ApprovedResult:
     withdrawn: list[WithdrawnHit] = field(default_factory=list)
     missing_safety: bool = False
     masked_text: str = ""
+    # The masked text split in two: the sender's own text, and the quoted earlier messages ("" when none).
+    own_text: str = ""
+    quoted_text: str = ""
+    # Blocks matched word for word in the sender's own text (not in a quoted message), pack order.
+    own: list[str] = field(default_factory=list)
     source: dict | None = None  # the live approved set's sha256 and age, when the check used one
     # Quoted earlier messages, when the email has any: where they are in the checked text
     # (subject, then body, whitespace collapsed), the blocks found in them word for word, and
@@ -86,6 +92,14 @@ class ApprovedResult:
 def load_blocks(path: Path = DEFAULT_BLOCKS) -> list[Block]:
     data = json.loads(Path(path).read_text())
     return [Block(**b) for b in data["blocks"]]
+
+
+def marker(block_id: str, kind: str, drug: str = "") -> str:
+    """The rich marker the model reads in a structured state: what the masked text was, and for which
+    medicine. "[APPROVED CLAIM <id> · <drug>]", "[APPROVED SAFETY <id> · <drug>]"; other kinds (a
+    template sentence) read "[APPROVED TEXT <id>]"."""
+    label = {"claim": "CLAIM", "safety": "SAFETY"}.get(kind, "TEXT")
+    return f"[APPROVED {label} {block_id}" + (f" \u00b7 {drug}" if drug and label != "TEXT" else "") + "]"
 
 
 def load_withdrawn(path: Path = DEFAULT_BLOCKS) -> list[Withdrawn]:
@@ -179,7 +193,7 @@ def check(text: str, blocks: list[Block], subject: str = "",
     quoted_near: list[str] = []
     for run, kind in runs:
         for sent in sentences(run):
-            if "[APPROVED:" in sent:
+            if "[APPROVED" in sent:
                 continue
             st = tokens(sent)
             best = max(((jaccard(st, bt), b) for b, bt in block_sents), key=lambda x: x[0], default=(0.0, None))
@@ -200,6 +214,9 @@ def check(text: str, blocks: list[Block], subject: str = "",
     uses_claim = any(i in claim_ids for i in own_exact) or any(e.block_id in claim_ids for e in res.edited)
     res.missing_safety = uses_claim and not any(i in safety_ids for i in res.exact)
     res.masked_text = masked
+    res.own_text = " ".join(p.strip() for p, kind in runs if not kind and p.strip())
+    res.quoted_text = " ".join(p.strip() for p, kind in runs if kind and p.strip())
+    res.own = [i for i in res.exact if i in own_exact]
     if any(k for _, _, k in bounds):
         res.quoted = {"spans": [{"kind": k, "start": s, "end": e} for s, e, k in bounds if k],
                       "matched": [i for i in res.exact if i not in own_exact],
