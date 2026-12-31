@@ -13,11 +13,18 @@ Names, without any outside service, from four places:
 - the name line of a signature: the rest of a sign-off line ("Thanks, Sam")
   or the first line after it ("Best regards," then "Sam Rivera"); and a last
   line that is only one to three capitalised words that are not common
-  words ("Sam" alone at the end, a signature with no sign-off).
+  words ("Sam" alone at the end, a signature with no sign-off);
+- any capitalised common first name, anywhere ("now that Maria has left"),
+  with the capitalised word after it when that is not a common word
+  ("Maria Lopez"). The names are the US Social Security Administration's top
+  1,000 for any year from 1900 to 2008 (data/first_names.txt).
 
 A name found once is replaced everywhere, and all parts of one person's name
-share one token. A single name that is also a common word ("Will", "May") is
-replaced only right after a greeting or a sign-off, never on its own.
+share one token. A first name that is also a common English word ("Will",
+"Mark", "Rose", "May"; data/common_words.txt, SCOWL sizes 10 and 20, and the
+months) is replaced only right after a greeting or a sign-off, never on its
+own. What is not caught: a name that is not a common first name and has none
+of these cues, and a first name that is also a common word, used on its own.
 
 `redact(text)` with no names is the reviewer's redaction (titles, addresses,
 phones, IDs). The model's input uses `redact(text, names=names_in(...))`.
@@ -26,6 +33,8 @@ from __future__ import annotations
 
 import re
 from email.utils import getaddresses
+from functools import lru_cache
+from pathlib import Path
 
 from .normalise import COMMON_EN
 
@@ -59,6 +68,45 @@ _COMMON = COMMON_EN | frozenset("""
 will may june april august grant bill mark rose hope joy faith art ray dean frank sue pat jack page hunter
 chase rich guy max sky summer winter autumn dawn eve rob gene earl wade cole reed lane
 """.split())
+
+
+_DATA = Path(__file__).resolve().parent / "data"
+_MONTHS = frozenset("january february march april may june july august september october november december".split())
+
+
+def _words(name: str) -> frozenset[str]:
+    return frozenset(w.strip() for w in (_DATA / name).read_text().splitlines() if w.strip() and not w.startswith("#"))
+
+
+@lru_cache(maxsize=1)
+def _lists() -> tuple[frozenset[str], frozenset[str]]:
+    """(common first names, common words); a first name in the second set is a word first."""
+    common = _words("common_words.txt") | _COMMON | _MONTHS
+    return _words("first_names.txt"), common
+
+
+def _is_first_name(word: str) -> bool:
+    names, common = _lists()
+    return word.lower() in names and word.lower() not in common
+
+
+_CAPWORD = re.compile(r"(?<![\w@./\[-])[A-Z][a-z]+(?![\w@-])")
+
+
+def _redact_first_names(text: str, token) -> str:
+    """A capitalised common first name, with the next capitalised word when that is not a common word."""
+    _names, common = _lists()
+    out, last = [], 0
+    for m in _CAPWORD.finditer(text):
+        if m.start() < last or not _is_first_name(m.group(0)):
+            continue
+        end = m.end()
+        nxt = re.match(r"[ \t]+([A-Z][a-z'\u2019-]+)(?![\w@-])", text[end:])
+        if nxt and (nxt.group(1).lower() not in common or _is_first_name(nxt.group(1))):
+            end += nxt.end()
+        out += [text[last:m.start()], token("NAME", text[m.start():end])]
+        last = end
+    return "".join(out + [text[last:]])
 
 
 def _clean(name: str) -> str:
@@ -140,6 +188,7 @@ def redact(text: str, names: list[str] | None = None) -> tuple[str, dict[str, st
     text = _NPI.sub(lambda m: token("ID", m.group(0)), text)
     if names is not None:
         text = _redact_names(text, names, token)
+        text = _redact_first_names(text, token)
     text = _TITLED.sub(lambda m: f"{m.group(1)}. {token('NAME', m.group(2))}", text)
     if names is not None:
         text, mapping = _in_reading_order(text, mapping)

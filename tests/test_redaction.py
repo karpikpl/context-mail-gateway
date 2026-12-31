@@ -36,12 +36,14 @@ def test_the_same_email_as_html_with_names_in_the_layout():
     m = EmailMessage()
     m["From"], m["To"], m["Subject"] = "rep@fernhill.example", "office@clinic.example", "Thursday"
     m.set_content("x")
-    m.add_alternative("<div>Hey Tomas,</div><div><br></div><div>Ines Varga and I can come on Thursday.</div>"
-                      "<div><br></div><div>Best regards,<br>Malik Osei<br>Account Manager</div>", subtype="html")
+    m.add_alternative("<div>Hey Tomas,</div><div><br></div><div>Ines Varga and I can come on Thursday. "
+                      "Okonkwo confirmed.</div><div><br></div><div>Best regards,<br>Malik Osei<br>Account Manager</div>",
+                      subtype="html")
     text = model_input(m)
-    assert "Tomas" not in text and "Malik" not in text and "Osei" not in text, text
-    assert "Hey [NAME1]," in text and "Best regards, [NAME2] Account Manager" in text
-    assert "Ines Varga" in text   # a name with no title, header, greeting or signature is not found: stated in the README
+    for value in ["Tomas", "Ines", "Varga", "Malik", "Osei"]:
+        assert value not in text, (value, text)
+    assert "Hey [NAME1], [NAME2] and I" in text and "Best regards, [NAME3] Account Manager" in text
+    assert "Okonkwo confirmed" in text   # a surname alone, with no cue, is not found: stated in the README
 
 
 def test_greetings():
@@ -114,3 +116,26 @@ def test_the_readme_shows_what_the_command_prints(capsys):
     shown = re.search(r"For the sample .*?\n```\n(.*?)```", readme, re.S).group(1)
     main([str(SAMPLE)])
     assert capsys.readouterr().out == shown
+
+
+def test_a_common_first_name_anywhere_in_the_text():
+    for text, expected in [
+        ("Who handles vendor sign-in now that Maria has left?", "Who handles vendor sign-in now that [NAME1] has left?"),
+        ("My colleague Sam at the branch can help.", "My colleague [NAME1] at the branch can help."),
+        ("Maria Lopez will call.", "[NAME1] will call."),                        # the surname goes with it
+        ("Maria Hospital opened.", "[NAME1] Hospital opened."),                  # a common word after it stays
+    ]:
+        assert redact(text, names_in(text))[0] == expected, text
+
+
+def test_a_first_name_that_is_also_a_word_stays_unless_it_is_greeted_or_signs():
+    text = "Will you and Mark come in May? Rose said there is hope.\n\nThanks,\nMark"
+    out, _ = redact(" ".join(text.split()), names_in(text))
+    assert out == "Will you and Mark come in May? Rose said there is hope. Thanks, [NAME1]"
+
+
+def test_the_lists_are_there_and_the_reviewers_redaction_does_not_use_them():
+    from checker.redact import _lists
+    names, common = _lists()
+    assert len(names) > 5000 and "maria" in names and "mark" in names and "mark" in common and "maria" not in common
+    assert redact("Now that Maria has left")[0] == "Now that Maria has left"
