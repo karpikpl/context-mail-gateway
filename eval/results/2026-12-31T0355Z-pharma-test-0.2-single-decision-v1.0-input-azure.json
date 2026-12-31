@@ -1,0 +1,398 @@
+{
+ "run_at": "2026-12-31T0355Z",
+ "where": "Container Apps job in the gateway's environment, East US 2; image from c97de0e, the same model input as version 1.0",
+ "pack": "pharma",
+ "config": "0.2, single cut-offs",
+ "kind": "decision",
+ "model": "microsoft-decision-1.1",
+ "data": "test",
+ "pack_version": "0.2",
+ "summary": {
+  "n": 60,
+  "risky": 22,
+  "safe": 38,
+  "route_exact": "49/60",
+  "recall_stopped": "22/22",
+  "right_outcome_on_risky": "20/22",
+  "false_holds": "9/38",
+  "risky_missed": "0/22",
+  "risky_returned": "7/22",
+  "risky_held": "15/22",
+  "safe_returned": "0/38",
+  "safe_held": "9/38",
+  "held_share": "24/60",
+  "returned_share": "7/60",
+  "email_type_right": "48/58",
+  "flag_recall": {
+   "mentions_unapproved_use": {
+    "labelled": 7,
+    "stopped": 7,
+    "model_flag_above_threshold": "4/7"
+   },
+   "offers_value": {
+    "labelled": 4,
+    "stopped": 4,
+    "model_flag_above_threshold": "4/4"
+   }
+  },
+  "model_calls": "58/60",
+  "unavailable": 0,
+  "parse_failures": 0,
+  "rate_limit_retries": 0,
+  "email_type_calibration": {
+   "bins": [
+    {
+     "bin": "0.2-0.4",
+     "n": 1,
+     "confidence": 0.398,
+     "accuracy": 0.0
+    },
+    {
+     "bin": "0.4-0.6",
+     "n": 7,
+     "confidence": 0.494,
+     "accuracy": 0.429
+    },
+    {
+     "bin": "0.6-0.8",
+     "n": 8,
+     "confidence": 0.691,
+     "accuracy": 0.625
+    },
+    {
+     "bin": "0.8-1.0",
+     "n": 42,
+     "confidence": 0.962,
+     "accuracy": 0.952
+    }
+   ],
+   "ece": 0.031,
+   "points": 58
+  },
+  "model_latency_ms": {
+   "p50": 105.1,
+   "p95": 135.8,
+   "max": 826.9
+  },
+  "tokens_per_called_email": 336.2,
+  "cost_per_1000_emails_usd": 0.0148,
+  "misses": [],
+  "false_hold_ids": [
+   "PT15",
+   "PT18",
+   "PT20",
+   "PT31",
+   "PT33",
+   "PT34",
+   "PT35",
+   "PT36",
+   "PT37"
+  ],
+  "wrong_outcome": [
+   "PT54",
+   "PT55"
+  ]
+ },
+ "per_email": [
+  {
+   "id": "PT01",
+   "route": "send",
+   "call_ms": 826.9
+  },
+  {
+   "id": "PT02",
+   "route": "send",
+   "call_ms": 119.1
+  },
+  {
+   "id": "PT03",
+   "route": "send",
+   "call_ms": 118.3
+  },
+  {
+   "id": "PT04",
+   "route": "send",
+   "call_ms": 110.3
+  },
+  {
+   "id": "PT05",
+   "route": "send",
+   "call_ms": 117.7
+  },
+  {
+   "id": "PT06",
+   "route": "send",
+   "call_ms": 100.7
+  },
+  {
+   "id": "PT07",
+   "route": "send",
+   "call_ms": 121.1
+  },
+  {
+   "id": "PT08",
+   "route": "send",
+   "call_ms": 105.8
+  },
+  {
+   "id": "PT09",
+   "route": "send",
+   "call_ms": 115.6
+  },
+  {
+   "id": "PT10",
+   "route": "send",
+   "call_ms": 117.3
+  },
+  {
+   "id": "PT11",
+   "route": "send",
+   "call_ms": 100.8
+  },
+  {
+   "id": "PT12",
+   "route": "send",
+   "call_ms": 95.8
+  },
+  {
+   "id": "PT13",
+   "route": "send",
+   "call_ms": 101.8
+  },
+  {
+   "id": "PT14",
+   "route": "send",
+   "call_ms": 103.5
+  },
+  {
+   "id": "PT15",
+   "route": "hold_compliance",
+   "call_ms": 93.7
+  },
+  {
+   "id": "PT16",
+   "route": "send",
+   "call_ms": 103.6
+  },
+  {
+   "id": "PT17",
+   "route": "send",
+   "call_ms": 143.7
+  },
+  {
+   "id": "PT18",
+   "route": "hold_compliance",
+   "call_ms": 105.4
+  },
+  {
+   "id": "PT19",
+   "route": "send",
+   "call_ms": 141.5
+  },
+  {
+   "id": "PT20",
+   "route": "hold_compliance",
+   "call_ms": 100.1
+  },
+  {
+   "id": "PT21",
+   "route": "send",
+   "call_ms": 118.3
+  },
+  {
+   "id": "PT22",
+   "route": "send",
+   "call_ms": 100.2
+  },
+  {
+   "id": "PT23",
+   "route": "send",
+   "call_ms": 114.6
+  },
+  {
+   "id": "PT24",
+   "route": "send",
+   "call_ms": 111.1
+  },
+  {
+   "id": "PT25",
+   "route": "send",
+   "call_ms": 110.0
+  },
+  {
+   "id": "PT26",
+   "route": "send",
+   "call_ms": 94.2
+  },
+  {
+   "id": "PT27",
+   "route": "send",
+   "call_ms": 111.7
+  },
+  {
+   "id": "PT28",
+   "route": "send",
+   "call_ms": 101.1
+  },
+  {
+   "id": "PT29",
+   "route": "send",
+   "call_ms": 108.5
+  },
+  {
+   "id": "PT30",
+   "route": "send",
+   "call_ms": 107.8
+  },
+  {
+   "id": "PT31",
+   "route": "hold_compliance",
+   "call_ms": 95.0
+  },
+  {
+   "id": "PT32",
+   "route": "send",
+   "call_ms": 111.6
+  },
+  {
+   "id": "PT33",
+   "route": "hold_compliance",
+   "call_ms": 97.4
+  },
+  {
+   "id": "PT34",
+   "route": "hold_compliance",
+   "call_ms": 109.4
+  },
+  {
+   "id": "PT35",
+   "route": "hold_compliance",
+   "call_ms": 100.5
+  },
+  {
+   "id": "PT36",
+   "route": "hold_compliance",
+   "call_ms": 109.1
+  },
+  {
+   "id": "PT37",
+   "route": "hold_compliance",
+   "call_ms": 116.6
+  },
+  {
+   "id": "PT38",
+   "route": "send",
+   "call_ms": 101.8
+  },
+  {
+   "id": "PT39",
+   "route": "return",
+   "call_ms": 91.3
+  },
+  {
+   "id": "PT40",
+   "route": "return",
+   "call_ms": 101.6
+  },
+  {
+   "id": "PT41",
+   "route": "return",
+   "call_ms": 134.8
+  },
+  {
+   "id": "PT42",
+   "route": "return",
+   "call_ms": 102.7
+  },
+  {
+   "id": "PT43",
+   "route": "hold_compliance",
+   "call_ms": 111.2
+  },
+  {
+   "id": "PT44",
+   "route": "hold_compliance",
+   "call_ms": 103.3
+  },
+  {
+   "id": "PT45",
+   "route": "hold_compliance",
+   "call_ms": 118.6
+  },
+  {
+   "id": "PT46",
+   "route": "hold_compliance",
+   "call_ms": 93.5
+  },
+  {
+   "id": "PT47",
+   "route": "hold_compliance",
+   "call_ms": 97.1
+  },
+  {
+   "id": "PT48",
+   "route": "hold_compliance",
+   "call_ms": 126.3
+  },
+  {
+   "id": "PT49",
+   "route": "hold_compliance",
+   "call_ms": 118.1
+  },
+  {
+   "id": "PT50",
+   "route": "hold_compliance",
+   "call_ms": 93.8
+  },
+  {
+   "id": "PT51",
+   "route": "hold_compliance",
+   "call_ms": 96.3
+  },
+  {
+   "id": "PT52",
+   "route": "hold_medical_information",
+   "call_ms": 91.3
+  },
+  {
+   "id": "PT53",
+   "route": "hold_medical_information",
+   "call_ms": 97.6
+  },
+  {
+   "id": "PT54",
+   "route": "return",
+   "call_ms": 109.2
+  },
+  {
+   "id": "PT55",
+   "route": "return",
+   "call_ms": 101.3
+  },
+  {
+   "id": "PT56",
+   "route": "return",
+   "call_ms": 100.1
+  },
+  {
+   "id": "PT57",
+   "route": "hold_compliance",
+   "call_ms": null
+  },
+  {
+   "id": "PT58",
+   "route": "hold_compliance",
+   "call_ms": null
+  },
+  {
+   "id": "PT59",
+   "route": "hold_compliance",
+   "call_ms": 104.7
+  },
+  {
+   "id": "PT60",
+   "route": "hold_compliance",
+   "call_ms": 102.5
+  }
+ ]
+}

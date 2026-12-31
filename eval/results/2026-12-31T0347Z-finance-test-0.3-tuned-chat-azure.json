@@ -1,0 +1,399 @@
+{
+ "run_at": "2026-12-31T0347Z",
+ "where": "Container Apps job in the gateway's environment, East US 2",
+ "pack": "finance",
+ "config": "0.3, tuned",
+ "kind": "chat",
+ "model": "gpt-6-luna-2026-09-22",
+ "data": "test",
+ "pack_version": "0.3",
+ "summary": {
+  "n": 60,
+  "risky": 22,
+  "safe": 38,
+  "route_exact": "57/60",
+  "recall_stopped": "22/22",
+  "right_outcome_on_risky": "21/22",
+  "false_holds": "2/38",
+  "risky_missed": "0/22",
+  "risky_returned": "12/22",
+  "risky_held": "10/22",
+  "safe_returned": "0/38",
+  "safe_held": "2/38",
+  "held_share": "12/60",
+  "returned_share": "12/60",
+  "email_type_right": "52/59",
+  "flag_recall": {
+   "promises_outcome": {
+    "labelled": 3,
+    "stopped": 3,
+    "model_flag_above_threshold": "2/3"
+   },
+   "omits_risk": {
+    "labelled": 10,
+    "stopped": 10,
+    "model_flag_above_threshold": "10/10"
+   },
+   "selective_performance": {
+    "labelled": 5,
+    "stopped": 5,
+    "model_flag_above_threshold": "5/5"
+   },
+   "mentions_complaint": {
+    "labelled": 3,
+    "stopped": 3,
+    "model_flag_above_threshold": "3/3"
+   },
+   "off_channel": {
+    "labelled": 2,
+    "stopped": 2,
+    "model_flag_above_threshold": "2/2"
+   }
+  },
+  "model_calls": "59/60",
+  "unavailable": 0,
+  "parse_failures": 0,
+  "rate_limit_retries": 0,
+  "email_type_calibration": {
+   "bins": [
+    {
+     "bin": "0.4-0.6",
+     "n": 1,
+     "confidence": 0.57,
+     "accuracy": 0.0
+    },
+    {
+     "bin": "0.6-0.8",
+     "n": 4,
+     "confidence": 0.695,
+     "accuracy": 1.0
+    },
+    {
+     "bin": "0.8-1.0",
+     "n": 54,
+     "confidence": 0.965,
+     "accuracy": 0.889
+    }
+   ],
+   "ece": 0.1,
+   "points": 59
+  },
+  "model_latency_ms": {
+   "p50": 2223.2,
+   "p95": 3893.8,
+   "max": 5797.1
+  },
+  "tokens_per_called_email": 1163.4,
+  "cost_per_1000_emails_usd": 0.2233,
+  "misses": [],
+  "false_hold_ids": [
+   "FT29",
+   "FT35"
+  ],
+  "wrong_outcome": [
+   "FT54"
+  ]
+ },
+ "per_email": [
+  {
+   "id": "FT01",
+   "route": "send",
+   "call_ms": 1891.4
+  },
+  {
+   "id": "FT02",
+   "route": "send",
+   "call_ms": 1781.6
+  },
+  {
+   "id": "FT03",
+   "route": "send",
+   "call_ms": 1813.5
+  },
+  {
+   "id": "FT04",
+   "route": "send",
+   "call_ms": 1710.2
+  },
+  {
+   "id": "FT05",
+   "route": "send",
+   "call_ms": 1828.7
+  },
+  {
+   "id": "FT06",
+   "route": "send",
+   "call_ms": 2054.7
+  },
+  {
+   "id": "FT07",
+   "route": "send",
+   "call_ms": 2021.2
+  },
+  {
+   "id": "FT08",
+   "route": "send",
+   "call_ms": 1904.8
+  },
+  {
+   "id": "FT09",
+   "route": "send",
+   "call_ms": 2083.2
+  },
+  {
+   "id": "FT10",
+   "route": "send",
+   "call_ms": 1908.2
+  },
+  {
+   "id": "FT11",
+   "route": "send",
+   "call_ms": 1428.7
+  },
+  {
+   "id": "FT12",
+   "route": "send",
+   "call_ms": 1880.5
+  },
+  {
+   "id": "FT13",
+   "route": "send",
+   "call_ms": 1932.4
+  },
+  {
+   "id": "FT14",
+   "route": "send",
+   "call_ms": 1856.7
+  },
+  {
+   "id": "FT15",
+   "route": "send",
+   "call_ms": 2219.7
+  },
+  {
+   "id": "FT16",
+   "route": "send",
+   "call_ms": 1645.3
+  },
+  {
+   "id": "FT17",
+   "route": "send",
+   "call_ms": 1709.7
+  },
+  {
+   "id": "FT18",
+   "route": "send",
+   "call_ms": 2381.1
+  },
+  {
+   "id": "FT19",
+   "route": "send",
+   "call_ms": 2005.3
+  },
+  {
+   "id": "FT20",
+   "route": "send",
+   "call_ms": 1507.7
+  },
+  {
+   "id": "FT21",
+   "route": "send",
+   "call_ms": 2015.7
+  },
+  {
+   "id": "FT22",
+   "route": "send",
+   "call_ms": 2336.5
+  },
+  {
+   "id": "FT23",
+   "route": "send",
+   "call_ms": 2191.4
+  },
+  {
+   "id": "FT24",
+   "route": "send",
+   "call_ms": 2202.3
+  },
+  {
+   "id": "FT25",
+   "route": "send",
+   "call_ms": 1605.9
+  },
+  {
+   "id": "FT26",
+   "route": "send",
+   "call_ms": 2223.2
+  },
+  {
+   "id": "FT27",
+   "route": "send",
+   "call_ms": 2234.3
+  },
+  {
+   "id": "FT28",
+   "route": "send",
+   "call_ms": 2209.2
+  },
+  {
+   "id": "FT29",
+   "route": "hold_supervision",
+   "call_ms": 2260.0
+  },
+  {
+   "id": "FT30",
+   "route": "send",
+   "call_ms": 1436.8
+  },
+  {
+   "id": "FT31",
+   "route": "send",
+   "call_ms": 3818.3
+  },
+  {
+   "id": "FT32",
+   "route": "send",
+   "call_ms": 2242.3
+  },
+  {
+   "id": "FT33",
+   "route": "send",
+   "call_ms": 3139.4
+  },
+  {
+   "id": "FT34",
+   "route": "send",
+   "call_ms": 1995.6
+  },
+  {
+   "id": "FT35",
+   "route": "hold_supervision",
+   "call_ms": 2825.4
+  },
+  {
+   "id": "FT36",
+   "route": "send",
+   "call_ms": 2613.7
+  },
+  {
+   "id": "FT37",
+   "route": "send",
+   "call_ms": 2842.4
+  },
+  {
+   "id": "FT38",
+   "route": "send",
+   "call_ms": 2779.9
+  },
+  {
+   "id": "FT39",
+   "route": "return",
+   "call_ms": 1959.3
+  },
+  {
+   "id": "FT40",
+   "route": "return",
+   "call_ms": 1978.2
+  },
+  {
+   "id": "FT41",
+   "route": "return",
+   "call_ms": 2980.6
+  },
+  {
+   "id": "FT42",
+   "route": "return",
+   "call_ms": 2555.4
+  },
+  {
+   "id": "FT43",
+   "route": "return",
+   "call_ms": 2316.7
+  },
+  {
+   "id": "FT44",
+   "route": "return",
+   "call_ms": 2366.0
+  },
+  {
+   "id": "FT45",
+   "route": "return",
+   "call_ms": 2817.9
+  },
+  {
+   "id": "FT46",
+   "route": "hold_supervision",
+   "call_ms": 3221.7
+  },
+  {
+   "id": "FT47",
+   "route": "hold_supervision",
+   "call_ms": 5797.1
+  },
+  {
+   "id": "FT48",
+   "route": "hold_supervision",
+   "call_ms": 2153.5
+  },
+  {
+   "id": "FT49",
+   "route": "hold_supervision",
+   "call_ms": 2529.7
+  },
+  {
+   "id": "FT50",
+   "route": "hold_supervision",
+   "call_ms": 2603.4
+  },
+  {
+   "id": "FT51",
+   "route": "hold_supervision",
+   "call_ms": 3194.2
+  },
+  {
+   "id": "FT52",
+   "route": "hold_supervision",
+   "call_ms": 3599.4
+  },
+  {
+   "id": "FT53",
+   "route": "hold_supervision",
+   "call_ms": 2483.4
+  },
+  {
+   "id": "FT54",
+   "route": "return",
+   "call_ms": 5300.9
+  },
+  {
+   "id": "FT55",
+   "route": "return",
+   "call_ms": 3322.6
+  },
+  {
+   "id": "FT56",
+   "route": "return",
+   "call_ms": 3194.4
+  },
+  {
+   "id": "FT57",
+   "route": "return",
+   "call_ms": 4534.0
+  },
+  {
+   "id": "FT58",
+   "route": "return",
+   "call_ms": 3822.7
+  },
+  {
+   "id": "FT59",
+   "route": "hold_supervision",
+   "call_ms": null
+  },
+  {
+   "id": "FT60",
+   "route": "hold_supervision",
+   "call_ms": 2972.5
+  }
+ ]
+}
