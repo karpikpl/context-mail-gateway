@@ -41,6 +41,38 @@ Side-effect intake is out of the pharma pack's scope. Reports reach a company by
 
 The instructions are short on purpose. A decision model reads the email and one sentence per question and per option. Short isn't the risk; wording is. Microsoft says scores change with how questions and options are phrased or ordered, so the repo measures it (`eval/sensitivity.py`, results in [evaluation.md](evaluation.md#sensitivity-to-wording-and-order)).
 
+### Structured state (a pack switch)
+
+A pack can set `structured_state: true`. The model then reads JSON built by code instead of the email text, as Microsoft suggests for tuning a decision model ("structured or code-enriched state"):
+
+```json
+{"how_to_read": "One email a company sales rep is about to send to an external recipient ...",
+ "recipient": "external",
+ "medicines": {"Product A": {"claims": ["PA-IND-01"], "safety_included": true, "pi_link": true}},
+ "rep_own_words": "Hi Dr. [NAME1], [APPROVED CLAIM PA-IND-01 · Product A] [APPROVED SAFETY PA-ISI-01 · Product A] See you Monday.",
+ "context_previous_message": "Can Product A be taken with food?"}
+```
+
+- `how_to_read`: the reading guide, once (the pack's `state_guide`, else the default in `checker/check.py`). Questions don't repeat it.
+- `recipient`: `external` (the pack's `recipient`). The gateway knows the recipient is outside the company, not who they are.
+- `medicines`: from the approved blocks in the sender's own text (not quoted mail): claim IDs, whether the medicine's approved safety text is there, and whether its prescribing-information link (the pack's `pi_links`) is a visible link or in the visible text (`null` when the pack names none). A block's medicine is its own `drug`, or the pack's `block_drugs` map.
+- `rep_own_words`: the sender's whole text, masked and redacted, each block as `[APPROVED CLAIM <id> · <drug>]`, `[APPROVED SAFETY <id> · <drug>]` or `[APPROVED TEXT <id>]`.
+- `context_previous_message`: the most recent message quoted under a reply (`checker/quoted.py`), verbatim and redacted, at most 1,500 characters (`PREVIOUS_CHARS`). Older messages are left out; the pack's rules still read the whole email. With the pack's `context_messages: all`, it is the whole quoted thread instead, newest first, at most 6,000 characters (`THREAD_CHARS`), so a side effect reported in an older message of the thread is read too. A sender could write text under a made-up quote header to keep it out of `rep_own_words`; it is still read as context, so a pack that relies on this should check quotes against the real earlier message.
+
+Code, not the model, with a structured state: every medicine with an approved claim must carry its own approved safety text and, when the pack names one, its prescribing-information link (order doesn't matter; hidden text doesn't count), else the email goes back (`required-text`). `one_drug_per_email: true` holds approved text for two medicines.
+
+Routing, one line each:
+
+- A choice question with `send_if: {option, at}` and `floor`: send only if P(option) ≥ at; else the strictest other option with P ≥ floor; if none reaches floor, hold.
+- A yes-or-no question with `route_if_true`: that route if P(yes) ≥ `hold_at`. With `flag_if_true: <queue>` instead: send, and list the email for that queue if P(yes) ≥ `hold_at` (`flags` in the check record).
+- The pack's `urgency_question` (a `score` question; `level_names` name its levels): its most likely level is `urgency` in the check record, for queue order only. `safety_route` sets `urgency` to `safety`. Code adds `event_date`, the first day or date the sender's own words name.
+
+A `score` answer comes back from Microsoft-Decision-1.1 as `{"type": "score", "score": <expected level>, "confidence": ..., "legend": {"0": ...}, "probabilities": {"0": p, "1": p, ...}}` (checked live on 31 Dec 2026); the checker reads `probabilities` and names the levels from `level_names`.
+
+Redaction also replaces a name before a clinical credential ("Zara Mardenly, MD", a doctor's signature in a quoted message), and the same full name anywhere else in the email, with one token (`checker/redact.py`).
+
+A yes-or-no question can carry `criteria: {"true": ..., "false": ...}`, sent as the decision model's noul criteria. A question with `report_only: true` is asked and kept but routes nothing. Without these keys a pack works as described above; the public packs don't set them. Tests: `tests/test_structured_state.py`.
+
 ## The real requests
 
 These are the exact bodies the checker sends, built from the packs by `eval/show_request.py`, with one synthetic email after masking and redaction:
