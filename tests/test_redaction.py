@@ -25,7 +25,7 @@ def test_the_sample_email_reaches_the_model_without_its_address_phone_or_id():
     text = model_input(message_from_bytes(SAMPLE.read_bytes(), policy=policy.default))
     for value in ["sam.rivera@fernhill.example", "617-555-0142", "1234567890"]:
         assert value not in text, value
-    assert "write to me at [EMAIL1] or call [PHONE1]" in text and "NPI as [PHONE2]" in text
+    assert "write to me at [EMAIL1] or call [PHONE1]" in text and "NPI as [ID1]" in text
     assert "Hey Ana," in text and "Best regards, Sam Rivera" in text   # other names stay, as the README says
 
 
@@ -33,6 +33,12 @@ def test_a_name_after_a_title_is_replaced_and_other_names_stay():
     out, mapping = redact("Hey Ana, Dr. Moss asked whether Jordan can call 617-555-0142 or ana@clinic.example.")
     assert out == "Hey Ana, Dr. [NAME1] asked whether Jordan can call [PHONE1] or [EMAIL1]."
     assert mapping == {"[EMAIL1]": "ana@clinic.example", "[PHONE1]": "617-555-0142", "[NAME1]": "Moss"}
+
+
+def test_a_ten_digit_id_has_its_own_token_and_a_formatted_phone_stays_a_phone():
+    out, mapping = redact("NPI 1234567890, office 617-555-0142, cell (617) 555-0199, ref 123456789.")
+    assert out == "NPI [ID1], office [PHONE1], cell [PHONE2], ref 123456789."
+    assert mapping["[ID1]"] == "1234567890"
 
 
 def test_show_model_input_prints_the_model_text_and_the_tokens(capsys):

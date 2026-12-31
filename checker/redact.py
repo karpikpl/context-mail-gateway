@@ -29,7 +29,8 @@ def redact(text: str) -> tuple[str, dict[str, str]]:
         return t
 
     text = _EMAIL.sub(lambda m: token("EMAIL", m.group(0)), text)
-    text = _PHONE.sub(lambda m: token("PHONE", m.group(0)), text)
+    # A bare ten-digit number first: an NPI or other ID reads as [ID], not as a phone number.
     text = _NPI.sub(lambda m: token("ID", m.group(0)), text)
+    text = _PHONE.sub(lambda m: token("PHONE", m.group(0)), text)
     text = _TITLED.sub(lambda m: f"{m.group(1)}. {token('NAME', m.group(2))}", text)
     return text, mapping

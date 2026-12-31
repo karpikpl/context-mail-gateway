@@ -184,16 +184,16 @@ For the sample (a greeting, a colleague named in the body, an email address, a p
 ```
 What the model reads (pack pharma-rep-email 0.3):
 ------------------------------------------------------------------------
-Thursday visit, Ana Hey Ana, Thanks for your time on Tuesday. Jordan and I can come by on Thursday at 2 to drop off the patient leaflets you asked for. If anything changes, write to me at [EMAIL1] or call [PHONE1]. For the sample order I have the clinic's NPI as [PHONE2]. Best regards, Sam Rivera Specialty Account Manager, Fernhill Pharma
+Thursday visit, Ana Hey Ana, Thanks for your time on Tuesday. Jordan and I can come by on Thursday at 2 to drop off the patient leaflets you asked for. If anything changes, write to me at [EMAIL1] or call [PHONE1]. For the sample order I have the clinic's NPI as [ID1]. Best regards, Sam Rivera Specialty Account Manager, Fernhill Pharma
 ------------------------------------------------------------------------
 Tokens (kept in memory for this check only, never sent or logged):
   [EMAIL1]  sam.rivera@fernhill.example
+  [ID1]     1234567890
   [PHONE1]  617-555-0142
-  [PHONE2]  1234567890
 Signals: none
 ```
 
-It runs the gateway's own code path (`Checker.model_input`, the same steps as a live check), so what it prints is what the gateway sends. The address, the phone number and the NPI become tokens; the names stay, because only names after a title are replaced. A bare ten-digit number reads as a phone number; either way it is a token. `tests/test_redaction.py` checks the same on this email. CI (`.github/workflows/ci.yml`) runs the lint, the tests on Python 3.11 and 3.13 and again on the image's Python with no TLS test skipped, the offline evals, a Bicep build and the image build, on every push and pull request.
+It runs the gateway's own code path (`Checker.model_input`, the same steps as a live check), so what it prints is what the gateway sends. The address, the phone number and the NPI become tokens; the names stay, because only names after a title are replaced. A bare ten-digit number, an NPI or a phone number written without separators, becomes an `[ID]` token. `tests/test_redaction.py` checks the same on this email. CI (`.github/workflows/ci.yml`) runs the lint, the tests on Python 3.11 and 3.13 and again on the image's Python with no TLS test skipped, the offline evals, a Bicep build and the image build, on every push and pull request.
 
 ## Results
 
