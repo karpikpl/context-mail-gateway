@@ -22,10 +22,13 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from gateway.files import write_atomically
 
+if TYPE_CHECKING:
+    from gateway.delivery import Delivery
+    from gateway.notices import Notice, NoticeStore
 
 log = logging.getLogger("gateway.holds")
 
@@ -61,10 +64,10 @@ class HoldStore(Protocol):
     def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Held: ...
     def get(self, hold_id: str) -> Held: ...
     def pending(self, queue: str | None = None) -> list[Held]: ...
-    def release(self, hold_id: str, officer: str, delivery, detail: dict | None = None) -> Held: ...
+    def release(self, hold_id: str, officer: str, delivery: Delivery, detail: dict | None = None) -> Held: ...
     def reject(self, hold_id: str, officer: str) -> Held: ...
-    def return_to_sender(self, hold_id: str, officer: str, reason: str, notices,
-                         detail: dict | None = None) -> tuple[Held, object]: ...
+    def return_to_sender(self, hold_id: str, officer: str, reason: str, notices: NoticeStore,
+                         detail: dict | None = None, pack: dict | None = None) -> tuple[Held, Notice]: ...
     def recent(self, limit: int = 100) -> list[Held]: ...
 
 
@@ -148,7 +151,7 @@ class _Decisions:
         h.record.pop("claimed_at", None)
         self._save(h)
 
-    def release(self, hold_id: str, officer: str, delivery, detail: dict | None = None) -> Held:
+    def release(self, hold_id: str, officer: str, delivery: Delivery, detail: dict | None = None) -> Held:
         h = self._claim(self.get(hold_id), "releasing", officer)
         try:
             delivery.deliver(h.mail_from, h.rcpt_tos, with_audit_header(h.content, f"released; id={h.id}"))
@@ -163,8 +166,8 @@ class _Decisions:
         self._save(h)
         return h
 
-    def return_to_sender(self, hold_id: str, officer: str, reason: str, notices,
-                         detail: dict | None = None, pack: dict | None = None):
+    def return_to_sender(self, hold_id: str, officer: str, reason: str, notices: NoticeStore,
+                         detail: dict | None = None, pack: dict | None = None) -> tuple[Held, Notice]:
         """Not sent. The rep gets the branded notice with the reviewer's reason,
         sent by the gateway's notice worker. Returns (hold, notice)."""
         if not reason or not reason.strip():
@@ -209,7 +212,7 @@ class MemoryHoldStore(_Decisions):
         self._items: dict[str, Held] = {}
         self._lock = threading.Lock()
 
-    def _claim(self, h, claim, officer):
+    def _claim(self, h: Held, claim: str, officer: str) -> Held:
         with self._lock:
             return super()._claim(h, claim, officer)
 
@@ -222,7 +225,7 @@ class MemoryHoldStore(_Decisions):
         self.archived[hold_id] = h
         return f"memory:{hold_id}"
 
-    def put(self, queue, mail_from, rcpt_tos, content, record) -> Held:
+    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Held:
         h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
         self._items[h.id] = h
         return h
@@ -233,7 +236,7 @@ class MemoryHoldStore(_Decisions):
     def _save(self, h: Held) -> None:
         self._items[h.id] = h
 
-    def pending(self, queue=None) -> list[Held]:
+    def pending(self, queue: str | None = None) -> list[Held]:
         return [h for h in self._items.values() if h.decision is None and (queue is None or h.queue == queue)]
 
 
@@ -248,7 +251,7 @@ class FileHoldStore(_Decisions):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
 
-    def put(self, queue, mail_from, rcpt_tos, content, record) -> Held:
+    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Held:
         h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
         try:
             d = self.root / h.id
@@ -267,7 +270,7 @@ class FileHoldStore(_Decisions):
     def _save(self, h: Held) -> None:
         write_atomically(self.root / h.id / "meta.json", json.dumps(h.meta()).encode())
 
-    def _claim(self, h, claim, officer):
+    def _claim(self, h: Held, claim: str, officer: str) -> Held:
         # One process per folder (development), so a thread lock is enough.
         with _FILE_LOCK:
             return super()._claim(h, claim, officer)
@@ -286,7 +289,7 @@ class FileHoldStore(_Decisions):
         os.replace(src, dest)
         return str(dest)
 
-    def pending(self, queue=None) -> list[Held]:
+    def pending(self, queue: str | None = None) -> list[Held]:
         out = []
         for m in sorted(self.root.glob("*/meta.json")):
             h = self.get(m.parent.name)
@@ -321,7 +324,7 @@ class AzureHoldStore(_Decisions):
                 "rcpt_tos": json.dumps(h.rcpt_tos), "record": json.dumps(h.record),
                 "received": h.received, "decided_by": h.decided_by or "", "decision": h.decision or ""}
 
-    def put(self, queue, mail_from, rcpt_tos, content, record) -> Held:
+    def put(self, queue: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Held:
         h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
         try:
             self.container.upload_blob(f"{h.id}.eml", content, overwrite=False)
@@ -339,7 +342,7 @@ class AzureHoldStore(_Decisions):
         h._etag = (getattr(e, "metadata", None) or {}).get("etag")  # type: ignore[attr-defined]
         return h
 
-    def _claim(self, h, claim, officer):
+    def _claim(self, h: Held, claim: str, officer: str) -> Held:
         """An ETag-conditional update: if another reviewer changed the row since
         we read it, theirs wins and this one gets AlreadyDecided."""
         cur = self.get(h.id)
@@ -385,7 +388,7 @@ class AzureHoldStore(_Decisions):
     def _save(self, h: Held) -> None:
         self.table.upsert_entity(self._entity(h))
 
-    def pending(self, queue=None) -> list[Held]:
+    def pending(self, queue: str | None = None) -> list[Held]:
         rows = self.table.query_entities("PartitionKey eq 'hold' and decision eq ''")
         return sorted((self._from_entity(e) for e in rows if queue is None or e["queue"] == queue),
                       key=lambda h: h.received)

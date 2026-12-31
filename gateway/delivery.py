@@ -15,6 +15,7 @@ import logging
 import smtplib
 import ssl
 import time
+from typing import Protocol
 
 log = logging.getLogger("gateway.delivery")
 
@@ -32,6 +33,12 @@ class DeliveryError(Exception):
     @property
     def permanent(self) -> bool:
         return self.code is not None and 500 <= self.code < 600
+
+
+class Delivery(Protocol):
+    """Anything that can pass an email on. Raises DeliveryError when it could not."""
+
+    def deliver(self, mail_from: str, rcpt_tos: list[str], content: bytes) -> None: ...
 
 
 class MockDelivery:

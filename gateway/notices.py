@@ -100,16 +100,16 @@ class MemoryNoticeStore:
         self.items: dict[str, Notice] = {}
         self._lock = threading.Lock()
 
-    def put(self, kind, mail_from, rcpt_tos, content, record) -> Notice:
+    def put(self, kind: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Notice:
         n = Notice(str(uuid.uuid4()), kind, mail_from, list(rcpt_tos), content, record)
         self.items[n.id] = n
         return n
 
-    def due(self, now):
+    def due(self, now: float) -> list[Notice]:
         return [n for n in self.items.values()
                 if n.state == "pending" and n.next_attempt <= now and n.lease_until <= now]
 
-    def lease(self, n, now):
+    def lease(self, n: Notice, now: float) -> bool:
         with self._lock:
             cur = self.items[n.id]
             if cur.lease_until > now or cur.state != "pending":
@@ -117,7 +117,7 @@ class MemoryNoticeStore:
             cur.lease_until = n.lease_until = now + LEASE_SECONDS
             return True
 
-    def save(self, n):
+    def save(self, n: Notice) -> None:
         self.items[n.id] = n
 
 
@@ -130,7 +130,7 @@ class FileNoticeStore:
         self.root.mkdir(parents=True, exist_ok=True)
         self._mem = MemoryNoticeStore()
 
-    def put(self, kind, mail_from, rcpt_tos, content, record) -> Notice:
+    def put(self, kind: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Notice:
         n = Notice(str(uuid.uuid4()), kind, mail_from, list(rcpt_tos), content, record)
         try:
             d = self.root / n.id
@@ -145,7 +145,7 @@ class FileNoticeStore:
         d = self.root / nid
         return Notice(content=(d / "message.eml").read_bytes(), **json.loads((d / "meta.json").read_text()))
 
-    def due(self, now):
+    def due(self, now: float) -> list[Notice]:
         out = []
         for m in sorted(self.root.glob("*/meta.json")):
             n = self.get(m.parent.name)
@@ -153,7 +153,7 @@ class FileNoticeStore:
                 out.append(n)
         return out
 
-    def lease(self, n, now):
+    def lease(self, n: Notice, now: float) -> bool:
         cur = self.get(n.id)
         if cur.lease_until > now or cur.state != "pending":
             return False
@@ -161,7 +161,7 @@ class FileNoticeStore:
         self.save(n)
         return True
 
-    def save(self, n):
+    def save(self, n: Notice) -> None:
         write_atomically(self.root / n.id / "meta.json", json.dumps(n.meta()).encode())
 
 
@@ -191,7 +191,7 @@ class AzureNoticeStore:
                 "state": n.state, "attempts": n.attempts, "next_attempt": n.next_attempt,
                 "lease_until": n.lease_until, "last_error": n.last_error}
 
-    def put(self, kind, mail_from, rcpt_tos, content, record) -> Notice:
+    def put(self, kind: str, mail_from: str, rcpt_tos: list[str], content: bytes, record: dict) -> Notice:
         n = Notice(str(uuid.uuid4()), kind, mail_from, list(rcpt_tos), content, record)
         try:
             self.container.upload_blob(f"notices/{n.id}.eml", content, overwrite=False)
@@ -208,11 +208,11 @@ class AzureNoticeStore:
         n._etag = e.metadata.get("etag") if hasattr(e, "metadata") else None  # type: ignore[attr-defined]
         return n
 
-    def due(self, now):
+    def due(self, now: float) -> list[Notice]:
         rows = self.table.query_entities("PartitionKey eq 'notice' and state eq 'pending'")
         return [self._from(e) for e in rows if float(e["next_attempt"]) <= now and float(e["lease_until"]) <= now]
 
-    def lease(self, n, now):
+    def lease(self, n: Notice, now: float) -> bool:
         from azure.core import MatchConditions
         from azure.core.exceptions import HttpResponseError
         from azure.data.tables import UpdateMode
@@ -225,7 +225,7 @@ class AzureNoticeStore:
             return False   # another replica took it
         return True
 
-    def save(self, n):
+    def save(self, n: Notice) -> None:
         self.table.upsert_entity(self._entity(n))
 
 
