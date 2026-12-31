@@ -458,3 +458,26 @@ def test_a_reason_lists_the_approved_blocks_it_is_about():
     assert [(r["title"], r["blocks"]) for r in reviewer_reasons(record, None)] == [
         ("The approved safety text for Product A was changed", ["PA-ISI-01"]),
         ("A product claim without the safety information", []), ("A patient identifier", [])]
+
+
+def test_a_reviewer_decision_is_in_the_audit_record_and_readable_by_message_id(api):
+    from gateway.audit import MemoryAudit, message_hash
+    api.audit = MemoryAudit()
+    status, h = call(api, "POST", f"/api/holds/{api.held.id}/release", token(), {"note": "Registered event"})
+    assert status == 200 and h["audit"] == {"written": True}
+    status, body = call(api, "GET", "/api/audit?message_id=%3Cm1%40example.com%3E", token())
+    assert status == 200 and body["message_id_sha256"] == message_hash("<m1@example.com>")
+    [rec] = body["records"]
+    assert rec["event"] == "released" and rec["hold_id"] == api.held.id and rec["check_id"] == "c1"
+    assert rec["decided_by"] == {"type": "reviewer", "decision": "released", "actor": "user", "oid": "officer-oid",
+                                 "upn": "officer@example.com", "name": "Olive Officer"}
+    assert "Registered event" not in json.dumps(rec) and "lunch" not in json.dumps(rec)
+    assert call(api, "GET", f"/api/audit/{message_hash('<m1@example.com>')}", token())[1]["records"] == [rec]
+    assert call(api, "GET", "/api/audit?message_id=%3Cm1%40example.com%3E")[0] == 401
+    assert call(api, "GET", "/api/audit", token())[0] == 400
+
+
+def test_without_an_audit_store_the_decision_still_happens_and_says_so(api):
+    status, h = call(api, "POST", f"/api/holds/{api.held.id}/release", token())
+    assert status == 200 and h["audit"]["written"] is False
+    assert call(api, "GET", "/api/audit?message_id=x", token())[0] == 503

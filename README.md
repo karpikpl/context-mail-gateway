@@ -140,7 +140,7 @@ azd env get-value GATEWAY_EGRESS_IP   # the transport rule's only exception (the
 | VNet with a Standard NAT gateway and static IP on the app subnet, created before the environment | Every message back to Exchange comes from one IP. In tests, Consumption and an environment that got its NAT gateway later both gave changing source IPs |
 | Container Apps environment with a Dedicated D4 profile, and the gateway app with TCP ingress on 25 | The SMTP front |
 | User-assigned identity | Pulls the image, reads the certificate, writes holds and notices, calls Foundry, with `NOTICE_TRANSPORT=graph` sends notices as one mailbox, and with `RELAY_TRANSPORT=graph` submits approved mail as its sender. No keys anywhere |
-| Key Vault and storage (blob and table for held mail and pending notices), public network access off, private endpoints; with your own certificate, a private endpoint to its vault and read access to that secret only | The certificate and held mail never cross the internet |
+| Key Vault and storage (blob and table for held mail and pending notices, and a write-once blob container for the audit record), public network access off, private endpoints; with your own certificate, a private endpoint to its vault and read access to that secret only | The certificate and held mail never cross the internet |
 | Container registry, Log Analytics with a diagnostic setting | Image and logs |
 | Role on the existing Foundry resource | Cognitive Services User, for the decision model |
 
@@ -274,6 +274,7 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 | [docs/decision-model.md](docs/decision-model.md) | Order of the checks, the questions, the real requests, cut-offs and routing, what Microsoft documents |
 | [docs/rejected-email.md](docs/rejected-email.md) | The return notice and the NDR fallback, samples, how notices are sent |
 | [docs/officer-api.md](docs/officer-api.md) | The HTTPS API a review screen uses to list, read, release and return held mail, and who may call it |
+| [docs/audit-record.md](docs/audit-record.md) | The audit record of every checked email and every reviewer decision: what it holds, an example, where it is kept, how to read it |
 | [docs/exchange-setup.md](docs/exchange-setup.md) | Connectors, the transport rule, the loop guard, port 25, common pitfalls |
 | [docs/exchange-handoff.md](docs/exchange-handoff.md) | What a deployment hands to the Exchange administrator: values to collect, what to set, the smoke test, scale commands, cost |
 | [docs/high-availability.md](docs/high-availability.md) | Two-region blueprint: Traffic Manager on TCP 25, NAT IP per region, shared hold store, RTO and RPO |
@@ -299,6 +300,7 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 - **Notices: Graph while the relay IP has no reputation.** Until Exchange recognises the gateway on the return leg, it checks the egress IP's reputation, and a new cloud IP is refused (`550 5.7.1 ... Spamhaus` in the test tenant). `NOTICE_TRANSPORT=graph` sends notices from the compliance mailbox instead, with `Mail.Send` scoped to that mailbox.
 - **Approved mail: Graph as a stopgap.** The same refusal hits approved mail relayed on 25. `RELAY_TRANSPORT=graph` submits it through Graph `sendMail` as the sender, with an `X-CMG-Approved` header whose value, a Key Vault secret, the routing rule excepts. It is re-submitted rather than relayed, leaves a copy in the sender's Sent Items, needs `Mail.Send` scoped to the field group, and its header is a shared secret to rotate; switch back to `smtp` when the certificate connector is enabled ([docs/exchange-setup.md](docs/exchange-setup.md#approved-mail-over-graph-relay_transportgraph)).
 - **No keys.** The managed identity reads the certificate, writes holds and calls the model; Key Vault and storage have public network access off.
+- **Every decision leaves a record.** Each checked email gets an audit record before it is sent, returned or held, and each reviewer decision gets one too, in a container that doesn't allow changes or deletes; no email text, no full addresses ([docs/audit-record.md](docs/audit-record.md)).
 - **Releasing held mail needs an Entra token.** The officer API checks the signature, tenant, audience, app role and scope on every call, and records the decision maker from the token ([docs/officer-api.md](docs/officer-api.md)).
 
 How to report a problem, the full list of controls and the known limits: [SECURITY.md](SECURITY.md).

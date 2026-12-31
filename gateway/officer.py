@@ -6,6 +6,7 @@
     GET  /api/holds/{id}
     POST /api/holds/{id}/release      {"note": "...", "officer": "..."}
     POST /api/holds/{id}/return       {"reason": "...", "officer": "..."}
+    GET  /api/audit?message_id=<Message-ID>   or   GET /api/audit/{sha256 of the Message-ID}
     GET  /healthz
 
 Contract: docs/officer-api.md. Every call but /healthz needs an Entra access
@@ -37,6 +38,7 @@ log = logging.getLogger("gateway.officer")
 MAX_BODY = 16 * 1024
 MAX_REASON = 1000
 HOLD_PATH = re.compile(r"^/api/holds/([0-9a-fA-F-]{36})(?:/(release|return))?$")
+AUDIT_PATH = re.compile(r"^/api/audit/([0-9a-f]{64})$")
 
 
 class AuthError(Exception):
@@ -229,8 +231,32 @@ def hold_view(h: Held, full: bool = False, pack: dict | None = None) -> dict:
 class OfficerApi:
     """The operations, without HTTP. Each returns (status, body)."""
 
-    def __init__(self, store, delivery, notices, auth):
-        self.store, self.delivery, self.notices, self.auth = store, delivery, notices, auth
+    def __init__(self, store, delivery, notices, auth, audit=None):
+        self.store, self.delivery, self.notices, self.auth, self.audit = store, delivery, notices, auth, audit
+
+    def _audit(self, event: str, h: Held, actor: dict, detail: dict) -> dict:
+        """Append the reviewer's decision to the audit record. The decision has already happened and
+        is on the hold too, so a failed write is logged and reported, not undone."""
+        if self.audit is None:
+            return {"written": False, "reason": "no audit store configured"}
+        from .audit import AuditWriteError, decision_record
+        who = {"type": actor.get("type"), "oid": actor.get("oid"), "upn": actor.get("upn"), "name": actor.get("name"),
+               "app_id": actor.get("app_id")}
+        if detail.get("asserted_officer"):
+            who["asserted_officer"] = detail["asserted_officer"]["value"]
+        try:
+            self.audit.append(decision_record(event, h, who))
+            return {"written": True}
+        except AuditWriteError as e:
+            log.error("audit record not written for hold %s (%s): %s", h.id, event, e)
+            return {"written": False, "reason": "audit store unavailable"}
+
+    def audit_records(self, key: str | None) -> tuple[int, dict]:
+        if self.audit is None:
+            return 503, {"error": "store_unavailable", "message": "No audit store configured"}
+        if not key:
+            return 400, {"error": "bad_request", "message": "message_id is required"}
+        return 200, {"message_id_sha256": key, "records": self.audit.find(key)}
 
     def _get(self, hold_id: str) -> Held | None:
         try:
@@ -250,6 +276,12 @@ class OfficerApi:
             return e.status, {"error": e.code, "message": str(e)}
         if method == "GET" and url.path == "/api/holds":
             return self.list(actor, parse_qs(url.query))
+        if method == "GET" and url.path == "/api/audit":
+            from .audit import message_hash
+            return self.audit_records(message_hash((parse_qs(url.query).get("message_id") or [""])[0]))
+        am = AUDIT_PATH.match(url.path)
+        if method == "GET" and am:
+            return self.audit_records(am.group(1))
         m = HOLD_PATH.match(url.path)
         if not m:
             return 404, {"error": "not_found", "message": "No such endpoint"}
@@ -316,7 +348,7 @@ class OfficerApi:
         log.info("officer decision %s", json.dumps({"hold": hold_id, "action": "release", "actor_type": actor["type"],
                                                     "actor": actor_label(actor),
                                                     "reply": h.record.get("decision", {}).get("delivery", {}).get("reply", "")}))
-        return 200, hold_view(h)
+        return 200, {**hold_view(h), "audit": self._audit("released", h, actor, detail)}
 
     def return_(self, actor, hold_id, data):
         reason = str(data.get("reason") or "").strip()
@@ -334,7 +366,7 @@ class OfficerApi:
             return 409, {"error": "already_decided", "message": str(e), "hold": hold_view(e.held)}
         log.info("officer decision %s", json.dumps({"hold": hold_id, "action": "return", "actor_type": actor["type"],
                                                     "actor": actor_label(actor), "notice": n.id}))
-        return 200, hold_view(h)
+        return 200, {**hold_view(h), "audit": self._audit("returned", h, actor, detail)}
 
 
 def make_handler(api: OfficerApi):
@@ -395,7 +427,8 @@ def api_from_env() -> OfficerApi:
         set_pack(load_pack())
     except Exception as e:   # the API still works; reasons fall back to the stored words
         log.warning("pack not loaded for reason titles: %s", type(e).__name__)
-    return OfficerApi(store_from_env(), build_delivery(cert, key), notice_store_from_env(), auth)
+    from .audit import audit_from_env
+    return OfficerApi(store_from_env(), build_delivery(cert, key), notice_store_from_env(), auth, audit_from_env())
 
 
 def main() -> None:

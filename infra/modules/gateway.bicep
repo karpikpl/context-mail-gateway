@@ -16,6 +16,8 @@ param noticeTransport string = 'smtp'
 param relayTransport string = 'smtp'
 param allowedSmtpSourceRanges array = []
 param exoClientCert string = 'log'
+@description('Days an audit record can\'t be changed or deleted. Created unlocked, which still blocks changes and deletes but can be shortened or removed; lock it once tested. Locking can\'t be undone, and the storage account then can\'t be deleted until the last record expires.')
+param auditRetentionDays int = 365
 @description('Officer API (docs/officer-api.md): client ID of its Entra app registration. Empty: no officer API app')
 param officerApiClientId string = ''
 @description('Officer API image. Empty: the gateway image')
@@ -222,6 +224,22 @@ resource holdsContainer 'Microsoft.Storage/storageAccounts/blobServices/containe
   parent: blobService
   name: 'holds'
   properties: { publicAccess: 'None' }
+}
+
+// One JSON record per checked email and per reviewer decision (gateway/audit.py), write-once.
+resource auditContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: blobService
+  name: 'audit'
+  properties: { publicAccess: 'None' }
+}
+
+resource auditImmutability 'Microsoft.Storage/storageAccounts/blobServices/containers/immutabilityPolicies@2023-05-01' = {
+  parent: auditContainer
+  name: 'default'
+  properties: {
+    immutabilityPeriodSinceCreationInDays: auditRetentionDays
+    allowProtectedAppendWrites: false
+  }
 }
 
 resource tableService 'Microsoft.Storage/storageAccounts/tableServices@2023-05-01' = {

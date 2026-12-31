@@ -125,6 +125,10 @@ Body:
 
 `reason` is required, 1 to 1,000 characters; it is shown to the rep. `200`: the hold with `status: "returned"` and a `decision` with `action: "return"`, `reason` and `notice_id`. `400 reason_required`, `404`, `409` as above.
 
+### `GET /api/audit?message_id=...` and `GET /api/audit/{sha256}`
+
+The audit records for one email: the gateway's `checked` record and any reviewer decisions, oldest first. Pass the `Message-ID` header (URL-encoded, with or without angle brackets) or its SHA-256. No email text and no full addresses. Format and an example: [audit-record.md](audit-record.md). `200 {"message_id_sha256": "...", "records": [...]}`, `400` without a Message-ID, `503` without an audit store.
+
 ### `GET /healthz`
 
 No token. `200 {"ok": true}` when the hold store answers, `503` when it does not.
@@ -135,7 +139,7 @@ Every error body is `{"error": "<code>", "message": "<plain words>"}`. Codes: `u
 
 ## What it records
 
-On the hold: `decision`, `decided_by` (the `upn`, or `app:<app_id>`) and the full `decision` object above in its record. In the log: one line per decision with the hold ID, action, actor type and actor ID, never the email's text or addresses. Reads are logged with the actor and hold ID.
+On the hold: `decision`, `decided_by` (the `upn`, or `app:<app_id>`) and the full `decision` object above in its record. In the audit store: a `released` or `returned` record with who decided ([audit-record.md](audit-record.md)); the release and return responses say whether it was written (`"audit": {"written": true}`). In the log: one line per decision with the hold ID, action, actor type and actor ID, never the email's text or addresses. Reads are logged with the actor and hold ID.
 
 ## Not in this API
 

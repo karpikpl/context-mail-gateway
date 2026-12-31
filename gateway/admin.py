@@ -44,6 +44,20 @@ def review_view(h) -> dict:
             "redacted_text": h.record.get("review_text", "")}
 
 
+def _audit(event: str, h, officer: str) -> bool:
+    """The decision goes into the audit record too; the officer is named on the command line."""
+    from gateway.audit import AuditWriteError, audit_from_env, decision_record
+    audit = audit_from_env()
+    if audit is None:
+        return False
+    try:
+        audit.append(decision_record(event, h, {"type": "admin-command", "label": officer}))
+        return True
+    except AuditWriteError as e:
+        print(f"audit record not written: {e}", file=sys.stderr)
+        return False
+
+
 def main(argv: list[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("azure").setLevel(logging.WARNING)
@@ -79,10 +93,11 @@ def main(argv: list[str]) -> int:
             delivery = build_delivery(cert, key)
             h = store.release(argv[1], argv[2], delivery)
             print(json.dumps({"id": h.id, "decision": h.decision, "by": h.decided_by,
-                              "delivery": type(delivery).__name__, "reply": getattr(delivery, "last_reply", "")}))
+                              "delivery": type(delivery).__name__, "reply": getattr(delivery, "last_reply", ""),
+                              "audit": _audit("released", h, argv[2])}))
             return 0
         h = store.reject(argv[1], argv[2])
-        print(json.dumps({"id": h.id, "decision": h.decision, "by": h.decided_by}))
+        print(json.dumps({"id": h.id, "decision": h.decision, "by": h.decided_by, "audit": _audit("rejected", h, argv[2])}))
         return 0
     print(__doc__)
     return 2

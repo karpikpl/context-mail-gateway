@@ -37,6 +37,7 @@ from checker.notice import reject_line
 
 from . import exo_cert
 from .delivery import DeliveryError, GraphRelay, MockDelivery, SecretToken, SmtpRelay
+from .audit import AuditWriteError, audit_from_env, checked_record
 from .holds import HoldStore, HoldWriteError, MemoryHoldStore, returned_findings, store_from_env
 from .loopguard import AUDIT_HEADER
 from .notices import NoticeWriteError, service_from_env
@@ -49,8 +50,9 @@ TEMPFAIL = "451 4.3.0 Compliance check unavailable, try again later"
 class GatewayHandler:
     def __init__(self, checker: Checker, delivery, holds: HoldStore | None = None,
                  check_timeout: float = 30.0, allowed_tenant: str | None = None, notices=None,
-                 exo_cert_mode: str = "off"):
+                 exo_cert_mode: str = "off", audit=None):
         self.checker = checker
+        self.audit = audit
         self.exo_cert_mode = exo_cert_mode
         self.notices = notices
         self.delivery = delivery
@@ -114,6 +116,16 @@ class GatewayHandler:
         log.info("check %s", json.dumps({k: rec[k] for k in
                                          ("check_id", "message_id", "outcome", "route", "model",
                                           "latency_ms", "model_ms", "signals")}))
+
+        # The audit record comes before any action: no record, no send, return or hold (451, Exchange retries).
+        if self.audit is not None:
+            try:
+                event = checked_record(rec, verdict, self.checker.pack, self.checker.client,
+                                       envelope.mail_from, envelope.rcpt_tos)
+                await asyncio.to_thread(self.audit.append, event)
+            except AuditWriteError as e:
+                log.warning("audit write failed for %s: %s", check_id, e)
+                return TEMPFAIL
 
         if verdict.outcome == "send":
             msg[AUDIT_HEADER] = f"checked; id={check_id}; route=send"
@@ -332,7 +344,7 @@ def main() -> None:
     handler = GatewayHandler(checker, delivery, store_from_env(),
                              check_timeout=float(os.environ.get("CHECK_TIMEOUT", "30")),
                              allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None, notices=notices,
-                             exo_cert_mode=exo_mode)
+                             exo_cert_mode=exo_mode, audit=audit_from_env())
     ctl = Controller(handler, hostname="0.0.0.0", port=int(os.environ.get("LISTEN_PORT", "2525")),   # noqa: S104 (in a container)
                      server_hostname=os.environ.get("GATEWAY_HOSTNAME"),
                      tls_context=tls, require_starttls=tls is not None)
