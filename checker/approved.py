@@ -4,6 +4,12 @@ An exact block is fine and is masked as [APPROVED:id] before the model reads
 the email, so the model judges only the rep's own words. A sentence that is
 close to a block but not equal to it is an edited block: the rep pasted
 approved text and changed it. That goes back to the rep with the original.
+
+An earlier message quoted under a reply (checker/quoted.py) is not the sender's
+copy. Approved text in it still matches word for word and is masked. A sentence
+in it that is close to a block is listed in the result and left for the model to
+read, but it is not an edited block, and a claim in it doesn't call for the
+safety text: the sender's own text decides both.
 """
 from __future__ import annotations
 
@@ -11,6 +17,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import quoted
 from .normalise import jaccard, normalise, sentences, tokens
 
 # Token overlap at which a sentence counts as an attempt at a block. Chosen by
@@ -44,6 +51,10 @@ class ApprovedResult:
     missing_safety: bool = False
     masked_text: str = ""
     source: dict | None = None  # the live approved set's sha256 and age, when the check used one
+    # Quoted earlier messages, when the email has any: where they are in the checked text
+    # (subject, then body, whitespace collapsed), the blocks found in them word for word, and
+    # the blocks a quoted sentence is close to. No email text.
+    quoted: dict | None = None
 
 
 def load_blocks(path: Path = DEFAULT_BLOCKS) -> list[Block]:
@@ -75,30 +86,75 @@ def exact_spans(text: str, blocks: list[Block]) -> list[tuple[int, int, Block]]:
     return sorted(spans, key=lambda s: s[0])
 
 
-def check(text: str, blocks: list[Block]) -> ApprovedResult:
+def _segments(text: str, subject: str) -> tuple[str, list[tuple[int, int, str]]]:
+    """The normalised text, and where each segment sits in it: (start, end, quoted kind or "")."""
+    parts = [(n, s.quoted) for s in quoted.split(text, subject) if (n := normalise(s.text))]
+    if len(parts) <= 1:
+        return normalise(text), []
+    bounds, at = [], 0
+    for n, kind in parts:
+        bounds.append((at, at + len(n), kind))
+        at += len(n) + 1
+    return " ".join(n for n, _ in parts), bounds
+
+
+def check(text: str, blocks: list[Block], subject: str = "") -> ApprovedResult:
+    """`text` is everything checked (the subject line, then the body). `subject` is only read to
+    tell a forwarded email, where nothing counts as quoted."""
     res = ApprovedResult()
-    norm = normalise(text)
+    norm, bounds = _segments(text, subject)
     spans = exact_spans(norm, blocks)
+
+    def kind_at(i: int) -> str:
+        return next((k for s, e, k in bounds if s <= i <= e), "")
+
     found = {b.id for _, _, b in spans}
     res.exact = list(dict.fromkeys(b.id for b in blocks if b.id in found))   # pack order, each once
-    masked, last = [], 0
+    own_exact = {b.id for i, _, b in spans if not kind_at(i)}
+    # The masked text in pieces, cut where the sender's text and a quote meet. A cut that
+    # falls inside a matched block moves to the block's end: a block is never split.
+    cuts = sorted({next((j for i, j, _ in spans if i < c < j), c) for c, _, _ in bounds[1:]})
+    pieces: list[tuple[str, str]] = []
+
+    def gap(a: int, b: int) -> None:
+        points = [a, *[c for c in cuts if a < c < b], b]
+        pieces.extend((norm[x:y], kind_at(x)) for x, y in zip(points, points[1:], strict=False))
+
+    last = 0
     for i, j, b in spans:
-        masked += [norm[last:i], f"[APPROVED:{b.id}]"]
+        gap(last, i)
+        pieces.append((f"[APPROVED:{b.id}]", kind_at(i)))
         last = j
-    masked = "".join(masked + [norm[last:]])
+    gap(last, len(norm))
+    masked = "".join(p for p, _ in pieces)
+    runs: list[tuple[str, str]] = []
+    for p, kind in pieces:
+        if runs and runs[-1][1] == kind:
+            runs[-1] = (runs[-1][0] + p, kind)
+        elif p:
+            runs.append((p, kind))
 
     block_sents = [(b, tokens(s)) for b in blocks for s in [b.text, *sentences(b.text)]]
-    for sent in sentences(masked):
-        if "[APPROVED:" in sent:
-            continue
-        st = tokens(sent)
-        best = max(((jaccard(st, bt), b) for b, bt in block_sents), key=lambda x: x[0], default=(0.0, None))
-        if best[1] is not None and best[0] >= NEAR_MISS:
-            res.edited.append(EditedBlock(best[1].id, sent, round(best[0], 2), best[1].name))
+    quoted_near: list[str] = []
+    for run, kind in runs:
+        for sent in sentences(run):
+            if "[APPROVED:" in sent:
+                continue
+            st = tokens(sent)
+            best = max(((jaccard(st, bt), b) for b, bt in block_sents), key=lambda x: x[0], default=(0.0, None))
+            if best[1] is not None and best[0] >= NEAR_MISS:
+                if kind:
+                    quoted_near.append(best[1].id)
+                else:
+                    res.edited.append(EditedBlock(best[1].id, sent, round(best[0], 2), best[1].name))
 
     claim_ids = {b.id for b in blocks if b.kind == "claim"}
     safety_ids = {b.id for b in blocks if b.kind == "safety"}
-    uses_claim = any(i in claim_ids for i in res.exact) or any(e.block_id in claim_ids for e in res.edited)
+    uses_claim = any(i in claim_ids for i in own_exact) or any(e.block_id in claim_ids for e in res.edited)
     res.missing_safety = uses_claim and not any(i in safety_ids for i in res.exact)
     res.masked_text = masked
+    if any(k for _, _, k in bounds):
+        res.quoted = {"spans": [{"kind": k, "start": s, "end": e} for s, e, k in bounds if k],
+                      "matched": [i for i in res.exact if i not in own_exact],
+                      "near": list(dict.fromkeys(quoted_near))}
     return res

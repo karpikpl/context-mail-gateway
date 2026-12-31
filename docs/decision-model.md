@@ -16,6 +16,16 @@ The model answers questions. The code decides. This page covers the order of the
 
 Approved text goes first because the cheapest email to judge is one that's already approved. Exact blocks are masked as `[APPROVED:<id>]`, so the model judges only the sender's own words. "Exact" means word for word after undoing what mail clients change on their own (smart quotes, dash types, non-breaking spaces, line wraps).
 
+An earlier message quoted under a reply is not the sender's copy of approved text ([checker/quoted.py](../checker/quoted.py)). Three forms are recognised: lines that start with `>`, the line "On <date>, <name> wrote:", and Outlook's block of `From:`, `Sent:`, `To:` and `Subject:` lines with the earlier message under it. For quoted text:
+
+- **Word-for-word blocks still match.** The `>` markers are taken off first, so a quoted approved block is masked like any other.
+- **A changed block is not a finding.** A quoted sentence that is close to an approved block is not returned as edited: the recipient may have trimmed the quote, or a mail client reflowed it. It stays unmasked, so the model reads it.
+- **The sender's own text decides the safety text.** A claim in the sender's own text needs the required safety or risk text somewhere in the email; a claim that only appears in the quote doesn't.
+- **Everything else still runs on it.** The model reads quoted text as part of the email, and the pack's rules and the stage 0 checks run on it.
+- **A forward is not a quote.** With a subject that starts with `FW:` or `Fwd:`, or a "Forwarded message" line above the header block, the text is new to the recipient and is checked as the sender's own.
+
+The limit: a sender who types `>` in front of an edited claim, or a made-up "wrote:" line above it, gets past the word-for-word check for that text. The model still reads it and answers the questions on it, and the audit record lists what was treated as quoted, so a reviewer can count how often it happens.
+
 Stage 0 goes before the model because some answers don't need one. A patient's date of birth in a rep's email needs a person, fast, and skipping the model means that text never leaves the environment.
 
 ## The questions

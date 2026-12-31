@@ -120,7 +120,9 @@ def checked_record(rec: dict, verdict: Verdict, pack: dict, client: DecisionClie
         "signals": rec.get("signals", []),
         "approved_blocks": {"matched": rec.get("approved_ids", []), "changed": changed,
                             # Which approved text the check used: the live set's sha256 and age, or the pack's.
-                            "set": rec.get("approved_set") or {"source": "pack", "sha256": pack_identity(pack)["hash"]}},
+                            "set": rec.get("approved_set") or {"source": "pack", "sha256": pack_identity(pack)["hash"]},
+                            # Only when the email quotes an earlier message: what was treated as quoted.
+                            **({"quoted": rec["quoted"]} if rec.get("quoted") else {})},
         "reasons": reasons,
         "outcome": rec.get("outcome"), "route": rec.get("route"),
         "decided_by": {"type": "gateway"},

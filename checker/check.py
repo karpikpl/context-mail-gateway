@@ -108,6 +108,10 @@ class Verdict:
     model_ms: int = 0
     # With a live approved set (gateway/approved_set.py): its sha256, data version and age. None: the pack's.
     approved_set: dict | None = None
+    # Earlier messages quoted in the email, when there are any (checker/quoted.py): where they are
+    # in the checked text, the approved blocks found in them, and the blocks a quoted sentence is
+    # close to, which is not a finding. None: nothing was treated as quoted.
+    quoted: dict | None = None
     # The email as the model sees it: approved blocks masked, tricks undone,
     # names and identifiers replaced by tokens. Shown to a reviewer instead of
     # the original. Not part of the check record.
@@ -172,7 +176,7 @@ class Checker:
         the model reads. Shared with model_input()."""
         text = f"{ex.subject}\n{ex.text}" if ex.subject else ex.text
         blocks, source = self._blocks()
-        ap = approved.check(text, blocks)
+        ap = approved.check(text, blocks, ex.subject)
         if source is not None and not source["fresh"] and (ap.exact or ap.edited):
             raise ApprovedSetStale("approved set not confirmed recently; the email contains approved text")
         ap.source = source
@@ -260,7 +264,7 @@ class Checker:
         reasons += stage0
 
         redacted, _ = redact.redact(state)
-        v = Verdict(outcome="send", route="send", approved_ids=ap.exact, signals=signals, approved_set=ap.source,
+        v = Verdict(outcome="send", route="send", approved_ids=ap.exact, signals=signals, approved_set=ap.source, quoted=ap.quoted,
                     pack=self.pack.get("pack", ""), pack_version=str(self.pack.get("version", "")),
                     review_text=redacted)
         if not stage0:
