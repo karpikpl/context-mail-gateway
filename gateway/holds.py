@@ -23,6 +23,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Protocol
 
+from gateway.files import write_atomically
+
 
 log = logging.getLogger("gateway.holds")
 
@@ -248,22 +250,13 @@ class FileHoldStore(_Decisions):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
 
-    @staticmethod
-    def _write(path: Path, data: bytes) -> None:
-        tmp = path.with_suffix(path.suffix + ".tmp")
-        with open(tmp, "wb") as f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-
     def put(self, queue, mail_from, rcpt_tos, content, record) -> Held:
         h = Held(str(uuid.uuid4()), queue, mail_from, list(rcpt_tos), content, record)
         try:
             d = self.root / h.id
             d.mkdir()
-            self._write(d / "message.eml", content)
-            self._write(d / "meta.json", json.dumps(h.meta()).encode())
+            write_atomically(d / "message.eml", content)
+            write_atomically(d / "meta.json", json.dumps(h.meta()).encode())
         except OSError as e:
             raise HoldWriteError(str(e)) from e
         return h
@@ -274,7 +267,7 @@ class FileHoldStore(_Decisions):
         return Held(content=(d / "message.eml").read_bytes(), **meta)
 
     def _save(self, h: Held) -> None:
-        self._write(self.root / h.id / "meta.json", json.dumps(h.meta()).encode())
+        write_atomically(self.root / h.id / "meta.json", json.dumps(h.meta()).encode())
 
     def _claim(self, h, claim, officer):
         # One process per folder (development), so a thread lock is enough.

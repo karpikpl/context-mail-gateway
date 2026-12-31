@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Protocol
 
 from checker.explain import full_sentence
+from gateway.files import write_atomically
 
 log = logging.getLogger("gateway.notices")
 
@@ -129,22 +130,13 @@ class FileNoticeStore:
         self.root.mkdir(parents=True, exist_ok=True)
         self._mem = MemoryNoticeStore()
 
-    @staticmethod
-    def _write(path: Path, data: bytes) -> None:
-        tmp = path.with_suffix(path.suffix + ".tmp")
-        with open(tmp, "wb") as f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-
     def put(self, kind, mail_from, rcpt_tos, content, record) -> Notice:
         n = Notice(str(uuid.uuid4()), kind, mail_from, list(rcpt_tos), content, record)
         try:
             d = self.root / n.id
             d.mkdir()
-            self._write(d / "message.eml", content)
-            self._write(d / "meta.json", json.dumps(n.meta()).encode())
+            write_atomically(d / "message.eml", content)
+            write_atomically(d / "meta.json", json.dumps(n.meta()).encode())
         except OSError as e:
             raise NoticeWriteError(str(e)) from e
         return n
@@ -170,7 +162,7 @@ class FileNoticeStore:
         return True
 
     def save(self, n):
-        self._write(self.root / n.id / "meta.json", json.dumps(n.meta()).encode())
+        write_atomically(self.root / n.id / "meta.json", json.dumps(n.meta()).encode())
 
 
 class AzureNoticeStore:
