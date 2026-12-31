@@ -407,19 +407,30 @@ class FailingClient:
         raise ModelUnavailable("model down (test)")
 
 
+# Seconds to wait for one model call when MODEL_TIMEOUT is not set. The decision model answers in
+# well under a second, so 20 s is already generous; a chat model writes its answer token by token and
+# can wait on a rate limit, so it gets longer.
+DECISION_TIMEOUT = 20.0
+CHAT_TIMEOUT = 60.0
+
+
+def _timeout(default: float) -> float:
+    return float(os.environ.get("MODEL_TIMEOUT", default))
+
+
 def client_from_env(kind: str | None = None) -> DecisionClient:
     kind = kind or os.environ.get("MODEL", "mock")
     if kind == "mock":
         return MockDecisionClient()
-    timeout = float(os.environ.get("MODEL_TIMEOUT", "20"))
+    timeout = _timeout(DECISION_TIMEOUT)
     if kind in ("foundry", "decision"):
         return FoundryDecisionClient(os.environ["FOUNDRY_ENDPOINT"], os.environ["DECISION_DEPLOYMENT"], timeout)
     if kind == "chat":
         return FoundryChatClient(os.environ["FOUNDRY_ENDPOINT"], os.environ["CHAT_DEPLOYMENT"],
-                                 float(os.environ.get("MODEL_TIMEOUT", "60")),
+                                 _timeout(CHAT_TIMEOUT),
                                  reasoning_effort=os.environ.get("CHAT_REASONING_EFFORT") or None)
     if kind == "openai-decisions":
         return FoundryOpenAIDecisionsClient(os.environ.get("OPENAI_DECISIONS_ENDPOINT") or os.environ["FOUNDRY_ENDPOINT"],
                                             os.environ.get("OPENAI_DECISIONS_DEPLOYMENT", "gpt-6-luna"),
-                                            float(os.environ.get("MODEL_TIMEOUT", "60")))
+                                            _timeout(CHAT_TIMEOUT))
     raise SystemExit(f"MODEL must be mock, decision (or foundry), chat or openai-decisions, not {kind!r}")
