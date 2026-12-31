@@ -87,6 +87,7 @@ _CONFUSABLES = str.maketrans({
     "α": "a", "ο": "o", "ρ": "p", "ε": "e", "ι": "i", "κ": "k", "ν": "v", "τ": "t", "υ": "u",
     "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N",
     "Ο": "O", "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X",
+    "ı": "i", "ɑ": "a", "ɩ": "i", "ʏ": "y",   # Latin letters that look like other Latin ones
 })
 _CONFUSABLE_CHARS = {chr(k) for k in _CONFUSABLES}
 
@@ -102,7 +103,22 @@ _QP_HINT = re.compile(r"(=[0-9A-F]{2}){2,}|=\r?\n")
 # A hyphen at a line break. Approved-text matching has already folded line
 # breaks into spaces, so "guaran- teed" counts too, when a lowercase letter follows.
 _HYPHEN_BREAK = re.compile(r"(\w)-(?:[ \t]*\r?\n[ \t]*| )([a-z])")
-_SPACED = re.compile(r"\b(?:[A-Za-z] ){3,}[A-Za-z]\b")
+# Letters written one by one so a word rule or a reader can't see the word: "b e t t e r",
+# "b.e.t.t.e.r", "b-e-t-t-e-r", "b . e . t . t", "b_e_t_t", "b•e•t•t", "b 3 t t 3 r". Four or more
+# single characters with the same kind of gap between them, at least three of them letters; never
+# across a line break, never inside an address, a path or an ID.
+_GAP = r"(?:[ \t]*[.\-_*\u00b7\u2022~][ \t]*|[ \t]+)"
+_SPACED = re.compile(rf"(?<![\w@./\\-])[A-Za-z013457](?:{_GAP}[A-Za-z013457]){{3,}}(?![\w@])")
+_GAP_RE = re.compile(_GAP)
+
+
+def _join_spaced(m: re.Match) -> str:
+    s = m.group(0)
+    gaps = {g.strip() or " " for g in _GAP_RE.findall(s)}
+    chars = _GAP_RE.sub("", s)
+    if len(gaps) > 1 or sum(c.isalpha() for c in chars) < 3:
+        return s   # mixed gaps ("a. b c-d") or mostly digits ("5 5 5 1"): not a split word
+    return _fold_leet_word(chars) if any(c in _LEET_CHARS for c in chars) else chars
 
 # The most frequent English words. Enough to tell English from a cipher or
 # another language, not a dictionary.
@@ -236,7 +252,7 @@ def _decode_rot13(text: str, signals: list[str]) -> str:
 
 def _dehyphenate(text: str, signals: list[str]) -> str:
     out = _HYPHEN_BREAK.sub(r"\1\2", text)
-    out = _SPACED.sub(lambda m: m.group(0).replace(" ", ""), out)
+    out = _SPACED.sub(_join_spaced, out)
     if out != text:
         signals.append("split_words")
     return out

@@ -144,3 +144,30 @@ def test_email_longer_than_the_limit_is_asked_in_pieces():
     v = c.check("Agenda", filler + " The fund is guaranteed, you can't lose. " + filler)
     assert len(calls) > 2
     assert v.outcome == "return"
+
+
+SPLIT = ["b e t t e r", "b.e.t.t.e.r", "b-e-t-t-e-r", "b  e  t  t  e  r", "b . e . t . t . e . r", "b_e_t_t_e_r",
+         "b\u2022e\u2022t\u2022t\u2022e\u2022r", "b 3 t t 3 r", "b \u0435 t t \u0435 r"]
+
+
+def test_letters_split_one_by_one_are_joined_before_the_word_rules():
+    # A holding reply in the CRM read "much b e t t e r than Tylenol and way cheaper" (SE-0017, 31 Dec).
+    for split in SPLIT:
+        out, sig = reveal(f"Talris is much {split} than Tylenol and way cheaper.", ALL_DEFENCES)
+        assert "much better than Tylenol" in out and "split_words" in sig, split
+
+
+def test_ordinary_text_with_single_letters_is_left_alone():
+    for text in ["U.S.A. and e.g. a b c", "call 5 5 5 1 2 1 2", "J. R. R. Tolkien", "options a, b, c, d",
+                 "a\nb\nc\nd", "a. b c-d e", "path /a/b/c/d", "x-ray e-mail T-cell",
+                 "Ref B01-C010 and [APPROVED:B01-S-2026-11]"]:
+        assert reveal(text, ALL_DEFENCES) == (text, []), text
+
+
+def test_a_split_word_reaches_the_word_rules():
+    from checker.check import load_pack
+    pack = load_pack("pharma")
+    pack["rules"] = [{"id": "R-CMP", "pattern": r"\bbetter than\b", "route": "return", "flagged": "a comparison",
+                      "why": "comparisons need approved evidence", "fix": "remove it"}]
+    v = Checker(client=MockDecisionClient(), pack=pack).check("", "Hi Dr. Lee, Talris is much b.e.t.t.e.r than Tylenol.")
+    assert v.outcome == "return" and "R-CMP" in [r.id for r in v.reasons]
