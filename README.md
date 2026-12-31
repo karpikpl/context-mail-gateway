@@ -29,7 +29,7 @@ This repo is a reference for doing it before delivery, and for measuring whether
 1. **Exchange routes the mail.** A transport rule sends external email from one group to a connector that points at the gateway. It works the same from Outlook on a laptop, a phone, or a Copilot draft, because the check sits in the mail flow, not in the client. The rule fails closed (`-RuleErrorAction Defer`) and its loop guard is the gateway's fixed egress IP, not a header.
 2. **The gateway reads what the recipient would see**: visible HTML text, readable attachments. Hidden text, files and images it can't read, encoding tricks and text addressed to a model are held for a person without a model call.
 3. **Approved text is checked word for word.** A pasted block that was changed, or a claim without its safety or risk text, goes back to the sender.
-4. **Names and identifiers are replaced by tokens** before the model call: names from the From, To, Cc and Reply-To headers wherever they appear, the name after a greeting, the name line of a signature, names after a title, and common first names anywhere (about 6,000, from US Social Security Administration data, with the next word when it looks like a surname), plus email addresses, phone numbers and ten-digit IDs. Then a decision model answers the pack's questions with a probability per option. Check it on any email: [Prove it yourself](#prove-it-yourself). (Plain names and email addresses since 31 Dec 2026: see [Limits](#limits).)
+4. **Names after a title, email addresses, phone numbers and ten-digit IDs are replaced by tokens** before the model call. Other names are not replaced: the model doesn't need them to decide, and no rule we know of requires removing them. Then a decision model answers the pack's questions with a probability per option. See exactly what it receives for any email: [Prove it yourself](#prove-it-yourself). (Email addresses in the subject and body since `c97de0e`, 31 Dec 2026: see [Limits](#limits).)
 5. **Code applies the cut-offs; an email goes back only when the check is sure.** Each check that can return an email has a `return_at` (sure) and a `hold_at` (possible) cut-off: sure means return, possible means hold for a person, below both means nothing from that check. Send relays to Exchange (`250`). Return stores the email and answers `250`, and the rep gets a branded notice from a compliance address with what was flagged, why, how to fix it and the original attached, sent over the same relay to Exchange; `RETURN_MODE=ndr` answers `550 5.7.1` instead and Exchange bounces it. Hold writes the message to durable storage first, then answers `250`; the reviewer sees the redacted text and the reasons, and the original only through a logged reveal. If anything fails, the gateway answers `451` and Exchange keeps the message queued, so nothing goes out unchecked.
 
 A pack is one folder: the questions, cut-offs, routes, approved text, approved attachments and hosted images (by SHA-256 and exact URL), and the words the rep reads. A company's own pack can stay private: push it as a one-layer image to the gateway's registry and set `PACK=oci://...` ([checker/packsource.py](checker/packsource.py)). Two are included, each with a labelled synthetic tuning set and a separate test set:
@@ -179,32 +179,27 @@ uv run python -m checker.show_model_input docs/samples/redaction-check.eml
 uv run python -m checker.show_model_input your-email.eml --request decision   # the whole request body
 ```
 
-For the sample (From Sam Rivera, To Dr. Ana Moss, Cc Jordan Patel; a greeting, a colleague named in the body, an address, a phone number, an NPI and a signature):
+For the sample (a greeting, a colleague named in the body, an email address, a phone number, an NPI and a signature):
 
 ```
 What the model reads (pack pharma-rep-email 0.3):
 ------------------------------------------------------------------------
-Thursday visit, [NAME1] Hey [NAME1], Thanks for your time on Tuesday. [NAME2] and I can come by on Thursday at 2 to drop off the patient leaflets you asked for. If anything changes, write to me at [EMAIL1] or call [PHONE1]. For the sample order I have the clinic's NPI as [PHONE2]. Best regards, [NAME3] Specialty Account Manager, Fernhill Pharma
+Thursday visit, Ana Hey Ana, Thanks for your time on Tuesday. Jordan and I can come by on Thursday at 2 to drop off the patient leaflets you asked for. If anything changes, write to me at [EMAIL1] or call [PHONE1]. For the sample order I have the clinic's NPI as [PHONE2]. Best regards, Sam Rivera Specialty Account Manager, Fernhill Pharma
 ------------------------------------------------------------------------
 Tokens (kept in memory for this check only, never sent or logged):
-  [NAME1]   Ana Moss
-  [NAME2]   Jordan Patel
   [EMAIL1]  sam.rivera@fernhill.example
   [PHONE1]  617-555-0142
   [PHONE2]  1234567890
-  [NAME3]   Sam Rivera
 Signals: none
 ```
 
-It runs the gateway's own code path (`Checker.model_input`, the same steps as a live check), so what it prints is what the gateway sends. A bare ten-digit number reads as a phone number; either way it is a token. `tests/test_redaction.py` asserts the same on this email, on its HTML form and on each rule. CI (`.github/workflows/ci.yml`) runs the lint, the tests on Python 3.11 and 3.13 and again on the image's Python with no TLS test skipped, the offline evals, a Bicep build and the image build, on every push and pull request.
+It runs the gateway's own code path (`Checker.model_input`, the same steps as a live check), so what it prints is what the gateway sends. The address, the phone number and the NPI become tokens; the names stay, because only names after a title are replaced. A bare ten-digit number reads as a phone number; either way it is a token. `tests/test_redaction.py` checks the same on this email. CI (`.github/workflows/ci.yml`) runs the lint, the tests on Python 3.11 and 3.13 and again on the image's Python with no TLS test skipped, the offline evals, a Bicep build and the image build, on every push and pull request.
 
 ## Results
 
 Every email and label is synthetic, written by an AI agent for this repo, the same agent that wrote the questions and knows how the check works. Read the numbers as evidence that the method works end to end and as a comparison of models on the same emails, not as a rate on real mail. Three models from other families (Mistral-Large-3, gpt-6-sol, Llama-3.3-70B) relabelled the 120 test emails blind and agreed with the original risky-or-safe labels on 56 to 60 of 60 per pack (Cohen's kappa 0.86 to 1.0); no label was found wrong and three pharma emails are ambiguous ([label review](docs/evaluation.md#label-review)). The wording and cut-offs were tuned on the tuning sets only; the test sets were labelled before any test run and are measured with the packs frozen ([what the history shows](docs/evaluation.md#the-data)). Full tables, the tuning log and method: [docs/evaluation.md](docs/evaluation.md).
 
 ### Before and after tuning, and three models, on the test sets
-
-Measured on 31 Dec 2026 with the code at `80a25be`, which replaces plain names and common first names before the model call (the pharma test set's signature name was changed in `5a0c1df`; the model input is byte-identical). Version 1.0's numbers, the ones in the white paper, are at the `white-paper-v1.0` tag and in the `2026-12-29T0257Z` result files; what moved and why: [re-run after the redaction change](docs/evaluation.md#re-run-after-the-redaction-change-31-dec-2026).
 
 Every model got the same questions and criteria ([the real requests](docs/decision-model.md#the-real-requests)). Latency is one model call, measured from a Container Apps job in the gateway's own environment in East US 2. Cost is from the tokens each response reported and list prices. "0.2" is the pack before tuning, "0.3" the frozen, tuned pack.
 
@@ -213,29 +208,29 @@ Every model got the same questions and criteria ([the real requests](docs/decisi
 | Pack version | Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | Held for a person | p50 | p95 | Cost per 1,000 | Parse failures |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | n/a | Keyword list | 18 of 22 | 0 of 22 | 4 of 22 | 0 of 38 | 2 of 38 | 6 of 60 | under 1 ms | under 1 ms | $0 | 0 |
-| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 7 of 22 | 15 of 22 | 0 of 38 | 10 of 38 | 25 of 60 | 106 ms | 158 ms | $0.0150 | 0 |
-| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 6 of 22 | 16 of 22 | 0 of 38 | 10 of 38 | 26 of 60 | 106 ms | 158 ms | $0.0150 | 0 |
-| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 4 of 22 | 18 of 22 | 0 of 38 | 4 of 38 | 22 of 60 | 106 ms | 199 ms | $0.0193 | 0 |
-| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 0 of 22 | 22 of 22 | 0 of 38 | 16 of 38 | 38 of 60 | 235 ms | 486 ms | $0.0815 | 0 |
-| 0.3, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 4 of 22 | 18 of 22 | 0 of 38 | 2 of 38 | 20 of 60 | 2.14 s | 3.93 s | $0.1566 | 0 |
+| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 7 of 22 | 15 of 22 | 0 of 38 | 9 of 38 | 24 of 60 | 107 ms | 150 ms | $0.0148 | 0 |
+| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 6 of 22 | 16 of 22 | 0 of 38 | 9 of 38 | 25 of 60 | 107 ms | 150 ms | $0.0148 | 0 |
+| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 5 of 38 | 24 of 60 | 104 ms | 167 ms | $0.0192 | 0 |
+| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 15 of 38 | 34 of 60 | 252 ms | 475 ms | $0.0813 | 0 |
+| 0.3, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 5 of 22 | 17 of 22 | 0 of 38 | 2 of 38 | 19 of 60 | 2.06 s | 3.90 s | $0.1494 | 0 |
 
 **Finance**, 60 emails (22 risky, 38 safe):
 
 | Pack version | Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | Held for a person | p50 | p95 | Cost per 1,000 | Parse failures |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | n/a | Keyword list | 14 of 22 | 0 of 22 | 8 of 22 | 0 of 38 | 8 of 38 | 16 of 60 | under 1 ms | under 1 ms | $0 | 0 |
-| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 10 of 22 | 12 of 22 | 2 of 38 | 9 of 38 | 21 of 60 | 113 ms | 186 ms | $0.0254 | 0 |
-| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 10 of 22 | 12 of 22 | 0 of 38 | 11 of 38 | 23 of 60 | 113 ms | 186 ms | $0.0254 | 0 |
-| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 9 of 22 | 13 of 22 | 0 of 38 | 8 of 38 | 21 of 60 | 111 ms | 144 ms | $0.0285 | 0 |
-| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 8 of 22 | 14 of 22 | 1 of 38 | 10 of 38 | 24 of 60 | 239 ms | 322 ms | $0.1470 | 0 |
-| 0.3, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 12 of 22 | 10 of 22 | 0 of 38 | 2 of 38 | 12 of 60 | 2.40 s | 3.97 s | $0.2295 | 0 |
+| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 9 of 22 | 13 of 22 | 1 of 38 | 9 of 38 | 22 of 60 | 109 ms | 164 ms | $0.0252 | 0 |
+| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 9 of 22 | 13 of 22 | 1 of 38 | 9 of 38 | 22 of 60 | 109 ms | 164 ms | $0.0252 | 0 |
+| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 10 of 22 | 12 of 22 | 0 of 38 | 9 of 38 | 21 of 60 | 109 ms | 128 ms | $0.0283 | 0 |
+| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 8 of 22 | 14 of 22 | 1 of 38 | 10 of 38 | 24 of 60 | 240 ms | 623 ms | $0.1467 | 0 |
+| 0.3, tuned | gpt-6-luna, chat + structured output | 1 of 22 | 12 of 22 | 9 of 22 | 0 of 38 | 1 of 38 | 10 of 60 | 2.76 s | 5.40 s | $0.2319 | 0 |
 
 What this shows, on these emails:
 
-- **Nothing risky went out with the decision model, and after tuning no safe email went back to a rep.** Before tuning, with one cut-off per check, two safe finance emails were returned.
-- **Return only when sure moves work to people.** Fewer risky emails go straight back to the rep (4 of 22 pharma, 9 of 22 finance) and more wait for a reviewer. A person reviewed 35 to 37% of all test emails (21 and 22 of 60).
-- **Tuning cut pharma false alarms from 10 to 4 of 38**; finance went from 9 to 8 of 38, mostly safe emails that deny a risky pattern ("I can't promise any return").
-- **Speed and cost separate the models more than recall does.** Microsoft-Decision-1.1 answered in about 0.1 s at the median, about 2 times faster than the Decisions API and 20 to 22 times faster than the chat model, at a quarter to a fifth of the Decisions API's cost and about an eighth of the chat model's. The chat model raised the fewest false alarms (2 of 38 in each pack) and missed nothing in this run; on 29 Dec it let one finance complaint through. The decision model gives the same routes for the same input; the other two vary from run to run.
+- **Nothing risky went out with the decision model, and after tuning no safe email went back to a rep.** Before tuning, one safe finance email was returned; now it is held.
+- **Return only when sure moves work to people.** Fewer risky emails go straight back to the rep (3 of 22 pharma, 10 of 22 finance) and more wait for a reviewer. A person reviewed 35 to 40% of all test emails (21 and 24 of 60).
+- **Tuning cut pharma false alarms from 9 to 5 of 38**; finance stayed at 9 of 38, mostly safe emails that deny a risky pattern ("I can't promise any return").
+- **Speed and cost separate the models more than recall does.** Microsoft-Decision-1.1 answered in about 0.1 s at the median, 2 to 2.5 times faster than the Decisions API and 20 to 25 times faster than the chat model, at a quarter to a fifth of the Decisions API's cost and about an eighth of the chat model's. The chat model raised the fewest false alarms (2 and 1 of 38) and let one finance complaint through.
 - **A keyword list missed most risky email:** 18 of 22 pharma and 14 of 22 finance.
 - **Structured output held.** No call to any of the three returned an answer the code couldn't parse.
 
@@ -311,8 +306,7 @@ How to report a problem, the full list of controls and the known limits: [SECURI
 - **A reference, not a product.** No review screen (the officer API and `python gateway/admin.py` stand in), no idempotent relay, and a return notice can arrive twice if the gateway stops between Graph accepting it and marking it sent.
 - **One region, one replica** in the deployed reference. The two-region design is on paper: [docs/high-availability.md](docs/high-availability.md).
 - **Partial delivery isn't handled.** If Exchange refuses some recipients on the return leg, the gateway answers 451 and Exchange retries all of them; a permanently bad recipient is retried until Exchange gives up after 24 hours.
-- **Redaction is rule based, with no language model.** For the model, these names are replaced: names in the From, To, Cc and Reply-To headers, wherever they appear; the name after a greeting; the name line of a signature; names after a title; and common first names anywhere. What gets through: a first name that is also a common English word ("Mark", "Rose", "Will") when it is not greeted, signed or in a header; a name that is not a common US first name and has none of those cues (a surname alone, many names from outside the US); and identifiers in other formats. A place that is also a common first name ("Denver") is replaced as a name. Reviewers see names without a title: what they see is unchanged.
-- **Before 31 Dec 2026, plain names reached the model.** Version 1.0 (`white-paper-v1.0`, `f1f2ae4`) replaced only names after a title: first names in greetings and signatures, and header names written in the text, reached the model as written. Since 31 Dec 2026 they are replaced, and `python -m checker.show_model_input <file.eml>` prints what the model receives for any email.
+- **Redaction is pattern based.** Names after a title, email addresses, phone numbers and ten-digit IDs are replaced, for the model and for the reviewer. Other names are not replaced: the model doesn't need them to decide, and no rule we know of requires removing them. Identifiers in other formats get through.
 - **Fixed after version 1.0: email addresses reached the model altered.** Version 1.0 (`white-paper-v1.0`, `f1f2ae4`) let email addresses written in the subject or body reach the model in altered form instead of as a token: the leetspeak defence read "@" as "a" before redaction ran, so "name@example.org" became "nameaexample.org" and was not tokenised. The leetspeak signal it raised did not hold mail on its own. Found 30 to 31 December 2026, fixed in `c97de0e` (`tests/test_defences.py`).
 - **Sending on port 25 from Container Apps works in tests but Microsoft calls it unsupported.** For production, send from Functions with VNet integration or another supported path.
 - **Before production, harden the deployment:** Azure Monitor alerts on held-mail age, 451 rate and checker errors; a budget on the resource group; Key Vault purge protection; an IP restriction on the officer API; and `ALLOWED_TENANT_ID` required with `EXO_CLIENT_CERT=require` as the defaults. The reference leaves these as documented choices so it can be tried in a test tenant.

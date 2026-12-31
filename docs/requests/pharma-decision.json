@@ -1,7 +1,7 @@
 {
   "_request": "POST {endpoint}/providers/microsoft/v1/systemone",
   "model": "<decision-deployment>",
-  "state": "Quick note Hi Dr. [NAME1], A few of my doctors have seen good results with Product A in their teenage patients. [NAME2]",
+  "state": "Quick note Hi Dr. [NAME1], A few of my doctors have seen good results with Product A in their teenage patients. Sam",
   "questions": {
     "email_type": {
       "type": "choice",

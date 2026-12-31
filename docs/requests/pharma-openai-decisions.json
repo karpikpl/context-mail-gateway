@@ -1,7 +1,7 @@
 {
   "_request": "POST {endpoint}/openai/v1/decisions",
   "model": "<gpt-6-luna-deployment>",
-  "input": "Quick note Hi Dr. [NAME1], A few of my doctors have seen good results with Product A in their teenage patients. [NAME2]",
+  "input": "Quick note Hi Dr. [NAME1], A few of my doctors have seen good results with Product A in their teenage patients. Sam",
   "questions": [
     {
       "type": "choice",

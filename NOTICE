@@ -3,32 +3,3 @@ Copyright 2026 Piotr Karpala
 
 This product includes software licensed under the Apache License, Version 2.0.
 Images in images/ were generated with an AI image model from the prompts in images/PROMPTS.md.
-
-Third-party data in checker/data/, used to find names before the model call:
-
-checker/data/first_names.txt
-  First names from the US Social Security Administration's national baby
-  names data: every name in the top 1,000 for any year from 1900 to 2008,
-  as republished at https://github.com/hadley/data-baby-names
-  (baby-names.csv). A work of the US federal government, not subject to
-  copyright in the United States (17 U.S.C. 105).
-
-checker/data/common_words.txt
-  The lower-case words of SCOWL (Spell Checker Oriented Word Lists),
-  release 2020.12.07, english-words and american-words, sizes 10 and 20,
-  http://wordlist.aspell.net/. Those sizes draw on the Moby Words II
-  package and Brian Kelk's "UK English Wordlist with Frequency
-  Classification", both in the public domain.
-
-    Copyright 2000-2018 by Kevin Atkinson
-
-    Permission to use, copy, modify, distribute and sell these word
-    lists, the associated scripts, the output created from the scripts,
-    and its documentation for any purpose is hereby granted without fee,
-    provided that the above copyright notice appears in all copies and
-    that both that copyright notice and this permission notice appear in
-    supporting documentation. Kevin Atkinson makes no representations
-    about the suitability of this array for any purpose. It is provided
-    "as is" without express or implied warranty.
-
-checker/data/build_lists.py rebuilds both files from those sources.

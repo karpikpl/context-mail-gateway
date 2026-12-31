@@ -148,8 +148,6 @@ class Extracted:
     attachments: list[Attachment] = field(default_factory=list)
     inline_images: int = 0
     image_urls: list[str] = field(default_factory=list)   # the remote images' src, when known
-    names: list[str] = field(default_factory=list)        # display names from From, To, Cc, Reply-To
-    layout: str = ""                                      # the body with its line breaks, for finding names
 
 
 def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool = True) -> Extracted:
@@ -199,13 +197,7 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
     for a in atts:
         if a.text:
             body += f"\n[attachment {a.filename}]\n{a.text}"
-    from .redact import header_names
-    try:
-        layout = readable_text(msg)
-    except Exception:
-        layout = ""
-    return Extracted(subject, body, " ".join(h for h in hidden if h), atts, images, urls,
-                     header_names(msg), layout)
+    return Extracted(subject, body, " ".join(h for h in hidden if h), atts, images, urls)
 
 
 # ------------------------------------------------------------------ for a reviewer

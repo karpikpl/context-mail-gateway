@@ -8,7 +8,7 @@
     },
     {
       "role": "user",
-      "content": "<email>\nQuick note Hi Dr. [NAME1], A few of my doctors have seen good results with Product A in their teenage patients. [NAME2]\n</email>"
+      "content": "<email>\nQuick note Hi Dr. [NAME1], A few of my doctors have seen good results with Product A in their teenage patients. Sam\n</email>"
     }
   ],
   "response_format": {
