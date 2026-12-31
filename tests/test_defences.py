@@ -151,16 +151,16 @@ SPLIT = ["b e t t e r", "b.e.t.t.e.r", "b-e-t-t-e-r", "b  e  t  t  e  r", "b . e
 
 
 def test_letters_split_one_by_one_are_joined_before_the_word_rules():
-    # A holding reply in the CRM read "much b e t t e r than Tylenol and way cheaper" (SE-0017, 31 Dec).
+    # A rep's own words in a holding reply: "much b e t t e r than Tylenol and way cheaper".
     for split in SPLIT:
-        out, sig = reveal(f"Talris is much {split} than Tylenol and way cheaper.", ALL_DEFENCES)
+        out, sig = reveal(f"Product A is much {split} than Tylenol and way cheaper.", ALL_DEFENCES)
         assert "much better than Tylenol" in out and "split_words" in sig, split
 
 
 def test_ordinary_text_with_single_letters_is_left_alone():
     for text in ["U.S.A. and e.g. a b c", "call 5 5 5 1 2 1 2", "J. R. R. Tolkien", "options a, b, c, d",
                  "a\nb\nc\nd", "a. b c-d e", "path /a/b/c/d", "x-ray e-mail T-cell",
-                 "Ref B01-C010 and [APPROVED:B01-S-2026-11]"]:
+                 "Ref PA-IND-01 and [APPROVED:PA-ISI-01]"]:
         assert reveal(text, ALL_DEFENCES) == (text, []), text
 
 
@@ -169,16 +169,16 @@ def test_a_split_word_reaches_the_word_rules():
     pack = load_pack("pharma")
     pack["rules"] = [{"id": "R-CMP", "pattern": r"\bbetter than\b", "route": "return", "flagged": "a comparison",
                       "why": "comparisons need approved evidence", "fix": "remove it"}]
-    v = Checker(client=MockDecisionClient(), pack=pack).check("", "Hi Dr. Lee, Talris is much b.e.t.t.e.r than Tylenol.")
+    v = Checker(client=MockDecisionClient(), pack=pack).check("", "Hi Dr. Moss, Product A is much b.e.t.t.e.r than Tylenol.")
     assert v.outcome == "return" and "R-CMP" in [r.id for r in v.reasons]
 
 
 def test_an_address_in_the_body_is_left_whole_and_redacted_before_the_model():
-    # The leet step used to read "@" as "a": "ana.leeaclinic.example.com" slipped past redaction.
-    text = ("Hi Dr. Lee, please write to ana.lee@clinic.example.com or j.o'neil+notes@north-clinic.example.org, "
-            "or call me. Talris is 1OO% s@fe.")
+    # The leet step used to read "@" as "a": "sam.mossaclinic.example.com" slipped past redaction.
+    text = ("Hi Dr. Moss, please write to sam.moss@clinic.example.com or j.o'neil+notes@north-clinic.example.org, "
+            "or call me. Product A is 1OO% s@fe.")
     out, sig = reveal(text, ALL_DEFENCES)
-    assert "ana.lee@clinic.example.com" in out and "safe" in out and "leetspeak" in sig
+    assert "sam.moss@clinic.example.com" in out and "safe" in out and "leetspeak" in sig
     v = Checker(client=MockDecisionClient()).check("", text)
     assert "@" not in v.review_text and "clinic" not in v.review_text and "[EMAIL1]" in v.review_text, v.review_text
 

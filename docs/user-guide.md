@@ -31,7 +31,9 @@ Some things are always held for a person, without a model call: hidden text, fil
 
 ## Reviewers (compliance officers)
 
-A reviewer sees a held email as **redacted text**, the same text the model read: names with a title, email addresses, phone numbers and ten-digit IDs are replaced by tokens. With it come the queue, when it arrived, how many recipients and the reasons (what was flagged and why). No sender or recipient addresses.
+A reviewer sees a held email as **redacted text**: names with a title, email addresses, phone numbers and ten-digit IDs are replaced by tokens. With it come the queue, when it arrived and the reasons (what was flagged, why, and what the rep should change). Who it is from and to depends on where the reviewer reads it: through the [officer API](officer-api.md), which a CRM or review screen calls with the `Holds.Review` role, the reviewer also sees the sender's address and the recipients' names and addresses, because that role can release the email to them; the command line (`list`) gives only how many recipients.
+
+The model never sees an address. It reads the same redacted text, with the email addresses in the subject and body already replaced by tokens, and it is never given the sender's or the recipients' addresses.
 
 | Action | What it does |
 | --- | --- |

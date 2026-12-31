@@ -54,7 +54,7 @@ What is waiting, oldest first.
       "pack_version": "0.3",
       "sender": "rep@<your-domain>",
       "recipients": {"count": 1, "domains": ["<doctor-domain>"],
-                     "to": [{"name": "Dr. Ana Lee", "address": "ana.lee@<doctor-domain>"}], "cc": [], "other": []},
+                     "to": [{"name": "Dr. Ana Moss", "address": "ana.moss@<doctor-domain>"}], "cc": [], "other": []},
       "reasons": [
         {"source": "model", "rule": "email_type", "rules": ["email_type", "offers_value"], "route": "hold_compliance",
          "title": "An offer of something of value",

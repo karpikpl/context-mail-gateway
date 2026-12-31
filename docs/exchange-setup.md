@@ -210,10 +210,13 @@ The outbound connector is the only intended client, and three checks stand betwe
 
 ## What passed in the test tenant
 
-All with test mailboxes only, in a test tenant (28 Dec 2026), against a diagnostic listener rather than this gateway:
+30 Dec 2026, Exchange Online test tenant, test mailboxes only: this gateway, deployed from this repo with a private pack, in one automated run of six scenes. Mail was submitted the way Outlook submits it and routed by a transport rule; the recipients were in a second test tenant.
 
-- Exchange Online connected to the listener on 25, validated its public certificate and negotiated TLS 1.3.
-- A real message from a test mailbox matched a test rule, went to the listener and back, and was delivered to an outside mailbox.
-- A reject test: the listener answered `550 5.7.1 <text>`, Exchange failed the message and the sender received a non-delivery report whose error line was the listener's text.
+- Clean mail was checked and delivered to the recipient's Inbox in 12.8 s.
+- Mail offering something of value was held and visible to a reviewer through the [officer API](officer-api.md).
+- A held email released through the officer API was delivered to the recipient's Inbox in 6.6 s, DKIM passing.
+- A held email returned with a reason produced a branded notice in the sender's Inbox in 7.6 s.
+- A branded email with approved claims, safety text and approved images was delivered in 11.0 s.
+- The same email with one changed image was held.
 
-The deployed gateway from this repo is handed to that project for the same tests: [exchange-handoff.md](exchange-handoff.md).
+Before the gateway was deployed (28 Dec 2026), a diagnostic listener in its place showed Exchange Online connecting on port 25, validating the public certificate and negotiating TLS 1.3, and a `550 5.7.1 <text>` answer reaching the sender as the error line of a non-delivery report. How the gateway is handed to an Exchange team: [exchange-handoff.md](exchange-handoff.md).

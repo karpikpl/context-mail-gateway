@@ -56,8 +56,8 @@ def main(argv: list[str]) -> int:
             print(json.dumps(review_view(h)))
         return 0
     if argv[0] == "archive" and len(argv) >= 2:
-        # Prints what a reviewer saw and the decision, never addresses or text
-        # beyond the redacted review text; the original stays in private storage.
+        # Prints what a reviewer saw through the officer API (redacted text, the
+        # sender and the recipients) and the decision; the original stays in private storage.
         from gateway.officer import hold_view, set_pack
         try:
             from checker.check import load_pack
