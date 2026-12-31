@@ -228,6 +228,13 @@ def hold_view(h: Held, full: bool = False, pack: dict | None = None) -> dict:
 
 # ------------------------------------------------------------------ the service
 
+def _is_not_found(e: Exception) -> bool:
+    """True when a hold store says "no such hold": KeyError (memory), FileNotFoundError (file) or
+    Azure's ResourceNotFoundError. Compared by class name because the Azure packages are optional
+    and are not imported in local mode."""
+    return type(e).__name__ in ("KeyError", "ResourceNotFoundError", "FileNotFoundError")
+
+
 class OfficerApi:
     """The operations, without HTTP. Each returns (status, body)."""
 
@@ -262,7 +269,7 @@ class OfficerApi:
         try:
             return self.store.get(hold_id)
         except Exception as e:
-            if type(e).__name__ in ("KeyError", "ResourceNotFoundError", "FileNotFoundError"):
+            if _is_not_found(e):
                 return None
             raise
 
