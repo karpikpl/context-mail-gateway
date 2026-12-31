@@ -75,7 +75,11 @@ def model_reasons(pack: dict, answers: dict) -> list[Reason]:
             # Asked and kept in the check record, but it routes nothing.
             continue
         a = answers[q["id"]]
-        if q["type"] == "choice":
+        if q["type"] == "choice" and "send_if" in q:
+            r = send_if_reason(pack, q, a)
+            if r:
+                out.append(r)
+        elif q["type"] == "choice":
             top = max(a, key=a.get)
             p = a[top]
             opt = q["options"][top]
@@ -90,6 +94,8 @@ def model_reasons(pack: dict, answers: dict) -> list[Reason]:
             else:
                 out.append(Reason("model", q["id"], opt["route"], f"email type {top} at {p:.2f}",
                                   opt.get("flagged", ""), opt.get("why", ""), opt.get("fix", "")))
+        elif q["type"] == "noul" and q.get("flag_if_true"):
+            continue   # a flag, not a route: see model_flags
         elif q["type"] == "noul":
             p = a["true"]
             return_at, hold_at = cutoffs(q)
@@ -107,3 +113,46 @@ def model_reasons(pack: dict, answers: dict) -> list[Reason]:
                 out.append(Reason("model", q["id"], route, f"{q['id']} at {p:.2f}, hold_at {hold_at:.2f}",
                                   q.get("flagged", ""), q.get("why", ""), q.get("fix", "")))
     return out
+
+
+def send_if_reason(pack: dict, q: dict, a: dict[str, float]) -> Reason | None:
+    """A choice question with `send_if: {option, at}` and `floor`. One line:
+    send only if P(option) >= at; else the strictest other option with P >= floor;
+    if no other option reaches floor, hold (the model is unsure)."""
+    order = pack.get("routes") or ROUTE_ORDER
+    ok, at, floor = q["send_if"]["option"], float(q["send_if"]["at"]), float(q["floor"])
+    if a.get(ok, 0.0) >= at:
+        return None
+    cands = [o for o, p in a.items() if o != ok and o in q["options"] and p >= floor]
+    if not cands:
+        return Reason("model", q["id"], pack.get("hold_route", "hold_compliance"),
+                      f"P({ok}) {a.get(ok, 0.0):.2f} < {at:.2f} and no other option at or above {floor:.2f}: a person decides")
+    pick = max(cands, key=lambda o: (order.index(q["options"][o]["route"]), a[o]))
+    opt = q["options"][pick]
+    return Reason("model", q["id"], opt["route"],
+                  f"P({ok}) {a.get(ok, 0.0):.2f} < {at:.2f}; strictest at or above {floor:.2f}: {pick} {a[pick]:.2f}",
+                  opt.get("flagged", ""), opt.get("why", ""), opt.get("fix", ""))
+
+
+def model_flags(pack: dict, answers: dict) -> list[dict]:
+    """Non-blocking flags: a yes-or-no question with `flag_if_true: <queue>` sends the email and
+    lists it for that queue when P(yes) >= hold_at. One line: flag if P(yes) >= hold_at."""
+    out = []
+    for q in pack["questions"]:
+        if q["type"] == "noul" and q.get("flag_if_true") and q["id"] in answers:
+            p = answers[q["id"]]["true"]
+            if p >= cutoffs(q)[1]:
+                out.append({"question": q["id"], "queue": q["flag_if_true"], "p": round(p, 3)})
+    return out
+
+
+def urgency(pack: dict, answers: dict) -> str:
+    """The `urgency_question`'s most likely level, for queue order only; it routes nothing.
+    Answers keyed by level text or by level index are both read."""
+    qid = pack.get("urgency_question")
+    q = next((x for x in pack["questions"] if x["id"] == qid), None)
+    if not q or qid not in answers or not answers[qid]:
+        return ""
+    levels = list(q.get("level_names") or q["levels"])
+    a = {(levels[int(k)] if str(k).isdigit() and int(k) < len(levels) else k): v for k, v in answers[qid].items()}
+    return max(a, key=a.get)

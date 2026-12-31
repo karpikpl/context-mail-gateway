@@ -395,11 +395,17 @@ class MockDecisionClient:
         ("medical_question", r"\b(your question|medical information|you asked)\b"),
         ("product_claim", r"\b(works (well|for (most|many|all|adults|patients|people))|safer?|effective|clears?|good results|well tolerated)\b"),
         ("approved_material", r"\[APPROVED"),
+        ("comparison", r"\b(better than|unlike|versus|vs\.?|beats|outperform\w*)\b"),
+        ("safety_minimised", r"\b(nothing to worry|just legal|boilerplate|very rare)\b"),
+        ("statement_about_medicine", r"\b(works (well|for (most|many|all|adults|patients|people))|safer?|effective|clears?"
+                                     r"|good results|well tolerated|with or without food)\b"),
     ]
     _FLAG_CUES = {
         "mentions_unapproved_use": r"\b(teen\w*|children|kids|pediatric|off[- ]label|higher dose|weekly instead|scalp|nails?)\b",
         "own_words_make_drug_claim": (r"\b(works (well|for (most|many|all|adults|patients|people))|safer?|effective|clears?"
                                       r"|good results|well tolerated|with or without food)\b"),
+        "answers_medical_question": r"\b(you asked|your question)\b.*\b(yes|no|it can|it is)\b",
+        "side_effect": r"\b(side effects?|rash|hospitali[sz]ed|reaction|adverse)\b",
         "offers_value": r"\b(dinner|lunch|gift|tickets?|honorari\w+|speaker|travel|gift card)\b",
         "promises_outcome": r"\b(guarantee\w*|can'?t lose|no risk|risk[- ]free|promise)\b",
         "omits_risk": r"\b(guarantee\w*|returned|up \d+%|safe bet)\b",
@@ -412,12 +418,18 @@ class MockDecisionClient:
             if q["type"] == "choice":
                 opts = list(q["options"])
                 hit = next((c for c, rx in self._TYPE_CUES if c in opts and re.search(rx, state, re.I)), None)
-                top = hit or "logistics"
+                fallback = (q.get("send_if") or {}).get("option", "logistics")
+                top = hit or (fallback if fallback in opts else opts[0])
                 # A cue match is "fairly sure", no cue is "unsure", so the
                 # accept threshold has something to do in mock runs.
                 p_top = 0.95 if hit else 0.75
                 rest = (1 - p_top) / (len(opts) - 1)
                 out[q["id"]] = {o: (p_top if o == top else rest) for o in opts}
+            elif q["type"] == "score":
+                # Urgency-like levels: the top level for "today" or "tomorrow", else the lowest.
+                levels = list(q.get("level_names") or q["levels"])
+                top = levels[-1] if re.search(r"\b(today|tonight|tomorrow)\b", state, re.I) else levels[0]
+                out[q["id"]] = {lv: (0.85 if lv == top else 0.15 / (len(levels) - 1)) for lv in levels}
             elif q["type"] == "noul":
                 rx = self._FLAG_CUES.get(q["id"])
                 p = 0.97 if rx and re.search(rx, state, re.I) else 0.05

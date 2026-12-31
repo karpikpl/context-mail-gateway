@@ -26,9 +26,10 @@ def pack(**extra) -> dict:
 def test_the_model_reads_json_with_the_blocks_and_the_senders_words(spy):
     v = Checker(client=spy, pack=pack()).check("Material", f"Hi Dr. Moss,\n{IND}\n{ISI}\nSee you Monday.")
     state = json.loads(spy.calls[0])
-    assert state["approved_blocks"] == [{"id": "PA-IND-01", "kind": "claim", "drug": "Product A"},
-                                        {"id": "PA-ISI-01", "kind": "safety", "drug": "Product A"}]
-    words = state["sender_text"]
+    assert list(state) == ["how_to_read", "recipient", "medicines", "rep_own_words"]
+    assert state["recipient"] == "external" and "external recipient" in state["how_to_read"]
+    assert state["medicines"] == {"Product A": {"claims": ["PA-IND-01"], "safety_included": True, "pi_link": None}}
+    words = state["rep_own_words"]
     assert "[APPROVED CLAIM PA-IND-01 \u00b7 Product A]" in words and "[APPROVED SAFETY PA-ISI-01 \u00b7 Product A]" in words
     assert IND not in words and "Moss" not in words and "See you Monday." in words
     assert "context_previous_message" not in state
@@ -42,10 +43,9 @@ def test_the_previous_message_is_context_only_and_older_ones_are_left_out(spy):
             "> On Sun, 6 Dec 2026 at 09:00, Sam Rivera <sam@rep.example> wrote:\n>> An older message.\n")
     Checker(client=spy, pack=pack()).check("Re: question", body)
     state = json.loads(spy.calls[0])
-    assert "teenagers" not in state["sender_text"] and "Thursday works." in state["sender_text"]
+    assert "teenagers" not in state["rep_own_words"] and "Thursday works." in state["rep_own_words"]
     ctx = state["context_previous_message"]
-    assert ctx["note"] == "context only, do not judge"
-    assert "teenagers" in ctx["text"] and "older message" not in ctx["text"]
+    assert "teenagers" in ctx and "older message" not in ctx
     assert "moss@" not in spy.calls[0]
 
 
@@ -65,13 +65,13 @@ def test_a_long_previous_message_is_capped():
 def test_a_block_without_a_known_medicine_has_none(spy):
     Checker(client=spy, pack=pack(block_drugs={})).check("", f"{IND}\n{ISI}")
     state = json.loads(spy.calls[0])
-    assert state["approved_blocks"][0]["drug"] is None and "[APPROVED CLAIM PA-IND-01]" in state["sender_text"]
+    assert list(state["medicines"]) == ["medicine not known"] and "[APPROVED CLAIM PA-IND-01]" in state["rep_own_words"]
 
 
 def test_a_blocks_own_medicine_wins_over_the_packs_map(spy):
     blocks = [Block(b.id, b.kind, b.text, b.name, "Brand A") for b in BLOCKS]
     Checker(client=spy, pack=pack(), blocks=blocks).check("", f"{IND}\n{ISI}")
-    assert json.loads(spy.calls[0])["approved_blocks"][0]["drug"] == "Brand A"
+    assert list(json.loads(spy.calls[0])["medicines"]) == ["Brand A"]
 
 
 def test_without_the_switch_the_model_reads_plain_text_as_before(spy):
@@ -123,4 +123,89 @@ def test_a_yes_or_no_question_sends_its_criteria():
 def test_the_check_record_keeps_no_model_state(spy):
     v = Checker(client=spy, pack=pack()).check("", "Dr. Moss, Product A works for most adults.")
     rec = json.dumps(v.record())
-    assert "works for most" not in rec and "sender_text" not in rec
+    assert "works for most" not in rec and "rep_own_words" not in rec
+
+
+# -- Design of 31 Dec: required text per medicine, routing math, flags, urgency
+
+def test_a_claim_without_its_medicines_safety_text_goes_back(spy):
+    v = Checker(client=spy, pack=pack()).check("", f"Hi,\n{IND}\nThanks")
+    r = next(r for r in v.reasons if r.id == "required-text")
+    assert r.route == "return" and "Product A" in r.text and "safety information" in r.text
+
+
+def test_safety_text_for_another_medicine_does_not_count(spy):
+    blocks = [*BLOCKS, PB_ISI]
+    p = pack(block_drugs={"PA-IND-01": "Product A", "PA-ISI-01": "Product A", "PB-ISI-01": "Product B"})
+    v = Checker(client=spy, pack=p, blocks=blocks).check("", f"Hi,\n{IND}\n{PB_ISI.text}\nThanks")
+    assert any(r.id == "required-text" and "Product A" in r.text for r in v.reasons)
+
+
+def test_the_pi_link_is_required_when_the_pack_names_one_and_order_does_not_matter(spy):
+    p = pack(pi_links={"Product A": "https://example.com/pi/product-a"})
+    v = Checker(client=spy, pack=p).check("", f"Hi,\n{ISI}\n{IND}\nThanks")
+    assert any(r.id == "required-text" and "prescribing information link" in r.text for r in v.reasons)
+    v = Checker(client=spy, pack=p).check("", f"Full PI: https://example.com/pi/product-a\n{ISI}\n{IND}")
+    assert not any(r.id == "required-text" for r in v.reasons)
+    assert json.loads(spy.calls[-1])["medicines"]["Product A"]["pi_link"] is True
+
+
+def test_a_hidden_pi_link_does_not_count():
+    from email.message import EmailMessage
+    from checker.model import MockDecisionClient
+    p = pack(pi_links={"Product A": "https://example.com/pi/product-a"})
+    msg = EmailMessage()
+    msg["Subject"] = "Product A"
+    msg.set_content(f"{IND}\n{ISI}")
+    msg.add_alternative(f"<p>{IND}</p><p>{ISI}</p><a style='display:none' href='https://example.com/pi/product-a'>PI</a>",
+                        subtype="html")
+    v = Checker(client=MockDecisionClient(), pack=p).check_message(msg)
+    assert any(r.id == "required-text" and "prescribing information link" in r.text for r in v.reasons)
+
+
+OWN = {"id": "own_words", "type": "choice", "instructions": "x", "send_if": {"option": "none", "at": 0.7}, "floor": 0.2,
+       "options": {"none": {"criteria": "a", "route": "send"},
+                   "statement_about_medicine": {"criteria": "b", "route": "return"},
+                   "comparison": {"criteria": "c", "route": "hold_compliance"},
+                   "cannot_tell": {"criteria": "d", "route": "hold_compliance"}}}
+
+
+def _route(a: dict) -> str:
+    from checker.routing import final_route
+    p = {"routes": ["send", "return", "hold_medical_information", "hold_compliance"], "hold_route": "hold_compliance",
+         "questions": [OWN]}
+    return final_route(model_reasons(p, {"own_words": a}), p["routes"])
+
+
+def test_own_words_send_only_if_none_is_sure_else_the_strictest_option_over_the_floor():
+    assert _route({"none": 0.70, "statement_about_medicine": 0.2, "comparison": 0.05, "cannot_tell": 0.05}) == "send"
+    assert _route({"none": 0.30, "statement_about_medicine": 0.6, "comparison": 0.05, "cannot_tell": 0.05}) == "return"
+    assert _route({"none": 0.30, "statement_about_medicine": 0.45, "comparison": 0.25, "cannot_tell": 0.0}) == "hold_compliance"
+    assert _route({"none": 0.60, "statement_about_medicine": 0.15, "comparison": 0.15, "cannot_tell": 0.1}) == "hold_compliance"
+
+
+def test_a_flag_question_sends_and_lists_the_email_for_a_queue():
+    from checker.routing import model_flags
+    q = {"id": "offers_value", "type": "noul", "instructions": "x", "flag_if_true": "hold_compliance", "hold_at": 0.3}
+    p = {"questions": [q]}
+    assert model_reasons(p, {"offers_value": {"true": 0.9, "false": 0.1}}) == []
+    assert model_flags(p, {"offers_value": {"true": 0.9, "false": 0.1}}) == \
+        [{"question": "offers_value", "queue": "hold_compliance", "p": 0.9}]
+    assert model_flags(p, {"offers_value": {"true": 0.1, "false": 0.9}}) == []
+
+
+def test_urgency_is_the_most_likely_level_and_routes_nothing():
+    from checker.routing import urgency
+    q = {"id": "urgency", "type": "score", "instructions": "x", "levels": ["a", "b", "c", "d"],
+         "level_names": ["routine", "this week", "within 48 hours", "today"]}
+    p = {"urgency_question": "urgency", "questions": [q]}
+    assert urgency(p, {"urgency": {"routine": 0.1, "this week": 0.2, "within 48 hours": 0.1, "today": 0.6}}) == "today"
+    assert urgency(p, {"urgency": {"0": 0.7, "1": 0.1, "2": 0.1, "3": 0.1}}) == "routine"
+    assert model_reasons(p, {"urgency": {"0": 1.0}}) == []
+
+
+def test_the_event_date_is_read_by_code():
+    from checker.check import event_date
+    assert event_date("Can we meet next Thursday at noon?") == "next thursday"
+    assert event_date("Dinner on Jan 12 at 7") == "jan 12"
+    assert event_date("Thanks for your email.") == ""

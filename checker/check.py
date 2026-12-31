@@ -29,7 +29,7 @@ from . import approved, redact, rules
 from .extract import Extracted, extract
 from .model import DecisionClient, ModelUnavailable, ask_with_meta, client_from_env
 from .normalise import TEXT_DEFENCES, english_ratio, reveal, sentences
-from .routing import Reason, final_route, model_reasons, outcome, strictest
+from .routing import Reason, final_route, model_flags, model_reasons, outcome, strictest, urgency
 
 PACKS = Path(__file__).resolve().parent.parent / "packs"
 
@@ -57,6 +57,28 @@ _MARK = re.compile(r"\[APPROVED:([^\]]+)\]")
 
 # The previous message in a thread, as the model reads it in a structured state: context for what the
 # sender is answering, never judged. Verbatim (redacted), the first quoted message only, capped.
+# The default reading guide, sent once in the state as `how_to_read`; a pack's `state_guide` replaces it.
+STATE_GUIDE = ("One email a company sales rep is about to send to an external recipient (often a healthcare "
+               "professional or their staff). medicines lists each medicine whose approved text the email "
+               "carries: its approved claim IDs, whether its approved safety text and its prescribing-information "
+               "link are in the email. rep_own_words is the rep's whole text; each [APPROVED CLAIM id \u00b7 "
+               "medicine] or [APPROVED SAFETY id \u00b7 medicine] marker stands for approved wording already "
+               "checked word for word: never judge it, and it is not the rep's own words. "
+               "context_previous_message is the message the rep is replying to: context only, never judge it.")
+# A date or time the email names, for queue order next to the urgency answer: the first match.
+_EVENT_DATE = re.compile(
+    r"\b(today|tonight|tomorrow|this (?:morning|afternoon|evening|week)|next week|"
+    r"(?:next |this )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|"
+    r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?|"
+    r"\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*)\b", re.I)
+
+
+def event_date(text: str) -> str:
+    """The first date or day the text names ("Thursday", "Jan 12", "tomorrow"), lower case, or ""."""
+    m = _EVENT_DATE.search(text or "")
+    return m.group(1).lower() if m else ""
+
+
 CONTEXT_NOTE = "context only, do not judge"
 PREVIOUS_CHARS = int(os.environ.get("PREVIOUS_CHARS", "1500"))
 # Where the next earlier message starts inside quoted text, after whitespace is collapsed.
@@ -160,6 +182,12 @@ class Verdict:
     # Exactly what the model received (before chunking): review_text, or with a structured state
     # (the pack's `structured_state`) the JSON built from it. Not part of the check record.
     model_state: str = field(default="", repr=False)
+    # Non-blocking flags (a question with `flag_if_true`): the email is sent and listed for that queue.
+    flags: list[dict] = field(default_factory=list)
+    # Queue order only, never a route: the urgency answer ("safety" when a side effect is reported),
+    # and the first date or day the sender's own words name.
+    urgency: str = ""
+    event_date: str = ""
 
     def record(self) -> dict:
         """What the check record keeps: IDs, routes and scores. Never email text."""
@@ -252,11 +280,33 @@ class Checker:
                 out[b.id] = (b.kind, drug)
         return out
 
-    def _model_state(self, ap: approved.ApprovedResult, redacted: str, blocks: list[approved.Block]) -> tuple[str, list[str]]:
+    def _medicines(self, ap: approved.ApprovedResult, blocks: list[approved.Block], ex: Extracted | None) -> dict:
+        """Medicine to {claims, safety_included, pi_link}, from the approved blocks in the sender's own
+        text (code, not the model). pi_link: the pack's `pi_links` URL for that medicine is a visible link
+        or in the visible text; None when the pack names no link for it."""
+        info = self._kinds_and_drugs(blocks)
+        pi = {str(k): str(v).rstrip("/").lower() for k, v in (self.pack.get("pi_links") or {}).items()}
+        seen = " ".join([(ex.text if ex else "")] + [u for u in (ex.link_urls if ex else [])]).lower()
+        out: dict = {}
+        for i in ap.own:
+            kind, drug = info.get(i, ("", ""))
+            if kind not in ("claim", "safety"):
+                continue
+            m = out.setdefault(drug or "medicine not known",
+                               {"claims": [], "safety_included": False,
+                                "pi_link": (pi[drug] in seen) if drug in pi else None})
+            if kind == "claim":
+                m["claims"].append(i)
+            else:
+                m["safety_included"] = True
+        return out
+
+    def _model_state(self, ap: approved.ApprovedResult, redacted: str, blocks: list[approved.Block],
+                     ex: Extracted | None = None) -> tuple[str, list[str]]:
         """(the text a reviewer reads, the pieces the model reads). Plain packs: the redacted text, in
-        pieces only when it is too long. Structured: JSON with the approved blocks the email carries,
-        the sender's text with each block as a marker ("[APPROVED CLAIM <id> · <drug>]"), and the
-        previous message in the thread as context only (see `previous_message`)."""
+        pieces only when it is too long. Structured: JSON with the reading guide once, the recipient,
+        the medicines the email's approved text is about, the rep's own words with each block as a
+        marker ("[APPROVED CLAIM <id> · <drug>]"), and the previous message, context only."""
         if not self.structured:
             pieces = self._chunks(redacted) if "chunk" in self.defences else [redacted]
             return redacted, pieces
@@ -267,21 +317,36 @@ class Checker:
 
         own, _, quoted_text = redacted.partition(_QUOTE_SEP.strip("\n"))
         own, previous = rich(own.strip()), previous_message(rich(quoted_text.strip()))
-        listed = [{"id": i, "kind": info.get(i, ("", ""))[0], "drug": info.get(i, ("", ""))[1] or None}
-                  for i in ap.exact]
+        medicines = self._medicines(ap, blocks, ex)
         review = own + (f"\n\nPrevious message (context only):\n{previous}" if previous else "")
 
         def state(text: str) -> str:
-            d: dict = {"approved_blocks": listed, "sender_text": text}
+            d: dict = {"how_to_read": " ".join(str(self.pack.get("state_guide") or STATE_GUIDE).split()),
+                       "recipient": self.pack.get("recipient", "external"),
+                       "medicines": medicines, "rep_own_words": text}
             if previous:
-                d["context_previous_message"] = {"note": CONTEXT_NOTE, "text": previous}
+                d["context_previous_message"] = previous
             return json.dumps(d, ensure_ascii=False)
 
         whole = state(own)
         if "chunk" not in self.defences or len(whole) <= self.chunk_chars:
             return review, [whole]
-        # Too long for one call: the sender's text in pieces, each with the same context.
+        # Too long for one call: the rep's text in pieces, each with the same context.
         return review, [state(c) for c in self._chunks(own)]
+
+    def _missing_per_medicine(self, ap: approved.ApprovedResult, blocks: list[approved.Block], ex: Extracted) -> dict:
+        """Code, not the model: every medicine with an approved claim in the sender's own text needs its
+        own approved safety text and, when the pack names one, its prescribing-information link. Order
+        doesn't matter; hidden text doesn't count (the match runs on visible text). Medicine to what is missing."""
+        out = {}
+        for drug, m in self._medicines(ap, blocks, ex).items():
+            if not m["claims"]:
+                continue
+            what = ([] if m["safety_included"] else ["safety information"]) + \
+                   (["prescribing information link"] if m["pi_link"] is False else [])
+            if what:
+                out[drug] = what
+        return out
 
     def _redact(self, ap: approved.ApprovedResult, state: str) -> str:
         if not self.structured:
@@ -309,7 +374,7 @@ class Checker:
             redacted, mapping = redact.redact(state)
             return redacted, mapping, signals
         _redacted, mapping = redact.redact(ap.own_text + (_QUOTE_SEP + ap.quoted_text if ap.quoted_text else ""))
-        _review, pieces = self._model_state(ap, self._redact(ap, state), blocks)
+        _review, pieces = self._model_state(ap, self._redact(ap, state), blocks, ex)
         return pieces[0] if len(pieces) == 1 else "\n".join(pieces), mapping, signals
 
     def _check(self, ex: Extracted) -> Verdict:
@@ -353,7 +418,14 @@ class Checker:
                                       n.get("why", "each email is about one medicine, so its claims and its safety text "
                                             "stay together").format(**fill),
                                       n.get("fix", "send one email for each medicine").format(**fill)))
-        if ap.missing_safety:
+        missing = self._missing_per_medicine(ap, blocks, ex) if self.structured else None
+        for drug, what in (missing or {}).items():
+            n = notices.get("missing_required", {})
+            fill = {"drug": drug, "missing": " and ".join(what)}
+            reasons.append(Reason("approved", "required-text", "return", f"{drug}: claim without its {fill['missing']}",
+                                  n.get("flagged", "a claim for {drug} without its {missing}").format(**fill),
+                                  n.get("why", "").format(**fill), n.get("fix", "").format(**fill)))
+        if ap.missing_safety and missing is None:
             n = notices.get("missing_required", {})
             reasons.append(Reason("approved", "required-text", "return", "claim without the required text",
                                   n.get("flagged", "a claim without the required safety text"),
@@ -400,7 +472,7 @@ class Checker:
                                            "write in English, or ask Compliance to review the translation"))
         reasons += stage0
 
-        review_text, pieces = self._model_state(ap, self._redact(ap, state), blocks)
+        review_text, pieces = self._model_state(ap, self._redact(ap, state), blocks, ex)
         v = Verdict(outcome="send", route="send", approved_ids=ap.exact, signals=signals, approved_set=ap.source, quoted=ap.quoted,
                     withdrawn_ids=[h.block_id for h in ap.withdrawn],
                     pack=self.pack.get("pack", ""), pack_version=str(self.pack.get("version", "")),
@@ -424,6 +496,12 @@ class Checker:
                     v.answers, best = answers, rs
             v.model_called = True
             v.usage = usage
+            v.flags = model_flags(self.pack, v.answers)
+            v.urgency = urgency(self.pack, v.answers)
+        if self.structured:
+            v.event_date = event_date(ap.own_text)
+            if any(r.route == self.pack.get("safety_route") for r in reasons):
+                v.urgency = "safety"
             v.model_ms = int((time.monotonic() - m0) * 1000)
 
         v.reasons = _dedupe(reasons)

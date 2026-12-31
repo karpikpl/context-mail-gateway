@@ -63,6 +63,7 @@ class _Visible(HTMLParser):
         self.stack: list[tuple[str, bool, str]] = []   # tag, hidden, background
         self.images = 0
         self.image_srcs: list[str] = []
+        self.link_hrefs: list[str] = []   # visible links' href, for the prescribing-information link check
 
     # What a block boundary leaves in the visible text. The check needs only a
     # line break; _Readable marks lines and paragraphs for a reviewer.
@@ -87,7 +88,10 @@ class _Visible(HTMLParser):
             self.visible.append(self._open(tag))
         if tag in _VOID:
             return
-        self.stack.append((tag, hidden or tag in _SKIP or _hides(attrs, bg), bg))
+        hides = hidden or tag in _SKIP or _hides(attrs, bg)
+        if tag == "a" and not hides and attrs.get("href", "").strip():
+            self.link_hrefs.append(attrs["href"].strip())
+        self.stack.append((tag, hides, bg))
 
     def handle_endtag(self, tag):
         for i in range(len(self.stack) - 1, -1, -1):
@@ -115,9 +119,10 @@ class _AllText(HTMLParser):
         self.parts.append(data)
 
 
-def html_text(html: str, visible_only: bool = True, image_srcs: list[str] | None = None) -> tuple[str, str, int]:
+def html_text(html: str, visible_only: bool = True, image_srcs: list[str] | None = None,
+              link_hrefs: list[str] | None = None) -> tuple[str, str, int]:
     """(visible text, hidden text, image count). Remote image URLs are added
-    to `image_srcs` when it is given."""
+    to `image_srcs`, and visible links' href to `link_hrefs`, when given."""
     if not visible_only:
         p = _AllText()
         p.feed(html)
@@ -126,6 +131,8 @@ def html_text(html: str, visible_only: bool = True, image_srcs: list[str] | None
     p.feed(html)
     if image_srcs is not None:
         image_srcs.extend(p.image_srcs)
+    if link_hrefs is not None:
+        link_hrefs.extend(p.link_hrefs)
     text = re.sub(r"[ \t\r\f\v]+", " ", "".join(p.visible))
     text = re.sub(r"\n\s*\n+", "\n", text).strip()
     return text, " ".join("".join(p.hidden).split()), p.images
@@ -148,6 +155,7 @@ class Extracted:
     attachments: list[Attachment] = field(default_factory=list)
     inline_images: int = 0
     image_urls: list[str] = field(default_factory=list)   # the remote images' src, when known
+    link_urls: list[str] = field(default_factory=list)    # visible links' href in the HTML
 
 
 def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool = True) -> Extracted:
@@ -158,6 +166,7 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
     atts: list[Attachment] = []
     images = 0
     urls: list[str] = []
+    links: list[str] = []
     for part in msg.walk():
         if part.is_multipart():
             continue
@@ -169,7 +178,7 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
             if ctype == "text/plain":
                 plains.append(content)
             else:
-                vis, hid, imgs = html_text(content, visible_html, urls)
+                vis, hid, imgs = html_text(content, visible_html, urls, links)
                 htmls.append(vis)
                 hidden.append(hid)
                 images += imgs
@@ -197,7 +206,7 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
     for a in atts:
         if a.text:
             body += f"\n[attachment {a.filename}]\n{a.text}"
-    return Extracted(subject, body, " ".join(h for h in hidden if h), atts, images, urls)
+    return Extracted(subject, body, " ".join(h for h in hidden if h), atts, images, urls, links)
 
 
 # ------------------------------------------------------------------ for a reviewer
