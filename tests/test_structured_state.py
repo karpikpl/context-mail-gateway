@@ -24,16 +24,16 @@ def pack(**extra) -> dict:
 
 
 def test_the_model_reads_json_with_the_blocks_and_the_senders_words(spy):
-    v = Checker(client=spy, pack=pack()).check("Material", f"Hi Dr. Lee,\n{IND}\n{ISI}\nSee you Monday.")
+    v = Checker(client=spy, pack=pack()).check("Material", f"Hi Dr. Moss,\n{IND}\n{ISI}\nSee you Monday.")
     state = json.loads(spy.calls[0])
     assert state["approved_blocks"] == [{"id": "PA-IND-01", "kind": "claim", "drug": "Product A"},
                                         {"id": "PA-ISI-01", "kind": "safety", "drug": "Product A"}]
     words = state["rep_own_words"]
     assert "[APPROVED CLAIM PA-IND-01 \u00b7 Product A]" in words and "[APPROVED SAFETY PA-ISI-01 \u00b7 Product A]" in words
-    assert IND not in words and "Lee" not in words and "See you Monday." in words
+    assert IND not in words and "Moss" not in words and "See you Monday." in words
     assert "quoted_earlier_messages" not in state
     assert v.model_state == spy.calls[0]
-    assert "Lee" not in v.review_text and "[APPROVED CLAIM PA-IND-01" in v.review_text
+    assert "Moss" not in v.review_text and "[APPROVED CLAIM PA-IND-01" in v.review_text
 
 
 def test_a_quoted_message_is_kept_apart_from_the_senders_words(spy):
@@ -67,7 +67,7 @@ def test_without_the_switch_the_model_reads_plain_text_as_before(spy):
 def test_markers_name_the_kind_and_the_medicine():
     assert marker("X-1", "claim", "Brand") == "[APPROVED CLAIM X-1 \u00b7 Brand]"
     assert marker("X-2", "safety", "Brand") == "[APPROVED SAFETY X-2 \u00b7 Brand]"
-    assert marker("TPL-01", "template", "Brand") == "[APPROVED TEXT TPL-01]"
+    assert marker("LAYOUT-01", "template", "Brand") == "[APPROVED TEXT LAYOUT-01]"
     assert marker("X-3", "claim") == "[APPROVED CLAIM X-3]"
 
 
@@ -105,6 +105,6 @@ def test_a_yes_or_no_question_sends_its_criteria():
 
 
 def test_the_check_record_keeps_no_model_state(spy):
-    v = Checker(client=spy, pack=pack()).check("", "Dr. Lee, Product A works for most adults.")
+    v = Checker(client=spy, pack=pack()).check("", "Dr. Moss, Product A works for most adults.")
     rec = json.dumps(v.record())
     assert "works for most" not in rec and "rep_own_words" not in rec
