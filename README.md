@@ -267,6 +267,7 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 | Page | What |
 | --- | --- |
 | [docs/user-guide.md](docs/user-guide.md) | What senders, reviewers, recipients and Exchange admins see and do |
+| [docs/code-tour.md](docs/code-tour.md) | The code in the order an email meets it, two emails end to end, every setting, and the questions a reviewer asks, each with file and line |
 | [docs/operator-guide.md](docs/operator-guide.md) | Order of work, settings, identities and permissions, failure behaviour, reset and remove |
 | [docs/scenarios.md](docs/scenarios.md) | Sample scenarios with the test or measurement that proves each one |
 | [docs/evaluation.md](docs/evaluation.md) | Data, routing rule, tuning log, test-set tables, sensitivity to wording, how to run it |
@@ -281,6 +282,7 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 | [infra/README.md](infra/README.md) | What each infrastructure file makes |
 | [SECURITY.md](SECURITY.md) | How to report a problem, what the design defends against, known limits |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Set up, the checks CI runs, the rules a change must keep |
+| [AGENTS.md](AGENTS.md) | For coding agents: build, test, the rules, and the seven skills in `.claude/skills/` |
 
 ## Repo map
 
