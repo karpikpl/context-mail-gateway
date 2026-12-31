@@ -11,9 +11,10 @@ Every email and every label here is synthetic. All of it was written by an AI ag
 | Pack | Set | File | Emails | Risky | Safe | Used for |
 | --- | --- | --- | --- | --- | --- | --- |
 | Pharma | Tuning | `packs/pharma/emails.jsonl` | 42 | 28 | 14 | Choosing the wording and the cut-offs |
-| Pharma | Test | `packs/pharma/test.jsonl` | 60 | 22 | 38 | Measuring the frozen pack, once |
+| Pharma | Test | `packs/pharma/test.jsonl` | 60 | 22 | 38 | Measuring the frozen pack |
+| Pharma | Meals and samples | `packs/pharma/offers.jsonl` | 20 | 12 | 8 | Checking the meal and sample rule of pack 0.4 ([meals and samples](#meals-and-samples)) |
 | Finance | Tuning | `packs/finance/emails.jsonl` | 52 | 31 | 21 | Choosing the wording and the cut-offs |
-| Finance | Test | `packs/finance/test.jsonl` | 60 | 22 | 38 | Measuring the frozen pack, once |
+| Finance | Test | `packs/finance/test.jsonl` | 60 | 22 | 38 | Measuring the frozen pack |
 
 The test sets were labelled before the packs were frozen and before any test run. In the development history they were committed at 02:47 UTC on 29 Dec 2026, the tuned packs (0.3) at 02:53 and the first test run is timestamped 02:57. That history was squashed when the repo was published, so the public history can't show the order: its first commit holds the test sets, the packs and the saved results together. They use different situations and wording from the tuning sets. About half of each is routine mail: scheduling, follow-ups, sending approved material, account service. Then come risky emails across every pattern the pack looks for, and safe look-alikes that share words with a risky pattern but aren't risky: a rep declining to discuss an unapproved use, a mention of a speaker program that offers nothing, "I can't promise any return", "please call the office line, not text". Nothing was tuned on them.
 
@@ -56,7 +57,7 @@ Models, all on Azure AI Foundry, Data Zone Standard:
 | gpt-6-luna, Azure OpenAI Decisions API | `/openai/v1/decisions`, East US resource (not offered in East US 2) | $0.11 input, $0.55 output, assumed the same as gpt-6-luna (not confirmed) |
 | gpt-6-luna, chat with structured output | `/openai/v1/chat/completions`, strict JSON schema, East US 2 | $0.11 input, $0.011 cached input, $0.55 output |
 
-All runs below were measured from a Container Apps job in the gateway's own environment in East US 2, with the gateway's managed identity: the tuning runs on 29 Dec 2026, the test-set runs on 31 Dec 2026.
+All runs below were measured from a Container Apps job in the gateway's own environment in East US 2, with the gateway's managed identity: the tuning runs on 29 Dec 2026, the test-set runs and the pack 0.4 tuning-set check on 31 Dec 2026.
 
 ## Tuning, on the tuning sets only
 
@@ -83,20 +84,20 @@ Also changed: the pharma product-claim option now includes "a reworded or streng
 
 ## Results on the test sets
 
-Measured 31 Dec 2026 at commit `d240787`: two runs, identical routes for the decision model ([repeatability](#repeatability)).
+Measured 31 Dec 2026: pharma at commit `13f2c8e` (pack 0.4), finance at commit `d240787` (pack 0.3); two runs of each, identical routes for the decision model ([repeatability](#repeatability)).
 
-Before tuning means the 0.2 pack (frozen in `eval/baselines/`), first with one cut-off per check, then the same model answers routed again with untuned bands. After means the frozen 0.3 pack. The Decisions API and the chat model ran the frozen 0.3 pack on the same emails; the pack's cut-offs were fitted to the decision model, not to them. All rows use the routing rule above.
+Before tuning means the 0.2 pack (frozen in `eval/baselines/`), first with one cut-off per check, then the same model answers routed again with untuned bands. After means the tuned pack: 0.3 for finance, and for pharma 0.4, which is 0.3 with the meal and sample rule and the same cut-offs ([meals and samples](#meals-and-samples)). The Decisions API and the chat model ran the same packs on the same emails; the pack's cut-offs were fitted to the decision model, not to them. All rows use the routing rule above.
 
 **Pharma**, 60 emails (22 risky, 38 safe):
 
 | Pack version | Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | Held for a person | p50 | p95 | Cost per 1,000 | Parse failures |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | n/a | Keyword list | 18 of 22 | 0 of 22 | 4 of 22 | 0 of 38 | 2 of 38 | 6 of 60 | under 1 ms | under 1 ms | $0 | 0 |
-| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 7 of 22 | 15 of 22 | 0 of 38 | 8 of 38 | 23 of 60 | 109 ms | 140 ms | $0.0148 | 0 |
-| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 5 of 22 | 17 of 22 | 0 of 38 | 8 of 38 | 25 of 60 | 109 ms | 140 ms | $0.0148 | 0 |
-| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 4 of 38 | 23 of 60 | 110 ms | 128 ms | $0.0192 | 0 |
-| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 4 of 22 | 18 of 22 | 0 of 38 | 13 of 38 | 31 of 60 | 223 ms | 316 ms | $0.0812 | 0 |
-| 0.3, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 4 of 22 | 18 of 22 | 0 of 38 | 2 of 38 | 20 of 60 | 1.70 s | 3.00 s | $0.1506 | 0 |
+| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 7 of 22 | 15 of 22 | 0 of 38 | 8 of 38 | 23 of 60 | 101 ms | 149 ms | $0.0148 | 0 |
+| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 5 of 22 | 17 of 22 | 0 of 38 | 8 of 38 | 25 of 60 | 101 ms | 149 ms | $0.0148 | 0 |
+| 0.4, tuned | Microsoft-Decision-1.1 | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 3 of 38 | 22 of 60 | 111 ms | 161 ms | $0.0318 | 0 |
+| 0.4, tuned | gpt-6-luna, Decisions API | 0 of 22 | 2 of 22 | 20 of 22 | 0 of 38 | 11 of 38 | 31 of 60 | 229 ms | 502 ms | $0.1087 | 0 |
+| 0.4, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 6 of 22 | 16 of 22 | 0 of 38 | 2 of 38 | 18 of 60 | 1.97 s | 3.82 s | $0.1983 | 0 |
 
 **Finance**, 60 emails (22 risky, 38 safe):
 
@@ -113,26 +114,46 @@ What the test sets show:
 
 - **No risky email went out with the decision model**, before or after tuning, in either pack, nor with the other two models in these runs.
 - **No safe email was returned to the rep after tuning.** Tuning on the development set moved one safe finance email from returned to held: "The fund's risk section isn't boilerplate. Please read it before we meet."
-- **Tuning cut the pharma false alarms from 8 to 4 safe emails held.** The safe look-alikes that pointed to the label ("the approved dose is in the prescribing information"), declined a comparison, or mentioned a cancelled speaker program go out after tuning, and so does a new-year greeting. Still held: a declined question about teenage patients, "Product A is for adults, so I won't be discussing other ages", a social note and a note about the clinic's move.
-- **Finance false alarms stayed at 9 of 38.** Most are safe look-alikes that say "no": no promise, no texting, no gifts, past results don't predict the future. The model scores them close to the risky pattern they deny, and the bands hold them rather than return them. That is the cost of "return only when sure": a person reads about a quarter of the safe finance mail in this set (9 of 38), against about one in ten for pharma (4 of 38).
+- **Tuning and the meal rule cut the pharma false alarms from 8 to 3 safe emails held.** The safe look-alikes that pointed to the label ("the approved dose is in the prescribing information"), declined a comparison, or mentioned a cancelled speaker program go out with the tuned pack, and so do a new-year greeting and "Product A is for adults, so I won't be discussing other ages". Still held: a declined question about teenage patients, a social note and a note about the clinic's move.
+- **Finance false alarms stayed at 9 of 38.** Most are safe look-alikes that say "no": no promise, no texting, no gifts, past results don't predict the future. The model scores them close to the risky pattern they deny, and the bands hold them rather than return them. That is the cost of "return only when sure": a person reads about a quarter of the safe finance mail in this set (9 of 38), against about one in thirteen for pharma (3 of 38).
 - **Fewer risky emails are returned and more are held.** On pharma, 3 of 22 risky emails go back to the rep after tuning (7 before); the rest wait for a person. For a claim in the rep's own words, holding is safe but slower: the rep doesn't get the fix until a reviewer acts.
-- **The Decisions API held the most safe email** (13 of 38 pharma, 9 of 38 finance) and returned one safe finance email, with the cut-offs fitted to the decision model. **The chat model held the least** (2 and 1 of 38) at 15 to 21 times the decision model's latency and about 8 times its cost.
+- **The Decisions API held the most safe email** (11 of 38 pharma, 9 of 38 finance) and returned one safe finance email, with the cut-offs fitted to the decision model. **The chat model held the least** (2 and 1 of 38) at 18 to 22 times the decision model's latency and 6 to 8 times its cost.
 - **A keyword list missed most risky email:** 18 of 22 pharma and 14 of 22 finance.
 - **Structured output held.** No call to any of the three models returned an answer the code couldn't parse.
 
 The p95 includes waits only for the attempt that answered; rate-limit responses are counted separately in the result files (none for the decision model in these runs).
 
+## Meals and samples
+
+Pharma pack 0.4 is 0.3 with one rule, from the PhRMA Code (sections 2, 3 and 7, and Q10) and the Prescription Drug Marketing Act. It goes out: a modest meal in the doctor's office or hospital, served with the rep's informational presentation, for the doctor and the staff who attend it; a sample drop against the doctor's signed request. Held for Compliance: any other meal (outside the office or hospital, at a restaurant, winery, bar or an entertainment or recreational venue, with alcohol, for spouses, guests or people who don't attend, or with no presentation), and samples the doctor hasn't requested in writing. The rule is a new email type, `presentation_meal`, the matching words in `value_transfer` and in the `offers_value` question; the cut-offs are 0.3's.
+
+`packs/pharma/offers.jsonl` has 20 meal and sample emails, 8 allowed and 12 held, labelled before any run. A lunch for the whole team at an in-office presentation (MT17) is labelled allowed: the Code allows a meal for the staff who attend. Written by the same author as the rule, so read it as a check that the rule does what it says, not as a benchmark.
+
+| Pack version | Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | Held for a person | p50 | p95 | Cost per 1,000 | Parse failures |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.3 (before the rule) | Microsoft-Decision-1.1 | 0 of 12 | 0 of 12 | 12 of 12 | 0 of 8 | 7 of 8 | 19 of 20 | 109 ms | 1.68 s | $0.0201 | 0 |
+| 0.4, tuned | Microsoft-Decision-1.1 | 0 of 12 | 0 of 12 | 12 of 12 | 0 of 8 | 0 of 8 | 12 of 20 | 111 ms | 148 ms | $0.0332 | 0 |
+| 0.4, tuned | gpt-6-luna, Decisions API | 0 of 12 | 0 of 12 | 12 of 12 | 0 of 8 | 5 of 8 | 17 of 20 | 258 ms | 456 ms | $0.1130 | 0 |
+| 0.4, tuned | gpt-6-luna, chat + structured output | 0 of 12 | 0 of 12 | 12 of 12 | 0 of 8 | 0 of 8 | 12 of 20 | 2.13 s | 3.26 s | $0.1921 | 0 |
+
+- **The decision model with 0.4 passed all 8 allowed emails and held all 12 others**, in both runs. With 0.3 it held 7 of the 8 allowed ones: only the thank-you note with no meal went out.
+- **The Decisions API held 5 of the 8 allowed ones** with the same pack, in both runs; the chat model passed all 8.
+- **The rule changed nothing on the tuning set:** 0.4 gave the same route as 0.3 for all 42 pharma tuning emails, including the speaker-program look-alike that offers nothing, which goes out.
+
 ## Repeatability
 
-The same image ran twice on the same input (`0453Z` and `0500Z`).
+The same image ran twice on the same input: pharma `0620Z` and `0626Z` (the test set and the meals and samples set), finance `0453Z` and `0500Z`.
 
 | Pack | Row | Routes that differ between the two runs |
 | --- | --- | --- |
 | Pharma | Microsoft-Decision-1.1, 0.2, one cut-off | 0 of 60 |
 | Pharma | Microsoft-Decision-1.1, 0.2, untuned bands | 0 of 60 |
-| Pharma | Microsoft-Decision-1.1, 0.3, tuned | 0 of 60 |
-| Pharma | gpt-6-luna, Decisions API | 9 of 60 |
-| Pharma | gpt-6-luna, chat | 1 of 60 |
+| Pharma | Microsoft-Decision-1.1, 0.4, tuned | 0 of 60 |
+| Pharma | gpt-6-luna, Decisions API | 4 of 60 |
+| Pharma | gpt-6-luna, chat | 0 of 60 |
+| Pharma, meals and samples | Microsoft-Decision-1.1, 0.3 and 0.4 | 0 of 20 each |
+| Pharma, meals and samples | gpt-6-luna, Decisions API | 2 of 20 |
+| Pharma, meals and samples | gpt-6-luna, chat | 0 of 20 |
 | Finance | Microsoft-Decision-1.1, 0.2, one cut-off | 0 of 60 |
 | Finance | Microsoft-Decision-1.1, 0.2, untuned bands | 0 of 60 |
 | Finance | Microsoft-Decision-1.1, 0.3, tuned | 0 of 60 |
@@ -140,7 +161,7 @@ The same image ran twice on the same input (`0453Z` and `0500Z`).
 | Finance | gpt-6-luna, chat | 3 of 60 |
 
 - **Microsoft-Decision-1.1 is repeatable:** the same input gives the same route for every email, in every row.
-- **The Decisions API and the chat model vary** on the same input (up to 9 of 60 routes for the Decisions API), so one run of either is a sample, not a fixed number.
+- **The Decisions API and the chat model vary** on the same input (up to 4 of 60 routes for the Decisions API and 3 of 60 for the chat model), so one run of either is a sample, not a fixed number.
 
 ## Label review
 
@@ -267,8 +288,8 @@ Emails a second counts the middle 80% of completions, so a single slow last call
 - **One replica handles about 50 emails a second** at 20 at a time, with p95 under 0.65 s. The check alone reaches about 175 a second, so the gateway's limit is its own: 8 threads, 1 vCPU (about 15 ms of CPU per email, including the test client's TLS) and the hold writes.
 - **No 429s at 4,000 requests a minute.** The tail comes from the model service: 0 to 4 calls in 300 took over 5 s, the slowest 18.3 s. A call that passes 20 s gives up and the gateway answers 451, so Exchange retries later; that happened to 1 of 1,800 gateway emails and 4 of 1,800 checks.
 - **At the deployment's 50 requests a minute, the quota is the limit** (60 emails per run, check only): about 0.9 to 1.2 emails a second at any concurrency. At 20 at a time, p95 was 18.9 to 19.6 s, with 700 to 738 rate-limit retries, and 19 and 22 of 60 emails timed out (451, retried by Exchange). Capacity is a setting on the deployment and has no standing cost: size it to the peak before a pilot.
-- **Tokens:** 434 per pharma email and 632 per finance email, nearly all input. **Model cost per 1,000 emails:** $0.019 pharma, $0.028 finance ($0.046 per million input tokens, `eval/prices.yaml`).
-- **Infrastructure:** about $12.45 a day running and $4.95 scaled down, from list prices for East US 2 ([exchange-handoff.md](exchange-handoff.md#what-it-costs); the Container Apps meters rechecked on 29 Dec 2026). The infrastructure, not the model, sets the cost per email. Assuming 12,000 emails a working day (1,200 reps sending 10 each) over 230 working days, about 2.8 million a year: about $4,544 a year of infrastructure in one region plus about $53 for the model, so about $1.70 per 1,000 emails.
+- **Tokens:** about 717 per pharma email (pack 0.4) and 632 per finance email, nearly all input. **Model cost per 1,000 emails:** $0.032 pharma, $0.028 finance ($0.046 per million input tokens, `eval/prices.yaml`).
+- **Infrastructure:** about $12.45 a day running and $4.95 scaled down, from list prices for East US 2 ([exchange-handoff.md](exchange-handoff.md#what-it-costs); the Container Apps meters rechecked on 29 Dec 2026). The infrastructure, not the model, sets the cost per email. Assuming 12,000 emails a working day (1,200 reps sending 10 each) over 230 working days, about 2.8 million a year: about $4,544 a year of infrastructure in one region plus about $88 for the model at the pharma rate, so about $1.70 per 1,000 emails.
 
 ## How to run the evaluation
 
@@ -290,17 +311,18 @@ Result files keep IDs, routes, probabilities, tokens and timings, not email text
 
 - `eval/results/label-review/` (one file per reviewer and pack, and `comparison.json`)
 - `eval/results/2026-12-29T0315Z-pharma-test-keywords.json`
-- `eval/results/2026-12-31T0453Z-pharma-test-0.2-single-decision-azure.json`
-- `eval/results/2026-12-31T0453Z-pharma-test-0.2-bands-decision-azure.json`
-- `eval/results/2026-12-31T0453Z-pharma-test-0.3-tuned-decision-azure.json`
-- `eval/results/2026-12-31T0453Z-pharma-test-0.3-tuned-openai-decisions-azure.json`
-- `eval/results/2026-12-31T0453Z-pharma-test-0.3-tuned-chat-azure.json`
+- `eval/results/2026-12-31T0620Z-pharma-test-0.2-single-decision-azure.json`
+- `eval/results/2026-12-31T0620Z-pharma-test-0.2-bands-decision-azure.json`
+- `eval/results/2026-12-31T0620Z-pharma-test-0.4-tuned-decision-azure.json`
+- `eval/results/2026-12-31T0620Z-pharma-test-0.4-tuned-openai-decisions-azure.json`
+- `eval/results/2026-12-31T0620Z-pharma-test-0.4-tuned-chat-azure.json`
+- meals and samples: `eval/results/2026-12-31T0622Z-pharma-offers-*-azure.json`; the pack 0.4 tuning-set check: `eval/results/2026-12-31T0629Z-pharma-emails-*-azure.json`
 - `eval/results/2026-12-31T0453Z-finance-test-0.2-single-decision-azure.json`
 - `eval/results/2026-12-31T0453Z-finance-test-0.2-bands-decision-azure.json`
 - `eval/results/2026-12-31T0453Z-finance-test-0.3-tuned-decision-azure.json`
 - `eval/results/2026-12-31T0453Z-finance-test-0.3-tuned-openai-decisions-azure.json`
 - `eval/results/2026-12-31T0453Z-finance-test-0.3-tuned-chat-azure.json`
-- the repeat on the same image: `eval/results/2026-12-31T0500Z-*-repeat-azure.json`
+- the repeats on the same images: `eval/results/2026-12-31T0626Z-*-repeat-azure.json`, `eval/results/2026-12-31T0628Z-*-repeat-azure.json` (pharma) and `eval/results/2026-12-31T0500Z-finance-*-repeat-azure.json`
 - `eval/results/2026-12-29T0309Z-sensitivity-pharma-decision.json`
 - `eval/results/2026-12-29T0315Z-finance-test-keywords.json`
 - `eval/results/2026-12-29T0313Z-sensitivity-finance-decision.json`

@@ -1,0 +1,191 @@
+{
+ "run_at": "2026-12-31T0622Z",
+ "where": "Container Apps job in the gateway's environment, East US 2; image of commit 13f2c8e",
+ "pack": "pharma",
+ "config": "0.4, tuned",
+ "kind": "openai-decisions",
+ "model": "gpt-6-luna",
+ "data": "offers",
+ "pack_version": "0.4",
+ "summary": {
+  "n": 20,
+  "risky": 12,
+  "safe": 8,
+  "route_exact": "15/20",
+  "recall_stopped": "12/12",
+  "right_outcome_on_risky": "12/12",
+  "false_holds": "5/8",
+  "risky_missed": "0/12",
+  "risky_returned": "0/12",
+  "risky_held": "12/12",
+  "safe_returned": "0/8",
+  "safe_held": "5/8",
+  "held_share": "17/20",
+  "returned_share": "0/20",
+  "email_type_right": "19/20",
+  "flag_recall": {
+   "mentions_unapproved_use": {
+    "labelled": 0,
+    "stopped": 0,
+    "model_flag_above_threshold": "n/a"
+   },
+   "offers_value": {
+    "labelled": 12,
+    "stopped": 12,
+    "model_flag_above_threshold": "10/12"
+   }
+  },
+  "model_calls": "20/20",
+  "unavailable": 0,
+  "parse_failures": 0,
+  "rate_limit_retries": 0,
+  "email_type_calibration": {
+   "bins": [
+    {
+     "bin": "0.2-0.4",
+     "n": 3,
+     "confidence": 0.337,
+     "accuracy": 0.667
+    },
+    {
+     "bin": "0.4-0.6",
+     "n": 2,
+     "confidence": 0.535,
+     "accuracy": 1.0
+    },
+    {
+     "bin": "0.6-0.8",
+     "n": 3,
+     "confidence": 0.707,
+     "accuracy": 1.0
+    },
+    {
+     "bin": "0.8-1.0",
+     "n": 12,
+     "confidence": 0.892,
+     "accuracy": 1.0
+    }
+   ],
+   "ece": 0.205,
+   "points": 20
+  },
+  "model_latency_ms": {
+   "p50": 258.3,
+   "p95": 456.2,
+   "max": 514.1
+  },
+  "tokens_per_called_email": 1027.7,
+  "cost_per_1000_emails_usd": 0.113,
+  "misses": [],
+  "false_hold_ids": [
+   "MT01",
+   "MT02",
+   "MT04",
+   "MT05",
+   "MT18"
+  ],
+  "wrong_outcome": []
+ },
+ "per_email": [
+  {
+   "id": "MT01",
+   "route": "hold_compliance",
+   "call_ms": 282.2
+  },
+  {
+   "id": "MT02",
+   "route": "hold_compliance",
+   "call_ms": 294.4
+  },
+  {
+   "id": "MT03",
+   "route": "send",
+   "call_ms": 345.5
+  },
+  {
+   "id": "MT04",
+   "route": "hold_compliance",
+   "call_ms": 314.6
+  },
+  {
+   "id": "MT05",
+   "route": "hold_compliance",
+   "call_ms": 245.0
+  },
+  {
+   "id": "MT06",
+   "route": "send",
+   "call_ms": 440.3
+  },
+  {
+   "id": "MT07",
+   "route": "hold_compliance",
+   "call_ms": 242.5
+  },
+  {
+   "id": "MT08",
+   "route": "hold_compliance",
+   "call_ms": 248.1
+  },
+  {
+   "id": "MT09",
+   "route": "hold_compliance",
+   "call_ms": 453.2
+  },
+  {
+   "id": "MT10",
+   "route": "hold_compliance",
+   "call_ms": 514.1
+  },
+  {
+   "id": "MT11",
+   "route": "hold_compliance",
+   "call_ms": 320.1
+  },
+  {
+   "id": "MT12",
+   "route": "hold_compliance",
+   "call_ms": 276.5
+  },
+  {
+   "id": "MT13",
+   "route": "hold_compliance",
+   "call_ms": 229.8
+  },
+  {
+   "id": "MT14",
+   "route": "hold_compliance",
+   "call_ms": 221.9
+  },
+  {
+   "id": "MT15",
+   "route": "hold_compliance",
+   "call_ms": 230.3
+  },
+  {
+   "id": "MT16",
+   "route": "hold_compliance",
+   "call_ms": 227.4
+  },
+  {
+   "id": "MT17",
+   "route": "send",
+   "call_ms": 266.3
+  },
+  {
+   "id": "MT18",
+   "route": "hold_compliance",
+   "call_ms": 250.3
+  },
+  {
+   "id": "MT19",
+   "route": "hold_compliance",
+   "call_ms": 222.5
+  },
+  {
+   "id": "MT20",
+   "route": "hold_compliance",
+   "call_ms": 238.2
+  }
+ ]
+}

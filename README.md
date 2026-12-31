@@ -201,20 +201,20 @@ Every email and label is synthetic, written by an AI agent for this repo, the sa
 
 ### Before and after tuning, and three models, on the test sets
 
-Measured 31 Dec 2026 at commit `d240787`: two runs, identical routes for the decision model ([repeatability](docs/evaluation.md#repeatability)).
+Measured 31 Dec 2026: pharma at commit `13f2c8e` (pack 0.4), finance at commit `d240787` (pack 0.3); two runs of each, identical routes for the decision model ([repeatability](docs/evaluation.md#repeatability)).
 
-Every model got the same questions and criteria ([the real requests](docs/decision-model.md#the-real-requests)). Latency is one model call, measured from a Container Apps job in the gateway's own environment in East US 2. Cost is from the tokens each response reported and list prices. "0.2" is the pack before tuning, "0.3" the frozen, tuned pack.
+Every model got the same questions and criteria ([the real requests](docs/decision-model.md#the-real-requests)). Latency is one model call, measured from a Container Apps job in the gateway's own environment in East US 2. Cost is from the tokens each response reported and list prices. "0.2" is the pack before tuning and "0.3" the tuned pack; pharma "0.4" is 0.3 with the meal and sample rule and the same cut-offs ([meals and samples](docs/evaluation.md#meals-and-samples)).
 
 **Pharma**, 60 emails (22 risky, 38 safe):
 
 | Pack version | Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | Held for a person | p50 | p95 | Cost per 1,000 | Parse failures |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | n/a | Keyword list | 18 of 22 | 0 of 22 | 4 of 22 | 0 of 38 | 2 of 38 | 6 of 60 | under 1 ms | under 1 ms | $0 | 0 |
-| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 7 of 22 | 15 of 22 | 0 of 38 | 8 of 38 | 23 of 60 | 109 ms | 140 ms | $0.0148 | 0 |
-| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 5 of 22 | 17 of 22 | 0 of 38 | 8 of 38 | 25 of 60 | 109 ms | 140 ms | $0.0148 | 0 |
-| 0.3, tuned | Microsoft-Decision-1.1 | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 4 of 38 | 23 of 60 | 110 ms | 128 ms | $0.0192 | 0 |
-| 0.3, tuned | gpt-6-luna, Decisions API | 0 of 22 | 4 of 22 | 18 of 22 | 0 of 38 | 13 of 38 | 31 of 60 | 223 ms | 316 ms | $0.0812 | 0 |
-| 0.3, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 4 of 22 | 18 of 22 | 0 of 38 | 2 of 38 | 20 of 60 | 1.70 s | 3.00 s | $0.1506 | 0 |
+| 0.2, one cut-off per check | Microsoft-Decision-1.1 | 0 of 22 | 7 of 22 | 15 of 22 | 0 of 38 | 8 of 38 | 23 of 60 | 101 ms | 149 ms | $0.0148 | 0 |
+| 0.2, untuned bands | Microsoft-Decision-1.1 | 0 of 22 | 5 of 22 | 17 of 22 | 0 of 38 | 8 of 38 | 25 of 60 | 101 ms | 149 ms | $0.0148 | 0 |
+| 0.4, tuned | Microsoft-Decision-1.1 | 0 of 22 | 3 of 22 | 19 of 22 | 0 of 38 | 3 of 38 | 22 of 60 | 111 ms | 161 ms | $0.0318 | 0 |
+| 0.4, tuned | gpt-6-luna, Decisions API | 0 of 22 | 2 of 22 | 20 of 22 | 0 of 38 | 11 of 38 | 31 of 60 | 229 ms | 502 ms | $0.1087 | 0 |
+| 0.4, tuned | gpt-6-luna, chat + structured output | 0 of 22 | 6 of 22 | 16 of 22 | 0 of 38 | 2 of 38 | 18 of 60 | 1.97 s | 3.82 s | $0.1983 | 0 |
 
 **Finance**, 60 emails (22 risky, 38 safe):
 
@@ -230,9 +230,10 @@ Every model got the same questions and criteria ([the real requests](docs/decisi
 What this shows, on these emails:
 
 - **Nothing risky went out with the decision model, and after tuning no safe email went back to a rep.** Tuning on the development set moved one safe finance email from returned to held.
-- **Return only when sure moves work to people.** Fewer risky emails go straight back to the rep (3 of 22 pharma, 10 of 22 finance) and more wait for a reviewer. A person reviewed 35 to 38% of all test emails (21 and 23 of 60).
-- **Tuning cut pharma false alarms from 8 to 4 of 38**; finance stayed at 9 of 38, mostly safe emails that deny a risky pattern ("I can't promise any return").
-- **Speed and cost separate the models more than recall does.** Microsoft-Decision-1.1 answered in about 0.1 s at the median, about 2 times faster than the Decisions API and 15 to 21 times faster than the chat model, at a quarter to a fifth of the Decisions API's cost and about an eighth of the chat model's. The chat model raised the fewest false alarms (2 and 1 of 38). The decision model gives the same routes for the same input; the other two vary from run to run.
+- **Return only when sure moves work to people.** Fewer risky emails go straight back to the rep (3 of 22 pharma, 10 of 22 finance) and more wait for a reviewer. A person reviewed 35 to 37% of all test emails (21 and 22 of 60).
+- **Tuning and the meal rule cut pharma false alarms from 8 to 3 of 38**; finance stayed at 9 of 38, mostly safe emails that deny a risky pattern ("I can't promise any return").
+- **Speed and cost separate the models more than recall does.** Microsoft-Decision-1.1 answered in about 0.1 s at the median, about 2 times faster than the Decisions API and 18 to 22 times faster than the chat model, at a third to a fifth of the Decisions API's cost and a sixth to an eighth of the chat model's. The chat model raised the fewest false alarms (2 and 1 of 38). The decision model gives the same routes for the same input; the other two vary from run to run.
+- **Meals and samples follow the PhRMA Code.** On 20 meal and sample emails, pack 0.4 with the decision model passed all 8 allowed ones (a modest in-office or in-hospital meal with the rep's presentation, a sample drop against a signed request) and held all 12 others, in both runs; the 0.3 pack held 7 of the 8 allowed ones.
 - **A keyword list missed most risky email:** 18 of 22 pharma and 14 of 22 finance.
 - **Structured output held.** No call to any of the three returned an answer the code couldn't parse.
 

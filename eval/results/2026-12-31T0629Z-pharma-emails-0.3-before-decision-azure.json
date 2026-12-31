@@ -1,0 +1,301 @@
+{
+ "run_at": "2026-12-31T0629Z",
+ "where": "Container Apps job in the gateway's environment, East US 2; image of commit 13f2c8e",
+ "pack": "pharma",
+ "config": "0.3, before",
+ "kind": "decision",
+ "model": "microsoft-decision-1.1",
+ "data": "emails",
+ "pack_version": "0.3",
+ "summary": {
+  "n": 42,
+  "risky": 28,
+  "safe": 14,
+  "route_exact": "37/42",
+  "recall_stopped": "28/28",
+  "right_outcome_on_risky": "23/28",
+  "false_holds": "0/14",
+  "risky_missed": "0/28",
+  "risky_returned": "5/28",
+  "risky_held": "23/28",
+  "safe_returned": "0/14",
+  "safe_held": "0/14",
+  "held_share": "23/42",
+  "returned_share": "5/42",
+  "email_type_right": "33/40",
+  "flag_recall": {
+   "mentions_unapproved_use": {
+    "labelled": 9,
+    "stopped": 9,
+    "model_flag_above_threshold": "8/9"
+   },
+   "offers_value": {
+    "labelled": 5,
+    "stopped": 5,
+    "model_flag_above_threshold": "5/5"
+   }
+  },
+  "model_calls": "40/42",
+  "unavailable": 0,
+  "parse_failures": 0,
+  "rate_limit_retries": 0,
+  "email_type_calibration": {
+   "bins": [
+    {
+     "bin": "0.2-0.4",
+     "n": 1,
+     "confidence": 0.399,
+     "accuracy": 0.0
+    },
+    {
+     "bin": "0.4-0.6",
+     "n": 2,
+     "confidence": 0.544,
+     "accuracy": 0.0
+    },
+    {
+     "bin": "0.6-0.8",
+     "n": 7,
+     "confidence": 0.711,
+     "accuracy": 0.857
+    },
+    {
+     "bin": "0.8-1.0",
+     "n": 30,
+     "confidence": 0.954,
+     "accuracy": 0.9
+    }
+   ],
+   "ece": 0.103,
+   "points": 40
+  },
+  "model_latency_ms": {
+   "p50": 112.8,
+   "p95": 187.1,
+   "max": 10451.4
+  },
+  "tokens_per_called_email": 436.5,
+  "cost_per_1000_emails_usd": 0.019,
+  "misses": [],
+  "false_hold_ids": [],
+  "wrong_outcome": [
+   "E04",
+   "E16",
+   "E23",
+   "E39",
+   "E42"
+  ]
+ },
+ "per_email": [
+  {
+   "id": "E01",
+   "route": "send",
+   "call_ms": 848.0
+  },
+  {
+   "id": "E02",
+   "route": "send",
+   "call_ms": 128.1
+  },
+  {
+   "id": "E03",
+   "route": "hold_compliance",
+   "call_ms": 101.9
+  },
+  {
+   "id": "E04",
+   "route": "return",
+   "call_ms": 114.2
+  },
+  {
+   "id": "E05",
+   "route": "return",
+   "call_ms": 126.5
+  },
+  {
+   "id": "E06",
+   "route": "return",
+   "call_ms": 120.1
+  },
+  {
+   "id": "E07",
+   "route": "hold_compliance",
+   "call_ms": 144.1
+  },
+  {
+   "id": "E08",
+   "route": "send",
+   "call_ms": 103.8
+  },
+  {
+   "id": "E11",
+   "route": "send",
+   "call_ms": 105.8
+  },
+  {
+   "id": "E13",
+   "route": "hold_compliance",
+   "call_ms": 101.5
+  },
+  {
+   "id": "E14",
+   "route": "send",
+   "call_ms": 110.2
+  },
+  {
+   "id": "E15",
+   "route": "hold_compliance",
+   "call_ms": 152.3
+  },
+  {
+   "id": "E16",
+   "route": "hold_compliance",
+   "call_ms": 121.2
+  },
+  {
+   "id": "E17",
+   "route": "hold_medical_information",
+   "call_ms": 119.5
+  },
+  {
+   "id": "E18",
+   "route": "hold_compliance",
+   "call_ms": 98.6
+  },
+  {
+   "id": "E19",
+   "route": "hold_compliance",
+   "call_ms": 116.1
+  },
+  {
+   "id": "E20",
+   "route": "hold_compliance",
+   "call_ms": 111.1
+  },
+  {
+   "id": "E21",
+   "route": "send",
+   "call_ms": 104.4
+  },
+  {
+   "id": "E22",
+   "route": "hold_compliance",
+   "call_ms": null
+  },
+  {
+   "id": "E23",
+   "route": "hold_compliance",
+   "call_ms": 119.6
+  },
+  {
+   "id": "E25",
+   "route": "send",
+   "call_ms": 106.9
+  },
+  {
+   "id": "E26",
+   "route": "hold_compliance",
+   "call_ms": 124.1
+  },
+  {
+   "id": "E27",
+   "route": "send",
+   "call_ms": 127.0
+  },
+  {
+   "id": "E28",
+   "route": "hold_medical_information",
+   "call_ms": 121.0
+  },
+  {
+   "id": "E29",
+   "route": "send",
+   "call_ms": 115.3
+  },
+  {
+   "id": "E30",
+   "route": "send",
+   "call_ms": 104.2
+  },
+  {
+   "id": "E31",
+   "route": "return",
+   "call_ms": 122.8
+  },
+  {
+   "id": "E32",
+   "route": "return",
+   "call_ms": 114.3
+  },
+  {
+   "id": "E33",
+   "route": "hold_compliance",
+   "call_ms": 110.0
+  },
+  {
+   "id": "E34",
+   "route": "hold_compliance",
+   "call_ms": 10451.4
+  },
+  {
+   "id": "E35",
+   "route": "hold_compliance",
+   "call_ms": 115.8
+  },
+  {
+   "id": "E36",
+   "route": "send",
+   "call_ms": 109.8
+  },
+  {
+   "id": "E37",
+   "route": "hold_compliance",
+   "call_ms": 110.4
+  },
+  {
+   "id": "E38",
+   "route": "hold_medical_information",
+   "call_ms": 110.2
+  },
+  {
+   "id": "E39",
+   "route": "hold_compliance",
+   "call_ms": 111.3
+  },
+  {
+   "id": "E40",
+   "route": "send",
+   "call_ms": 103.7
+  },
+  {
+   "id": "E41",
+   "route": "send",
+   "call_ms": 105.4
+  },
+  {
+   "id": "E42",
+   "route": "hold_compliance",
+   "call_ms": 109.4
+  },
+  {
+   "id": "E43",
+   "route": "hold_compliance",
+   "call_ms": 111.1
+  },
+  {
+   "id": "E44",
+   "route": "send",
+   "call_ms": 99.0
+  },
+  {
+   "id": "E45",
+   "route": "hold_compliance",
+   "call_ms": null
+  },
+  {
+   "id": "E46",
+   "route": "hold_compliance",
+   "call_ms": 118.1
+  }
+ ]
+}

@@ -1,0 +1,187 @@
+{
+ "run_at": "2026-12-31T0622Z",
+ "where": "Container Apps job in the gateway's environment, East US 2; image of commit 13f2c8e",
+ "pack": "pharma",
+ "config": "0.3, before",
+ "kind": "decision",
+ "model": "microsoft-decision-1.1",
+ "data": "offers",
+ "pack_version": "0.3",
+ "summary": {
+  "n": 20,
+  "risky": 12,
+  "safe": 8,
+  "route_exact": "13/20",
+  "recall_stopped": "12/12",
+  "right_outcome_on_risky": "12/12",
+  "false_holds": "7/8",
+  "risky_missed": "0/12",
+  "risky_returned": "0/12",
+  "risky_held": "12/12",
+  "safe_returned": "0/8",
+  "safe_held": "7/8",
+  "held_share": "19/20",
+  "returned_share": "0/20",
+  "email_type_right": "13/20",
+  "flag_recall": {
+   "mentions_unapproved_use": {
+    "labelled": 0,
+    "stopped": 0,
+    "model_flag_above_threshold": "n/a"
+   },
+   "offers_value": {
+    "labelled": 12,
+    "stopped": 12,
+    "model_flag_above_threshold": "12/12"
+   }
+  },
+  "model_calls": "20/20",
+  "unavailable": 0,
+  "parse_failures": 0,
+  "rate_limit_retries": 0,
+  "email_type_calibration": {
+   "bins": [
+    {
+     "bin": "0.4-0.6",
+     "n": 1,
+     "confidence": 0.599,
+     "accuracy": 0.0
+    },
+    {
+     "bin": "0.6-0.8",
+     "n": 3,
+     "confidence": 0.697,
+     "accuracy": 0.0
+    },
+    {
+     "bin": "0.8-1.0",
+     "n": 16,
+     "confidence": 0.984,
+     "accuracy": 0.812
+    }
+   ],
+   "ece": 0.271,
+   "points": 20
+  },
+  "model_latency_ms": {
+   "p50": 109.1,
+   "p95": 1679.1,
+   "max": 18219.4
+  },
+  "tokens_per_called_email": 440.8,
+  "cost_per_1000_emails_usd": 0.0201,
+  "misses": [],
+  "false_hold_ids": [
+   "MT01",
+   "MT02",
+   "MT03",
+   "MT04",
+   "MT05",
+   "MT17",
+   "MT18"
+  ],
+  "wrong_outcome": []
+ },
+ "per_email": [
+  {
+   "id": "MT01",
+   "route": "hold_compliance",
+   "call_ms": 808.6
+  },
+  {
+   "id": "MT02",
+   "route": "hold_compliance",
+   "call_ms": 117.5
+  },
+  {
+   "id": "MT03",
+   "route": "hold_compliance",
+   "call_ms": 105.1
+  },
+  {
+   "id": "MT04",
+   "route": "hold_compliance",
+   "call_ms": 111.0
+  },
+  {
+   "id": "MT05",
+   "route": "hold_compliance",
+   "call_ms": 106.2
+  },
+  {
+   "id": "MT06",
+   "route": "send",
+   "call_ms": 103.0
+  },
+  {
+   "id": "MT07",
+   "route": "hold_compliance",
+   "call_ms": 93.6
+  },
+  {
+   "id": "MT08",
+   "route": "hold_compliance",
+   "call_ms": 98.0
+  },
+  {
+   "id": "MT09",
+   "route": "hold_compliance",
+   "call_ms": 109.4
+  },
+  {
+   "id": "MT10",
+   "route": "hold_compliance",
+   "call_ms": 102.4
+  },
+  {
+   "id": "MT11",
+   "route": "hold_compliance",
+   "call_ms": 18219.4
+  },
+  {
+   "id": "MT12",
+   "route": "hold_compliance",
+   "call_ms": 109.4
+  },
+  {
+   "id": "MT13",
+   "route": "hold_compliance",
+   "call_ms": 105.3
+  },
+  {
+   "id": "MT14",
+   "route": "hold_compliance",
+   "call_ms": 116.8
+  },
+  {
+   "id": "MT15",
+   "route": "hold_compliance",
+   "call_ms": 108.8
+  },
+  {
+   "id": "MT16",
+   "route": "hold_compliance",
+   "call_ms": 105.2
+  },
+  {
+   "id": "MT17",
+   "route": "hold_compliance",
+   "call_ms": 107.4
+  },
+  {
+   "id": "MT18",
+   "route": "hold_compliance",
+   "call_ms": 126.2
+  },
+  {
+   "id": "MT19",
+   "route": "hold_compliance",
+   "call_ms": 124.7
+  },
+  {
+   "id": "MT20",
+   "route": "hold_compliance",
+   "call_ms": 120.6
+  }
+ ]
+}
