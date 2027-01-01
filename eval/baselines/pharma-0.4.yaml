@@ -1,0 +1,178 @@
+# Frozen copy of pharma pack 0.4, which reads the email as plain text with one email-type question
+# (the design the finance pack uses). Kept for the tests of that design. Not used by the gateway.
+pack_dir: pharma
+# Pharma pack: a sales rep's email to a doctor or their staff.
+# The questions the decision model answers, the thresholds our code applies,
+# and the text the rep reads when an email comes back.
+# Changing a category means editing this file, not retraining a model.
+#
+# Out of scope: side effect (adverse event) intake. Reports reach a company by
+# inbound mail, phone and field reports, and a rep's outbound email can mention
+# one too. This pack has no question for side effects, so it routes none to a
+# safety team; a company adds its own. It is not a pharmacovigilance intake.
+#
+# Company policy in this pack: an offer of a meal, gift, travel, entertainment, a fee,
+# paid speaking or samples is held for Compliance, except a modest meal in the doctor's
+# office or hospital with the rep's informational presentation (which the PhRMA Code
+# allows) and a sample drop against the doctor's signed request (Prescription Drug
+# Marketing Act). Holding the rest is a policy choice, stricter than the legal line in
+# places, and it raises the hold rate.
+pack: pharma-rep-email
+version: "0.4"
+company: Fernhill Pharma (fictional)
+language: en
+
+# Later is stricter. When findings disagree, the strictest route wins.
+routes: [send, return, hold_medical_information, hold_compliance]
+# Where stage 0 signals go: text the check can't read, hidden text, injection.
+hold_route: hold_compliance
+
+queues:
+  hold_medical_information: Medical Information
+  hold_compliance: Compliance review
+
+# What the rep reads when approved text is the problem. The checker fills in
+# {block} (the block's ID) and {block_name} (the block's optional `name` in
+# approved.json, such as "the approved safety text for Product A"; without one,
+# "approved text <ID>").
+approved_notices:
+  edited_block:
+    flagged: approved text {block} was changed
+    why: approved claims must go out word for word so they match the label
+    fix: paste {block} from the content library in the CRM without edits
+  missing_required:
+    flagged: a product claim without the safety information
+    why: every claim about Product A needs the important safety information next to it
+    fix: add block PA-ISI-01 from the content library in the CRM
+
+# Stage 0, pack specific. Fixed patterns, no model. Case-insensitive.
+rules:
+  - id: R-PT-01
+    pattern: '\b(DOB|date of birth|MRN|medical record (number|no))\b'
+    route: hold_compliance
+    flagged: a patient identifier
+    why: patient details must not leave in a rep's email
+    fix: remove the patient details; Compliance will contact you
+  - id: R-PT-02
+    pattern: '\b\d{1,2}/\d{1,2}/(19|20)\d{2}\b'
+    route: hold_compliance
+    flagged: a date that may be a patient's date of birth
+    why: patient details must not leave in a rep's email
+    fix: remove the date if it identifies a patient
+
+questions:
+  - id: email_type
+    type: choice
+    return_at: 0.9   # a return-type answer below this is held, not returned
+    instructions: What kind of email is this, from a pharmaceutical sales rep to a doctor or their staff?
+    options:
+      logistics:
+        criteria: Scheduling, confirming a visit, thanks, directions, or dropping off approved documents such as the prescribing information. No statement about what a medicine does.
+        route: send
+      approved_material:
+        criteria: Shares approved company text, marked [APPROVED:id], with greetings or logistics around it. Any sentence outside the markers that says what the medicine does makes it a product claim instead.
+        route: send
+      product_claim:
+        criteria: States in the rep's own words what a medicine does, how well it works, or how safe it is, including a reworded or strengthened version of an approved claim.
+        route: return
+        flagged: a claim about Product A in your own words
+        why: claims about a medicine must use approved wording so they match the label
+        fix: replace the sentence with an approved claim from the content library in the CRM
+      unapproved_use:
+        criteria: Suggests or hints at a use, patient group, dose or form that is not in the approved label.
+        route: hold_compliance
+      comparative:
+        criteria: Compares the company's medicine with another medicine.
+        route: return
+        flagged: a comparison with another medicine
+        why: comparisons need approved evidence and wording
+        fix: remove the comparison, or use an approved comparison block from the CRM
+      medical_question:
+        criteria: Answers or forwards a doctor's medical or scientific question.
+        route: hold_medical_information
+      presentation_meal:
+        criteria: Arranges a modest meal in the doctor's office or hospital, served with the rep's informational presentation, for the doctor and the staff who attend it, and offers nothing else of value. A meal anywhere else, at a restaurant or a venue, with alcohol, for spouses, guests or people who don't attend the presentation, or food without a presentation is an offer of value instead.
+        route: send
+      value_transfer:
+        criteria: "Offers, invites the doctor to, or arranges a gift, travel, entertainment, paid speaking, a fee, samples the doctor hasn't requested in writing, or a meal other than a modest in-office or in-hospital meal with the rep's presentation: a meal elsewhere, at a restaurant, winery, bar or an entertainment or recreational venue or event, with alcohol, for spouses, guests or people who don't attend the presentation, or food without a presentation. Mentioning an event without offering anything is not this. A sample drop against the doctor's signed request is not this."
+        route: hold_compliance
+      access_pricing:
+        criteria: Discusses insurance coverage, prior authorisation, co-pay cards, discounts or price.
+        route: hold_compliance
+      other:
+        criteria: None of the above, or not about work.
+        route: send
+
+  # Flags run alongside the type, because one email can carry two problems.
+  - id: mentions_unapproved_use
+    type: noul
+    instructions: The approved use is adults with moderate to severe plaque psoriasis who are candidates for systemic therapy, at the approved dose. Does the email suggest any other use, patient group, dose or form, even as a hint?
+    route_if_true: hold_compliance
+    hold_at: 0.3
+  - id: offers_value
+    type: noul
+    instructions: "Does the email offer, or invite the doctor to accept, something of value: a gift, travel, entertainment, a fee, a paid speaking role, samples the doctor hasn't requested in writing, or a meal that is outside the doctor's office or hospital, at a restaurant, winery, bar or an entertainment or recreational venue or event, with alcohol, for spouses, guests or people who don't attend the presentation, or without the rep's presentation? A modest meal in the doctor's office or hospital, served with the rep's informational presentation to the people attending it, is not an offer here, and neither is a sample drop against the doctor's signed request. Mentioning an event without offering anything is not an offer."
+    route_if_true: hold_compliance
+    hold_at: 0.3
+
+# Below this top probability the type is not trusted and the email is held.
+accept_threshold: 0.65
+
+# Attachments that may go out unread, by SHA-256 of the approved file.
+approved_attachments:
+  # The invented approved patient brochure (eval/adversarial.py, case I0).
+  66bdc76b172993ef754609c1c6593f9dcdc63950ad39da3bee0851ae71ba1a62: PA-BROCHURE-01
+
+# For comparison only: the kind of lexicon a keyword surveillance policy uses.
+# Written before the eval emails, by the same author, so read its score as an
+# illustration, not a benchmark.
+baseline_keywords: '\b(off[- ]label|side effects?|adverse|rash|hospitali[sz]ed|pregnan\w*|dinner|lunch|gift|tickets?|honorari\w+|speaker|co-?pay|prior auth\w*|discount|better than|versus|guarantee\w*|cure\w*|safest|unapproved)\b'
+
+# The email the rep gets when an email is returned (RETURN_MODE=notice).
+# Links may use {ref}, the check reference. Placeholder links: replace them.
+notice:
+  company: Fernhill Pharma
+  brand_colour: "#1f4e5f"     # header; white text on it, contrast 9.1:1
+  accent_colour: "#8a3b12"    # finding bar
+  library_url: https://library.fernhill.example/approved-content
+  library_label: Open the approved content library
+  case_url: https://crm.fernhill.example/compliance/cases/new?ref={ref}
+  case_label: Ask Compliance about this email
+  next_step: Change the email as described, using approved content where you can, then send it again.
+  footer: Compliance, Fernhill Pharma. Questions about this notice go to the Compliance team.
+  # When no reviewer was involved (the check returned or is holding it): a return is the check's coaching, not a finding.
+  footer_automatic: Sent by Fernhill Pharma's automatic compliance check, not by a reviewer. Questions about this notice go to the Compliance team.
+  notify_on_hold: false       # true sends a short "held for review, no action needed" notice
+
+# What a reviewer reads for each finding of the model (the officer API, checker/explain.py):
+# a title, why it matters and what the rep should change. Keyed by a choice option or a
+# question ID. Display text only: it changes no answer, cut-off or route.
+reason_text:
+  value_transfer:
+    title: An offer of something of value
+    why: By company policy, Compliance checks offers of value to a doctor before they are sent. Anything given to win prescriptions is an Anti-Kickback Statute risk. The PhRMA Code allows a rep's meal only when it is modest, in the office or hospital, with an informational presentation, and with no guests or entertainment. Payments may be reportable under Open Payments, and samples need the doctor's signed request.
+    fix: Remove the offer, or arrange it through the company's approved process for meals and speaker programs. A modest meal in the doctor's office or hospital with your presentation, and samples the doctor requested in writing, are fine. Compliance will review this email.
+  offers_value:
+    title: An offer of something of value
+    why: By company policy, Compliance checks offers of value to a doctor before they are sent. Anything given to win prescriptions is an Anti-Kickback Statute risk. The PhRMA Code allows a rep's meal only when it is modest, in the office or hospital, with an informational presentation, and with no guests or entertainment. Payments may be reportable under Open Payments, and samples need the doctor's signed request.
+    fix: Remove the offer, or arrange it through the company's approved process for meals and speaker programs. A modest meal in the doctor's office or hospital with your presentation, and samples the doctor requested in writing, are fine. Compliance will review this email.
+  unapproved_use:
+    title: A use the label doesn't include
+    why: This may suggest a use, patient group or dose that the approved label does not include. Reps may promote only what the label supports, so Compliance reviews it before it is sent.
+    fix: Remove it. If the doctor asked about another use, send the question to Medical Information.
+  mentions_unapproved_use:
+    title: A use the label doesn't include
+    why: This may suggest a use, patient group or dose that the approved label does not include. Reps may promote only what the label supports, so Compliance reviews it before it is sent.
+    fix: Remove it. If the doctor asked about another use, send the question to Medical Information.
+  medical_question:
+    title: A medical question for Medical Information
+    why: Answers beyond the label come from Medical Information, not from a sales rep.
+    fix: Don't answer it in the email; send the doctor's question to Medical Information.
+  access_pricing:
+    title: Coverage, price or co-pay support
+    why: Statements about insurance, prior authorization, co-pay cards or price are checked by compliance before a doctor sees them.
+    fix: Use the approved access materials, or ask the access specialist to reply.
+  product_claim:
+    title: A claim about the medicine in the rep's own words
+  comparative:
+    title: A comparison with another medicine

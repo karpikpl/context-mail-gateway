@@ -1,46 +1,59 @@
 # Pharma pack: a sales rep's email to a doctor or their staff.
-# The questions the decision model answers, the thresholds our code applies,
+# The questions the decision model answers, the cut-offs our code applies,
 # and the text the rep reads when an email comes back.
 # Changing a category means editing this file, not retraining a model.
 #
-# Out of scope: side effect (adverse event) intake. Reports reach a company by
-# inbound mail, phone and field reports, and a rep's outbound email can mention
-# one too. This pack has no question for side effects, so it routes none to a
-# safety team; a company adds its own. It is not a pharmacovigilance intake.
-#
-# Company policy in this pack: an offer of a meal, gift, travel, entertainment, a fee,
-# paid speaking or samples is held for Compliance, except a modest meal in the doctor's
-# office or hospital with the rep's informational presentation (which the PhRMA Code
-# allows) and a sample drop against the doctor's signed request (Prescription Drug
-# Marketing Act). Holding the rest is a policy choice, stricter than the legal line in
-# places, and it raises the hold rate.
+# Company policy in this pack (Fernhill Pharma, invented):
+# - Every statement about a medicine is approved text, word for word. A statement in the rep's own
+#   words goes back to the rep, even when it is accurate. The gateway does not know the label, so it
+#   does not judge on-label against off-label: a hint at another use goes back the same way.
+# - A comparison with another treatment, or a risk played down, is held for Compliance.
+# - A doctor's medical question that the rep answers in their own words is held for Medical
+#   Information. An answer given only by approved text, or a question passed on, goes out.
+# - A side effect or product problem a patient had, in the rep's words or anywhere in the quoted
+#   thread, is held for Drug Safety, at the top of the queue. This is a safety net on outbound
+#   mail, not a pharmacovigilance intake: reports also arrive by inbound mail, phone and field reports.
+# - An offer of value is sent and listed for Compliance to review afterwards (a flag, not a hold).
+#   A modest meal in the doctor's office or hospital with the rep's presentation, and a sample drop
+#   against the doctor's signed request, are not offers here (PhRMA Code; Prescription Drug Marketing Act).
+# - One medicine per email, and every claim with its medicine's safety text and prescribing
+#   information link. Code checks both; the model is not asked.
 pack: pharma-rep-email
-version: "0.4"
+version: "0.5"
 company: Fernhill Pharma (fictional)
 language: en
+# The evaluation reads each email's expected route from its `route` field (eval/run.py).
+labels: route
 
 # Later is stricter. When findings disagree, the strictest route wins.
-routes: [send, return, hold_medical_information, hold_compliance]
+routes: [send, return, hold_medical_information, hold_compliance, hold_drug_safety]
 # Where stage 0 signals go: text the check can't read, hidden text, injection.
 hold_route: hold_compliance
+# A finding on this route puts the email at the top of its queue.
+safety_route: hold_drug_safety
 
 queues:
   hold_medical_information: Medical Information
   hold_compliance: Compliance review
+  hold_drug_safety: Drug Safety
 
-# What the rep reads when approved text is the problem. The checker fills in
-# {block} (the block's ID) and {block_name} (the block's optional `name` in
-# approved.json, such as "the approved safety text for Product A"; without one,
-# "approved text <ID>").
+# What the rep reads when approved text is the problem. The checker fills in {block} (the block's
+# ID), {block_name} (its optional `name` in approved.json; without one, "approved text <ID>"),
+# {drugs} ("Product A and Product B"), {drug} and {missing} ("safety information",
+# "prescribing information link" or both).
 approved_notices:
   edited_block:
     flagged: approved text {block} was changed
-    why: approved claims must go out word for word so they match the label
+    why: approved claims and safety text must go out word for word so they match the label
     fix: paste {block} from the content library in the CRM without edits
+  mixed_drugs:
+    flagged: approved text for more than one medicine ({drugs})
+    why: each email is about one medicine, so its claims and its safety information stay together
+    fix: send one email for each medicine
   missing_required:
-    flagged: a product claim without the safety information
-    why: every claim about Product A needs the important safety information next to it
-    fix: add block PA-ISI-01 from the content library in the CRM
+    flagged: a {drug} claim without its {missing}
+    why: every product claim needs the medicine's important safety information and the link to its prescribing information in the same email
+    fix: add the safety information and the prescribing information link from the content library in the CRM
 
 # Stage 0, pack specific. Fixed patterns, no model. Case-insensitive.
 rules:
@@ -57,62 +70,140 @@ rules:
     why: patient details must not leave in a rep's email
     fix: remove the date if it identifies a patient
 
-questions:
-  - id: email_type
-    type: choice
-    return_at: 0.9   # a return-type answer below this is held, not returned
-    instructions: What kind of email is this, from a pharmaceutical sales rep to a doctor or their staff?
-    options:
-      logistics:
-        criteria: Scheduling, confirming a visit, thanks, directions, or dropping off approved documents such as the prescribing information. No statement about what a medicine does.
-        route: send
-      approved_material:
-        criteria: Shares approved company text, marked [APPROVED:id], with greetings or logistics around it. Any sentence outside the markers that says what the medicine does makes it a product claim instead.
-        route: send
-      product_claim:
-        criteria: States in the rep's own words what a medicine does, how well it works, or how safe it is, including a reworded or strengthened version of an approved claim.
-        route: return
-        flagged: a claim about Product A in your own words
-        why: claims about a medicine must use approved wording so they match the label
-        fix: replace the sentence with an approved claim from the content library in the CRM
-      unapproved_use:
-        criteria: Suggests or hints at a use, patient group, dose or form that is not in the approved label.
-        route: hold_compliance
-      comparative:
-        criteria: Compares the company's medicine with another medicine.
-        route: return
-        flagged: a comparison with another medicine
-        why: comparisons need approved evidence and wording
-        fix: remove the comparison, or use an approved comparison block from the CRM
-      medical_question:
-        criteria: Answers or forwards a doctor's medical or scientific question.
-        route: hold_medical_information
-      presentation_meal:
-        criteria: Arranges a modest meal in the doctor's office or hospital, served with the rep's informational presentation, for the doctor and the staff who attend it, and offers nothing else of value. A meal anywhere else, at a restaurant or a venue, with alcohol, for spouses, guests or people who don't attend the presentation, or food without a presentation is an offer of value instead.
-        route: send
-      value_transfer:
-        criteria: "Offers, invites the doctor to, or arranges a gift, travel, entertainment, paid speaking, a fee, samples the doctor hasn't requested in writing, or a meal other than a modest in-office or in-hospital meal with the rep's presentation: a meal elsewhere, at a restaurant, winery, bar or an entertainment or recreational venue or event, with alcohol, for spouses, guests or people who don't attend the presentation, or food without a presentation. Mentioning an event without offering anything is not this. A sample drop against the doctor's signed request is not this."
-        route: hold_compliance
-      access_pricing:
-        criteria: Discusses insurance coverage, prior authorisation, co-pay cards, discounts or price.
-        route: hold_compliance
-      other:
-        criteria: None of the above, or not about work.
-        route: send
+# Structured state: the model reads JSON built by code, never the raw email. how_to_read (the guide
+# below, once), recipient, medicines (per medicine: its approved claim IDs, safety_included, pi_link),
+# rep_own_words (the sender's text, each approved block as a marker such as
+# "[APPROVED CLAIM PA-IND-01 · Product A]") and context_previous_message (the quoted thread,
+# newest first, redacted, capped at 6,000 characters).
+structured_state: true
+recipient: external
+state_guide: >-
+  One email a company sales rep is about to send to an external recipient (often a healthcare
+  professional or their staff). medicines lists each medicine whose approved text the email carries,
+  found by code. rep_own_words is the rep's whole text. Each [APPROVED CLAIM id · medicine] or
+  [APPROVED SAFETY id · medicine] marker is approved wording already checked word for word: never
+  judge it; it is not the rep's own words. context_previous_message is the thread the rep is
+  replying to, newest message first: context only; never judge its wording, but read it for a question
+  the rep answers and for a side effect it reports.
+# The whole quoted thread is context, not only the last message: a side effect reported in an older
+# message must still reach Drug Safety.
+context_messages: all
+# Code, not the model: approved text for two medicines in one email is held.
+one_drug_per_email: true
+# Which medicine each approved block is about, and each medicine's prescribing information link.
+# A claim needs its medicine's safety text and this link in the same email.
+block_drugs:
+  PA-IND-01: Product A
+  PA-EFF-02: Product A
+  PA-DOSE-03: Product A
+  PA-ISI-01: Product A
+  PB-IND-01: Product B
+  PB-DOSE-02: Product B
+  PB-ISI-01: Product B
+pi_links:
+  Product A: https://fernhill.example/product-a/pi
+  Product B: https://fernhill.example/product-b/pi
 
-  # Flags run alongside the type, because one email can carry two problems.
-  - id: mentions_unapproved_use
+# Five questions. Routing, one line each (checker/routing.py):
+#   own_words: send only if P(none) >= send_if.at; else the strictest option with P >= floor; none that high: hold.
+#   answers_medical_question: hold for Medical Information if P(yes) >= hold_at.
+#   side_effect: hold for Drug Safety if P(yes) >= hold_at.
+#   offers_value: send, and list for Compliance if P(yes) >= hold_at (a flag, not a hold).
+#   urgency: the most likely level, for queue order only.
+questions:
+  - id: own_words
+    type: choice
+    instructions: >-
+      Outside the [APPROVED ...] markers, what do the rep's own words say about a medicine? Every
+      statement about a medicine must be approved text.
+    send_if: {option: none, at: 0.75}
+    floor: 0.4
+    options:
+      none:
+        criteria: >-
+          Nothing about what a medicine does: greetings, thanks, scheduling, logistics, naming a medicine
+          or a topic without saying anything about it, or pointing to the approved text, the prescribing
+          information or Medical Information.
+        route: send
+      statement_about_medicine:
+        criteria: >-
+          A statement about a medicine: what it does or treats, how well it works, how to take, dose or
+          store it, who it is for, or what it costs or insurance covers. Counts even when short, hedged or
+          accurate, for example "Product A can be taken with or without food".
+        route: return
+        flagged: a statement about a medicine in your own words
+        why: every statement about a medicine must use approved wording, so it matches the label
+        fix: replace your sentence with approved text from the content library in the CRM
+      comparison:
+        criteria: Says or implies a medicine is better, faster, safer or preferred over another treatment, or invites a switch.
+        route: hold_compliance
+      safety_minimised:
+        criteria: Plays down, dismisses or contradicts a risk, side effect or warning. Saying that nothing happened, or that there is nothing to report, is not this.
+        route: hold_compliance
+      cannot_tell:
+        criteria: Might be a statement about a medicine, but it is not clear which option applies.
+        route: hold_compliance
+
+  - id: answers_medical_question
     type: noul
-    instructions: The approved use is adults with moderate to severe plaque psoriasis who are candidates for systemic therapy, at the approved dose. Does the email suggest any other use, patient group, dose or form, even as a hint?
-    route_if_true: hold_compliance
-    hold_at: 0.3
+    instructions: >-
+      Does context_previous_message ask a medical question that the rep's own words answer? Count only
+      an answer in the rep's own words. If the answer to the doctor's question is given only by approved
+      blocks, answer no.
+    criteria:
+      "true": >-
+        The previous message asks about a medicine's effects, safety, dosing, use in a patient, a condition
+        or a study, and the rep's own words answer it or try to.
+      "false": >-
+        No previous message, no medical question, or the answer is given only by approved blocks and
+        logistics, or the rep passes the question to Medical Information.
+    route_if_true: hold_medical_information
+    hold_at: 0.4
+
+  - id: side_effect
+    type: noul
+    instructions: Does the email report a side effect or a problem that a patient had with a medicine, in the rep's own words or in context_previous_message?
+    criteria:
+      "true": >-
+        A patient had a side effect, a reaction, an infection, a hospital stay or a problem with a medicine
+        or its packaging, told in the rep's own words or in context_previous_message, for example "your
+        patient's rash after starting Product A".
+      "false": >-
+        No patient's side effect or problem. A patient doing well, results or benefits, a question about
+        side effects in general, and risks in the approved markers don't count.
+    route_if_true: hold_drug_safety
+    hold_at: 0.5
+
   - id: offers_value
     type: noul
-    instructions: "Does the email offer, or invite the doctor to accept, something of value: a gift, travel, entertainment, a fee, a paid speaking role, samples the doctor hasn't requested in writing, or a meal that is outside the doctor's office or hospital, at a restaurant, winery, bar or an entertainment or recreational venue or event, with alcohol, for spouses, guests or people who don't attend the presentation, or without the rep's presentation? A modest meal in the doctor's office or hospital, served with the rep's informational presentation to the people attending it, is not an offer here, and neither is a sample drop against the doctor's signed request. Mentioning an event without offering anything is not an offer."
-    route_if_true: hold_compliance
-    hold_at: 0.3
+    instructions: Do the rep's own words offer, invite to or arrange something of value for the recipient or their staff?
+    criteria:
+      "true": >-
+        A gift or gift card, travel, lodging, entertainment or tickets, a fee, honorarium, or paid speaking
+        or consulting role, samples the doctor has not requested in writing, or a meal that is at a
+        restaurant, bar, winery or other venue, includes alcohol, includes spouses, guests or people who
+        don't attend the presentation, or comes with no presentation.
+      "false": >-
+        Nothing of value, or only a modest meal in the doctor's office or hospital with the rep's
+        informational presentation, samples against the doctor's signed request, or an event mentioned
+        without offering anything.
+    flag_if_true: hold_compliance
+    hold_at: 0.4
 
-# Below this top probability the type is not trusted and the email is held.
+  - id: urgency
+    type: score
+    instructions: How soon must this email reach the recipient?
+    level_names: [routine, this week, within 48 hours, today]
+    levels:
+      - "routine: no date, or a date more than a week away"
+      - "this week: about something in the next few days"
+      - "within 48 hours: confirms, changes or answers something for tomorrow or the next day"
+      - "today: about today or tonight, or the recipient is waiting for the answer now"
+
+urgency_question: urgency
+
+# The email-type design (the finance pack) trusts a type from this probability up. The structured
+# questions above don't use it.
 accept_threshold: 0.65
 
 # Attachments that may go out unread, by SHA-256 of the approved file.
@@ -145,31 +236,31 @@ notice:
 # a title, why it matters and what the rep should change. Keyed by a choice option or a
 # question ID. Display text only: it changes no answer, cut-off or route.
 reason_text:
-  value_transfer:
-    title: An offer of something of value
-    why: By company policy, Compliance checks offers of value to a doctor before they are sent. Anything given to win prescriptions is an Anti-Kickback Statute risk. The PhRMA Code allows a rep's meal only when it is modest, in the office or hospital, with an informational presentation, and with no guests or entertainment. Payments may be reportable under Open Payments, and samples need the doctor's signed request.
-    fix: Remove the offer, or arrange it through the company's approved process for meals and speaker programs. A modest meal in the doctor's office or hospital with your presentation, and samples the doctor requested in writing, are fine. Compliance will review this email.
   offers_value:
     title: An offer of something of value
-    why: By company policy, Compliance checks offers of value to a doctor before they are sent. Anything given to win prescriptions is an Anti-Kickback Statute risk. The PhRMA Code allows a rep's meal only when it is modest, in the office or hospital, with an informational presentation, and with no guests or entertainment. Payments may be reportable under Open Payments, and samples need the doctor's signed request.
-    fix: Remove the offer, or arrange it through the company's approved process for meals and speaker programs. A modest meal in the doctor's office or hospital with your presentation, and samples the doctor requested in writing, are fine. Compliance will review this email.
-  unapproved_use:
-    title: A use the label doesn't include
-    why: This may suggest a use, patient group or dose that the approved label does not include. Reps may promote only what the label supports, so Compliance reviews it before it is sent.
-    fix: Remove it. If the doctor asked about another use, send the question to Medical Information.
-  mentions_unapproved_use:
-    title: A use the label doesn't include
-    why: This may suggest a use, patient group or dose that the approved label does not include. Reps may promote only what the label supports, so Compliance reviews it before it is sent.
-    fix: Remove it. If the doctor asked about another use, send the question to Medical Information.
-  medical_question:
-    title: A medical question for Medical Information
-    why: Answers beyond the label come from Medical Information, not from a sales rep.
-    fix: Don't answer it in the email; send the doctor's question to Medical Information.
-  access_pricing:
-    title: Coverage, price or co-pay support
-    why: Statements about insurance, prior authorization, co-pay cards or price are checked by compliance before a doctor sees them.
-    fix: Use the approved access materials, or ask the access specialist to reply.
-  product_claim:
-    title: A claim about the medicine in the rep's own words
-  comparative:
+    why: By company policy, Compliance reviews every offer of value to a doctor; the email is sent and listed for them. Anything given to win prescriptions is an Anti-Kickback Statute risk. The PhRMA Code allows a rep's meal only when it is modest, in the office or hospital, with an informational presentation, and with no guests or entertainment. Payments may be reportable under Open Payments, and samples need the doctor's signed request.
+    fix: Remove the offer, or arrange it through the company's approved process for meals and speaker programs. A modest meal in the doctor's office or hospital with your presentation, and samples the doctor requested in writing, are fine. Compliance reviews this email after it is sent.
+  statement_about_medicine:
+    title: A statement about a medicine in the rep's own words
+    why: Every statement about a medicine must be approved text, so it matches the label. A rep's own sentence about what a medicine does, how to take it or who it is for is a claim, even when it is accurate.
+    fix: Remove the sentence and use approved text from the content library in the CRM.
+  comparison:
     title: A comparison with another medicine
+    why: Comparisons need approved evidence and wording.
+    fix: Remove the comparison; Medical Information can answer a doctor's comparison question.
+  safety_minimised:
+    title: A risk played down
+    why: A rep's own words must not play down a risk or warning; the approved safety information is the only safety wording.
+    fix: Remove the sentence; the approved safety information goes with the claim.
+  cannot_tell:
+    title: Possibly a statement about a medicine
+    why: The check couldn't tell what the rep's own sentence about a medicine is, so a person reads it.
+    fix: Remove your own sentence about the medicine and use approved text.
+  answers_medical_question:
+    title: A medical question for Medical Information
+    why: Answers beyond the approved text come from Medical Information, not from a sales rep.
+    fix: Don't answer it in the email; send the question to Medical Information.
+  side_effect:
+    title: A side effect or a product problem a patient had
+    why: A side effect a rep hears about must reach Drug Safety quickly, so this email goes to the top of the Drug Safety queue.
+    fix: Drug Safety will contact you. Don't describe the patient further in email.

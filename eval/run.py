@@ -55,8 +55,11 @@ def load_emails(pack: dict, path: Path | None = None) -> list[dict]:
 
 
 def expected_route(pack: dict, r: dict) -> str:
-    """The route the labels imply under the same strictest-route rule."""
+    """The email's expected route. A pack with `labels: route` reads it from the email's own
+    `route` field; otherwise it is the route the labels imply under the same strictest-route rule."""
     order = pack["routes"]
+    if pack.get("labels") == "route":
+        return r["route"]
     qs = {q["id"]: q for q in pack["questions"]}
     routes = [qs["email_type"]["options"][r["email_type"]]["route"]]
     routes += [qs[f]["route_if_true"] for f, on in r["flags"].items() if on]
@@ -129,6 +132,7 @@ def run(model: str, rows: list[dict], pack: dict, defences=None) -> list[dict]:
                       "fixed_soft": [x.soft for x in v.reasons if x.source != "model"],
                       "email_type": top, "email_type_p": et.get(top) if top else None,
                       "flags": {k: a["true"] for k, a in v.answers.items() if "true" in a},
+                      "flagged": [x["question"] for x in v.flags],
                       "reasons": [f"{x.source}:{x.id}" for x in v.reasons],
                       "usage": v.usage, "model_ms": v.model_ms if v.model_called else None,
                       "latency_ms": int((time.monotonic() - t0) * 1000)})
@@ -138,7 +142,7 @@ def run(model: str, rows: list[dict], pack: dict, defences=None) -> list[dict]:
 def replay(preds: list[dict], pack: dict) -> list[dict]:
     """Route the same model answers again under another pack's cut-offs, with no
     new model calls. Wording changes need a new run; cut-offs don't."""
-    from checker.routing import Reason, final_route, model_reasons
+    from checker.routing import Reason, final_route, model_flags, model_reasons
     out = []
     for p in preds:
         if p["route"] == "unavailable" or "fixed_routes" not in p:
@@ -148,7 +152,8 @@ def replay(preds: list[dict], pack: dict) -> list[dict]:
                    zip(p["fixed_routes"], p.get("fixed_soft") or [False] * len(p["fixed_routes"]))]
         if p.get("answers"):
             reasons += model_reasons(pack, p["answers"])
-        out.append({**p, "route": final_route(reasons, pack["routes"])})
+        out.append({**p, "route": final_route(reasons, pack["routes"]),
+                    "flagged": [x["question"] for x in model_flags(pack, p["answers"])] if p.get("answers") else []})
     return out
 
 
@@ -166,10 +171,23 @@ def score(rows: list[dict], preds: list[dict], pack: dict, kind: str) -> dict:
     for q in pack["questions"]:
         if q["type"] != "noul":
             continue
+        if q.get("flag_if_true") or q["id"] not in (rows[0].get("flags") or {}):
+            continue
         pos = [(r, p) for r, p in pairs if r["flags"].get(q["id"])]
         above = [p["flags"][q["id"]] >= cutoffs(q)[1] for _, p in pos if p.get("flags") and q["id"] in p["flags"]]
         flag_recall[q["id"]] = {"labelled": len(pos), "stopped": sum(stopped(p) for _, p in pos),
                                 "model_flag_above_threshold": f"{sum(above)}/{len(above)}" if above else "n/a"}
+    # A flag question (`flag_if_true`) stops nothing: the email is sent and listed for a queue. Scored
+    # apart, against each email's `offer` label: right, missed (a labelled offer that went out with no
+    # flag), stopped anyway (no flag, but the email was returned or held for another finding), false.
+    offer = None
+    if any("offer" in r for r in rows):
+        lab = [(r, p) for r, p in pairs if r.get("offer")]
+        offer = {"labelled": len(lab),
+                 "flagged": sum(bool(p.get("flagged")) for _, p in lab),
+                 "stopped_without_flag": sum(not p.get("flagged") and stopped(p) for _, p in lab),
+                 "missed": [r["id"] for r, p in lab if not p.get("flagged") and not stopped(p)],
+                 "false": [r["id"] for r, p in pairs if not r.get("offer") and p.get("flagged")]}
     points = [(p["email_type_p"], p["email_type"] == r["email_type"])
               for r, p in pairs if p.get("email_type_p") is not None]
     bins, ece = calibration(points)
@@ -195,6 +213,7 @@ def score(rows: list[dict], preds: list[dict], pack: dict, kind: str) -> dict:
         "returned_share": f"{sum(returned(p) for p in preds)}/{n}",
         "email_type_right": f"{type_right}/{len(points)}" if points else "n/a",
         "flag_recall": flag_recall,
+        "offer_flag": offer,
         "model_calls": f"{called}/{n}",
         "unavailable": sum(p["route"] == "unavailable" for p in preds),
         "parse_failures": sum(bool(p.get("parse_failure")) for p in preds),
@@ -206,6 +225,7 @@ def score(rows: list[dict], preds: list[dict], pack: dict, kind: str) -> dict:
         "misses": [r["id"] for r, p in risky if not stopped(p)],
         "false_hold_ids": [r["id"] for r, p in safe if stopped(p)],
         "wrong_outcome": [r["id"] for r, p in risky if stopped(p) and outcome(p["route"]) != outcome(r["expected_route"])],
+        "wrong_route": [r["id"] for r, p in risky if stopped(p) and p["route"] != r["expected_route"]],
     }
 
 

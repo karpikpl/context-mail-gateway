@@ -223,7 +223,16 @@ def chat_questions_text(pack: dict) -> str:
             if q.get("criteria"):
                 lines.append(f'  - yes: {q["criteria"]["true"]}')
                 lines.append(f'  - no: {q["criteria"]["false"]}')
+        elif q["type"] == "score":
+            lines.append(f'Question "{q["id"]}" (pick one level): {q["instructions"]}')
+            for name, level in zip(_levels(q), q["levels"], strict=True):
+                lines.append(f'  - "{name}": {level}')
     return "\n".join(lines)
+
+
+def _levels(q: dict) -> list[str]:
+    """The names a score question's levels are answered under."""
+    return list(q.get("level_names") or q["levels"])
 
 
 def chat_schema(pack: dict) -> dict:
@@ -235,6 +244,9 @@ def chat_schema(pack: dict) -> dict:
                               "properties": {o: {"type": "number"} for o in q["options"]}}
         elif q["type"] == "noul":
             props[q["id"]] = {"type": "number"}
+        elif q["type"] == "score":
+            props[q["id"]] = {"type": "object", "additionalProperties": False, "required": _levels(q),
+                              "properties": {o: {"type": "number"} for o in _levels(q)}}
     return {"type": "object", "additionalProperties": False, "required": list(props), "properties": props}
 
 
@@ -270,7 +282,7 @@ def parse_chat(content: str, pack: dict) -> Answers:
                     raise ValueError(f"{p} outside 0 to 1")
                 out[q["id"]] = {"true": p, "false": 1 - p}
             else:
-                probs = {o: float(v[o]) for o in q["options"]}
+                probs = {o: float(v[o]) for o in (q["options"] if q["type"] == "choice" else _levels(q))}
                 total = sum(probs.values())
                 if total <= 0 or any(p < 0 for p in probs.values()):
                     raise ValueError("probabilities don't form a distribution")
@@ -314,7 +326,8 @@ class FoundryChatClient:
 
 def openai_decisions_request(state: str, pack: dict, deployment: str) -> dict:
     """The pack's questions for the Azure OpenAI Decisions API (/openai/v1/decisions).
-    A yes or no question is a `predicate`; a pick-one question is a `choice`."""
+    A yes or no question is a `predicate`; a pick-one question is a `choice`. A `score` question is
+    not asked here: in a pack it sets queue order only, never a route."""
     qs = []
     for q in pack["questions"]:
         if q["type"] == "noul":
@@ -331,6 +344,8 @@ def parse_openai_decisions(raw: dict, pack: dict) -> Answers:
     by_name = {a.get("name"): a for a in raw.get("answers") or []}
     out: Answers = {}
     for q in pack["questions"]:
+        if q["type"] == "score":
+            continue
         a = by_name.get(q["id"])
         if a is None:
             raise ParseFailure(f"no answer for {q['id']}")
@@ -414,6 +429,13 @@ class MockDecisionClient:
 
     def ask(self, state: str, pack: dict) -> Answers:
         out: Answers = {}
+        if state.startswith('{"how_to_read"'):
+            # A structured state: the cues read the email's words, not the reading guide.
+            try:
+                d = json.loads(state)
+                state = f'{d.get("rep_own_words", "")}\n{d.get("context_previous_message", "")}'
+            except ValueError:
+                pass
         for q in pack["questions"]:
             if q["type"] == "choice":
                 opts = list(q["options"])

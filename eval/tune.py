@@ -7,6 +7,11 @@ Wording changes need a model run; cut-offs don't, so the cut-offs are fitted by
 replaying the saved answers (coordinate search over a grid). Objective, in
 order: no safe email returned to the rep; fewest risky emails missed; fewest
 emails held for a person; fewest safe emails held.
+
+A pack whose choice question has `send_if` (the pharma pack) sends only when the model is sure
+nothing is wrong, and a returned email can be appealed, so its objective is, in order: fewest risky
+emails missed; fewest safe emails stopped; most emails on exactly the expected route. Its flag
+question (`flag_if_true`) stops nothing and is fitted apart: fewest offers missed, then fewest false flags.
 """
 from __future__ import annotations
 
@@ -32,8 +37,14 @@ def n(s: str) -> int:
     return int(s.split("/")[0])
 
 
+def send_if_pack(pack: dict) -> bool:
+    return any("send_if" in q for q in pack["questions"])
+
+
 def objective(rows, preds, pack) -> tuple:
     s = score(rows, replay(preds, pack), pack, "decision")
+    if send_if_pack(pack):
+        return (n(s["risky_missed"]), n(s["false_holds"]), -n(s["route_exact"]))
     return (n(s["safe_returned"]), n(s["risky_missed"]), n(s["held_share"]), n(s["safe_held"]))
 
 
@@ -46,8 +57,28 @@ RETURN_AT = [x for x in GRID if x >= 0.8]
 ACCEPT = [x for x in GRID if 0.6 <= x <= 0.9]
 
 
+# Bounds for a `send_if` question, set before fitting: "sure nothing is wrong" means at least 0.60;
+# another answer counts from 0.10 to 0.50.
+SEND_AT = [x for x in GRID if 0.6 <= x <= 0.9]
+FLOOR = [x for x in GRID if 0.1 <= x <= 0.5]
+FLAG_AT = [x for x in GRID if 0.2 <= x <= 0.6]
+
+
+def flag_objective(rows, preds, pack) -> tuple:
+    o = score(rows, replay(preds, pack), pack, "decision")["offer_flag"] or {"missed": [], "false": [], "labelled": 0, "flagged": 0}
+    return (o["labelled"] - o["flagged"], len(o["false"]))
+
+
 def knobs(pack: dict) -> list[tuple]:
     """(path, values) for every cut-off. path is a list of keys into the pack."""
+    if send_if_pack(pack):
+        out = []
+        for i, q in enumerate(pack["questions"]):
+            if "send_if" in q:
+                out += [(["questions", i, "send_if", "at"], SEND_AT), (["questions", i, "floor"], FLOOR)]
+            elif q["type"] == "noul" and not q.get("flag_if_true") and not q.get("report_only"):
+                out.append((["questions", i, "hold_at"], HOLD_AT))
+        return out
     out = [(["accept_threshold"], ACCEPT)]
     for i, q in enumerate(pack["questions"]):
         if q["type"] == "choice" and any(o["route"] == "return" for o in q["options"].values()):
@@ -78,6 +109,8 @@ def getp(pack, path):
 def fit(rows, preds, pack) -> tuple[dict, tuple]:
     pack = copy.deepcopy(pack)
     for q in pack["questions"]:
+        if send_if_pack(pack):
+            break
         if q["type"] == "noul":
             q.setdefault("hold_at", min(q.pop("threshold", 0.5), 0.5))
             if q["route_if_true"] == "return":
@@ -105,6 +138,16 @@ def fit(rows, preds, pack) -> tuple[dict, tuple]:
             setp(pack, path, cur)
         if best == before:
             break
+    # A flag question stops nothing, so it is fitted on its own measure after the routes.
+    for q in pack["questions"]:
+        if q["type"] == "noul" and q.get("flag_if_true"):
+            scored = []
+            for v in FLAG_AT:
+                q["hold_at"] = v
+                scored.append((flag_objective(rows, preds, pack), v))
+            top = min(o for o, _ in scored)
+            tied = sorted(v for o, v in scored if o == top)
+            q["hold_at"] = tied[len(tied) // 2]
     return pack, best
 
 
@@ -125,16 +168,17 @@ def main() -> None:
         f = OUT / f"{stamp}-{pack['pack']}-{pack['version']}.json"
         f.write_text(json.dumps({"pack": pack["pack"], "version": pack["version"], "per_email": preds}, indent=1))
         print(f"saved {f.relative_to(ROOT)}")
-    print("as written:", objective(rows, preds, pack), "(safe returned, risky missed, held, safe held)")
+    names = "(risky missed, safe stopped, minus exact routes)" if send_if_pack(pack) else "(safe returned, risky missed, held, safe held)"
+    print("as written:", objective(rows, preds, pack), names)
     tuned, best = fit(rows, preds, pack)
     print("fitted:    ", best)
     cut = {"accept_threshold": tuned["accept_threshold"]}
     for q in tuned["questions"]:
-        cut[q["id"]] = {k: q[k] for k in ("hold_at", "return_at") if k in q}
+        cut[q["id"]] = {k: q[k] for k in ("hold_at", "return_at", "send_if", "floor") if k in q}
     print(json.dumps(cut))
     s = score(rows, replay(preds, tuned), tuned, a.model)
-    print({k: s[k] for k in ("risky_missed", "risky_returned", "risky_held", "safe_returned", "safe_held", "held_share")})
-    print("misses", s["misses"], "safe stopped", s["false_hold_ids"])
+    print({k: s[k] for k in ("route_exact", "risky_missed", "risky_returned", "risky_held", "safe_returned", "safe_held", "held_share")})
+    print("misses", s["misses"], "safe stopped", s["false_hold_ids"], "wrong route", s["wrong_route"], "offer flag", s["offer_flag"])
 
 
 if __name__ == "__main__":
