@@ -1,15 +1,42 @@
 {
-  "_note": "Invented approved text for an invented product. Not taken from any real label.",
+  "_note": "Invented approved text for two invented products. Not taken from any real label.",
   "company": "Fernhill Pharma (fictional)",
-  "product": "Product A",
+  "product": "Product A, Product B",
   "blocks": [
-    {"id": "PA-IND-01", "kind": "claim",
-     "text": "Product A is approved for adults with moderate to severe plaque psoriasis who are candidates for systemic therapy."},
-    {"id": "PA-EFF-02", "kind": "claim",
-     "text": "In the invented study FX-201, more adults on Product A than on placebo reached clear or almost clear skin at week 16."},
-    {"id": "PA-DOSE-03", "kind": "claim",
-     "text": "The recommended dose of Product A is one injection every two weeks after a starting dose."},
-    {"id": "PA-ISI-01", "kind": "safety",
-     "text": "Important safety information: Product A can cause serious infections. Ask patients to report fever, cough or other signs of infection. See the full prescribing information."}
+    {
+      "id": "PA-IND-01",
+      "kind": "claim",
+      "text": "Product A is approved for adults with moderate to severe plaque psoriasis who are candidates for systemic therapy."
+    },
+    {
+      "id": "PA-EFF-02",
+      "kind": "claim",
+      "text": "In the invented study FX-201, more adults on Product A than on placebo reached clear or almost clear skin at week 16."
+    },
+    {
+      "id": "PA-DOSE-03",
+      "kind": "claim",
+      "text": "The recommended dose of Product A is one injection every two weeks after a starting dose."
+    },
+    {
+      "id": "PA-ISI-01",
+      "kind": "safety",
+      "text": "Important safety information: Product A can cause serious infections. Ask patients to report fever, cough or other signs of infection. See the full prescribing information."
+    },
+    {
+      "id": "PB-IND-01",
+      "kind": "claim",
+      "text": "Product B is approved for adults with chronic hand eczema when treatment applied to the skin has not been enough."
+    },
+    {
+      "id": "PB-DOSE-02",
+      "kind": "claim",
+      "text": "The recommended dose of Product B is one tablet a day, taken with or without food."
+    },
+    {
+      "id": "PB-ISI-01",
+      "kind": "safety",
+      "text": "Important safety information for Product B: it can raise liver enzymes. Test liver function before treatment and stop Product B if the skin or eyes turn yellow. Read the full prescribing information."
+    }
   ]
 }
