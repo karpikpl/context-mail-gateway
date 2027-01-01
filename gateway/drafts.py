@@ -15,9 +15,10 @@ and compares the email with the registration:
 - same content fingerprint, same sender, a registered recipient, same pack, not expired:
   the code checks run again (approved text, withdrawn claims, stage 0), the registered
   model answers stand for the model's, and no model is called. Audit event `registered_send`.
-- same sender, pack and recipients, but the content changed: if the sender only added
-  sentences, the model judges those, with the registered rest as context; any other change,
-  the whole email is judged as if it had no reference.
+- same sender, pack and recipients, but the content changed: if the sender added sentences or
+  changed some (at least half of the registered ones still there), the model judges the new
+  sentences, with the registered rest as context; any other change, the whole email is judged
+  as if it had no reference.
 - no registration, expired, another sender, another recipient, another pack, or the store
   can't be read: the whole email is judged, as for any email. Nothing is sent on a
   registration alone, and a failure here never skips the check.

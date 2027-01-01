@@ -93,6 +93,8 @@ param officerImage string = ''
 @description('Draft registration (docs/draft-registration.md): on or off.')
 @allowed([ 'on', 'off' ])
 param draftRegistration string = 'off'
+@description('Events to a CRM (docs/events.md): its https URL. Empty: no events.')
+param eventsUrl string = ''
 
 @description('How a returned email reaches the rep: notice (a branded email from NOTICE_FROM) or ndr (550 and an Exchange bounce)')
 @allowed([ 'notice', 'ndr' ])
@@ -148,6 +150,7 @@ module gateway 'modules/gateway.bicep' = {
     officerApiClientId: officerApiClientId
     officerImage: officerImage
     draftRegistration: draftRegistration
+    eventsUrl: eventsUrl
   }
 }
 

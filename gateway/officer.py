@@ -352,10 +352,24 @@ def _is_not_found(e: Exception) -> bool:
 class OfficerApi:
     """The operations, without HTTP. Each returns (status, body)."""
 
-    def __init__(self, store, delivery, notices, auth, audit=None, checker=None, drafts=None):
+    def __init__(self, store, delivery, notices, auth, audit=None, checker=None, drafts=None, events=None):
         self.store, self.delivery, self.notices, self.auth, self.audit = store, delivery, notices, auth, audit
         # Draft registration (gateway/drafts.py): the gateway's checker and the registration store.
         self.checker, self.drafts = checker, drafts
+        self.events = events   # events to a CRM (gateway/events.py); None: off
+
+    def _emit(self, h: Held, kind: str) -> None:
+        """A decision's event for a CRM: the sender's view of the email after it. Never fails the decision."""
+        if self.events is None or h is None:
+            return
+        try:
+            r = h.record
+            self.events.emit(self.events.build(
+                kind, mine_view(h), h.mail_from, list(h.rcpt_tos or []), check_id=r.get("check_id"),
+                outcome=r.get("outcome"), route=r.get("route") or h.queue, flags=r.get("flags"),
+                ref=(r.get("registration") or {}).get("ref")))
+        except Exception as e:   # noqa: BLE001
+            log.warning("event for %s not built: %s", h.id, type(e).__name__)
 
     def _audit(self, event: str, h: Held, actor: dict, detail: dict) -> dict:
         """Append the reviewer's decision to the audit record. The decision has already happened and
@@ -546,6 +560,7 @@ class OfficerApi:
                          "flagged": flagged_view(e.held)}
         log.info("officer decision %s", json.dumps({"flagged": item_id, "action": "review", "actor_type": actor["type"],
                                                     "actor": actor_label(actor), "follow_up": bool(follow_up)}))
+        self._emit(h, "reviewed")
         return 200, {**flagged_view(h), "audit": self._audit("flag_reviewed", h, actor,
                                                               {"follow_up": bool(follow_up)})}
 
@@ -580,6 +595,7 @@ class OfficerApi:
         log.info("officer decision %s", json.dumps({"hold": hold_id, "action": "release", "actor_type": actor["type"],
                                                     "actor": actor_label(actor),
                                                     "reply": h.record.get("decision", {}).get("delivery", {}).get("reply", "")}))
+        self._emit(h, "decided")
         return 200, {**hold_view(h), "audit": self._audit("released", h, actor, detail)}
 
     def return_(self, actor: dict, hold_id: str, data: dict, confirm: bool = False) -> tuple[int, dict]:
@@ -606,6 +622,7 @@ class OfficerApi:
         log.info("officer decision %s", json.dumps({"hold": hold_id, "action": action, "actor_type": actor["type"],
                                                     "actor": actor_label(actor), "notice": n.id}))
         event = "return_confirmed" if appealed else "returned"
+        self._emit(h, "decided")
         return 200, {**hold_view(h), "audit": self._audit(event, h, actor, detail)}
 
     @staticmethod
@@ -691,6 +708,7 @@ class OfficerApi:
                 "id": e.held.id, "status": STATUS.get(e.held.decision, e.held.decision)}
         log.info("officer appeal %s", json.dumps({"hold": h.id, "by": actor_label(actor), "actor_type": actor["type"]}))
         written = self._audit("appealed", h, actor, {"asserted_rep": rep["asserted_rep"]} if "asserted_rep" in rep else {})
+        self._emit(h, "appealed")
         return 201, {"id": h.id, "status": "pending", "route": h.queue, "appealed_at": _iso(h.record["appeal"]["at"]),
                      "audit": written}
 
@@ -778,8 +796,9 @@ def api_from_env() -> OfficerApi:
             source.refresh()
             source.start()
             checker.approved_source = source
+    from .events import sink_from_env
     return OfficerApi(store_from_env(), build_delivery(cert, key), notice_store_from_env(), auth, audit_from_env(),
-                      checker=checker, drafts=drafts)
+                      checker=checker, drafts=drafts, events=sink_from_env())
 
 
 def main() -> None:

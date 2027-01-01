@@ -32,6 +32,7 @@
     "workloadTag": { "value": "${WORKLOAD_TAG=}" },
     "officerApiClientId": { "value": "${OFFICER_API_CLIENT_ID=}" },
     "officerImage": { "value": "${SERVICE_OFFICER_IMAGE_NAME=}" },
-    "draftRegistration": { "value": "${DRAFT_REGISTRATION=off}" }
+    "draftRegistration": { "value": "${DRAFT_REGISTRATION=off}" },
+    "eventsUrl": { "value": "${EVENTS_URL=}" }
   }
 }

@@ -1,5 +1,5 @@
 """Draft registration: the whole check before send (POST /api/drafts), then on transport a registered
-email unchanged is sent with no model call, an added sentence is judged alone with the rest as context,
+email unchanged is sent with no model call, an added or changed sentence is judged alone with the rest as context,
 and anything else is checked whole. Never a send on a registration alone."""
 import asyncio
 import base64
@@ -165,16 +165,38 @@ def test_a_harmless_added_sentence_is_judged_and_sent(world):
     assert last(world)["event"] == "checked" and last(world)["registration"]["match"] == "added"
 
 
-@pytest.mark.parametrize("change", ["removed", "reordered", "subject"])
+def test_a_changed_sentence_is_judged_alone_with_the_rest_as_context(world):
+    ref = registered(world)
+    calls = len(world.spy.calls)
+    send(world, draft((CLEAN[0], RISKY), ref=ref))
+    assert len(world.spy.calls) == calls + 1
+    state = json.loads(world.spy.calls[-1])
+    assert "safest option" in state["rep_own_words"] and "Thursday at 2" not in state["rep_own_words"]
+    assert "Thursday at 2" in state["context_checked_text"]
+    assert last(world)["registration"]["match"] == "edited" and world.delivery.sent == []
+
+
+def test_a_new_subject_is_judged_as_a_changed_sentence(world):
+    ref = registered(world)
+    calls = len(world.spy.calls)
+    send(world, draft(ref=ref, subject="Thursday and the study"))
+    assert len(world.spy.calls) == calls + 1
+    state = json.loads(world.spy.calls[-1])
+    assert "Thursday and the study" in state["rep_own_words"] and "leaflets" in state["context_checked_text"]
+    assert last(world)["registration"]["match"] == "edited"
+
+
+@pytest.mark.parametrize("change", ["removed", "reordered", "mostly_rewritten"])
 def test_any_other_change_is_judged_whole(world, change):
     ref = registered(world)
     calls = len(world.spy.calls)
     msg = {"removed": draft(CLEAN[:1], ref=ref), "reordered": draft(CLEAN[::-1], ref=ref),
-           "subject": draft(ref=ref, subject="Thursday and the study")}[change]
+           "mostly_rewritten": draft(("Hi Dr. Moss, does Friday at 3 still work for a short visit?",
+                                      "I can bring the new leaflets."), ref=ref)}[change]
     send(world, msg)
     assert len(world.spy.calls) == calls + 1
     state = json.loads(world.spy.calls[-1])
-    assert "context_checked_text" not in state and "Thursday at 2" in state["rep_own_words"]
+    assert "context_checked_text" not in state and "visit?" in state["rep_own_words"]
     assert last(world)["registration"]["match"] == "changed" and last(world)["event"] == "checked"
 
 

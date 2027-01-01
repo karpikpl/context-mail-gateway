@@ -34,6 +34,8 @@ param officerApiTenantId string = ''
 @description('Draft registration (docs/draft-registration.md): on stores registered drafts in the `drafts` container and lets the officer API register them; off: every email is checked whole.')
 @allowed([ 'on', 'off' ])
 param draftRegistration string = 'off'
+@description('Events to a CRM (docs/events.md): the CRM\'s https URL for POST. Empty: no events. The shared key is the Key Vault secret `cmg-events-key`, read with the app\'s identity.')
+param eventsUrl string = ''
 @description('Days a registered draft stays valid. Its blob is deleted a day later by a lifecycle rule.')
 param draftTtlDays int = 14
 @description('Name of the NAT gateway public IP. Change it to move outbound mail to a new IP, for example when the old one is listed on a DNS blocklist: allocate the new IP, add it to Exchange first, then deploy.')
@@ -456,7 +458,10 @@ var settings = concat([
 ], draftRegistration == 'on' ? [
   { name: 'DRAFT_STORE', value: 'azure' }
   { name: 'DRAFT_TTL_DAYS', value: string(draftTtlDays) }
-] : [], empty(allowedTenantId) ? [] : [
+] : [], empty(eventsUrl) ? [] : [
+  { name: 'EVENTS_URL', value: eventsUrl }
+  { name: 'EVENTS_KEY_SECRET_URI', value: '${vault.properties.vaultUri}secrets/cmg-events-key' }
+], empty(allowedTenantId) ? [] : [
   { name: 'ALLOWED_TENANT_ID', value: allowedTenantId }
 ], empty(approvedSetUrl) ? [] : [
   // Read with the app's identity (Storage Blob Data Reader on that container, approved-set-access.bicep).

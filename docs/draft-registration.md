@@ -1,6 +1,6 @@
 # Draft registration
 
-A CRM that writes email for its users can have each draft checked before the user sends it. The check runs once, on the whole draft, and the user sees its result in the CRM. On transport the gateway recognises the registered email and sends it without asking the model again; it judges only what a person added after registration.
+A CRM that writes email for its users can have each draft checked before the user sends it. The check runs once, on the whole draft, and the user sees its result in the CRM. On transport the gateway recognises the registered email and sends it without asking the model again; it judges only what a person added or changed after registration.
 
 Off by default (`DRAFT_STORE=off`): every email is then checked whole, with or without a reference line.
 
@@ -30,6 +30,7 @@ Off by default (`DRAFT_STORE=off`): every email is then checked whole, with or w
 | --- | --- | --- |
 | Same content, same sender, a registered recipient, same pack, not expired | Runs the code checks again (approved text word for word, withdrawn claims, one medicine per email, required safety text, stage 0 rules and signals) and uses the registered model answers. No model call. A claim withdrawn since registration still holds the email | `registered_send`, `registration.match: unchanged` |
 | Same sender, recipients and pack; every registered sentence still there and at least one added | The model judges the added sentences as `rep_own_words`, with the registered rest as `context_checked_text`, context only. The code checks run on the whole email | `checked`, `match: added` |
+| Same sender, recipients and pack; at least one sentence changed (a new sentence in place of a registered one, the subject included) and at least half of the registered sentences still there | As above: the new sentences are `rep_own_words`, the registered rest `context_checked_text` | `checked`, `match: edited` |
 | Same sender, recipients and pack; anything else changed (a sentence removed or edited, the order, the subject, a link, a file, an image) | The whole email is judged, as if it had no reference | `checked`, `match: changed` |
 | No registration, expired, another sender, a recipient not registered, another pack, or the store can't be read | The whole email is judged | `checked`, `match`: `not_found`, `expired`, `other_sender`, `other_recipient`, `other_pack`, `store_unavailable` or `not_configured` |
 
@@ -85,7 +86,7 @@ Both the gateway and the officer API read these; the officer API also needs the 
 
 ## Limits
 
-- **The added-sentence mode is not measured.** The model reads the added sentences with the rest as `context_checked_text`, a field the packs' questions were not tuned with. The evaluation sets measure whole emails only. Until it is measured, treat `match: added` results as a whole-email check would be treated.
+- **The added- and changed-sentence modes are not measured.** The model reads the added sentences with the rest as `context_checked_text`, a field the packs' questions were not tuned with. The evaluation sets measure whole emails only. Until it is measured, treat `match: added` and `match: edited` results as a whole-email check would be treated.
 - **Mail written outside the CRM.** Outlook rewrites HTML when a user edits a draft (styles, spacing, wrapping, sometimes links), so a registered email edited in Outlook is unlikely to keep its fingerprint; it is then judged whole, which is safe but costs a model call. Outlook on a phone and Copilot drafts are not registered at all.
 - **A signed body hash breaks.** A CRM that signs the email body before registration changes the body when it adds the reference line; sign after adding it, or leave the line out of the signed part.
 - **Short sentences can be guessed from their hash** by someone who reads the store and knows the salt. The store is private to the gateway's identity.

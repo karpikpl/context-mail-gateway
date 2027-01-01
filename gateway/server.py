@@ -16,8 +16,12 @@ the check and answer in the same SMTP session:
   message queued and retries, so nothing goes out unchecked
 
 An email with a draft reference ("Ref D-...") that matches its registration
-unchanged is sent with no model call; the code checks still run. Anything
-else about a reference means the whole check (gateway/drafts.py).
+unchanged is sent with no model call; the code checks still run. Added or
+changed sentences are judged alone; anything else about a reference means
+the whole check (gateway/drafts.py).
+
+With EVENTS_URL set, every email's result goes to a CRM as an event, after
+the gateway has answered for it (gateway/events.py).
 """
 from __future__ import annotations
 
@@ -47,6 +51,7 @@ from .delivery import DeliveryError, GraphRelay, MockDelivery, SecretToken, Smtp
 from .approved_set import source_from_env as approved_source_from_env
 from .audit import AuditWriteError, audit_from_env, checked_record
 from .drafts import drafts_from_env, resolve
+from .events import mailer, sent_view, sink_from_env
 from .holds import FLAGGED_QUEUE, HoldStore, HoldWriteError, MemoryHoldStore, returned_findings, store_from_env
 from .loopguard import AUDIT_HEADER
 from .notices import NoticeWriteError, service_from_env
@@ -59,8 +64,9 @@ TEMPFAIL = "451 4.3.0 Compliance check unavailable, try again later"
 class GatewayHandler:
     def __init__(self, checker: Checker, delivery, holds: HoldStore | None = None,
                  check_timeout: float = 30.0, allowed_tenant: str | None = None, notices=None,
-                 exo_cert_mode: str = "off", audit=None, drafts=None):
+                 exo_cert_mode: str = "off", audit=None, drafts=None, events=None):
         self.checker = checker
+        self.events = events   # events to a CRM (gateway/events.py); None: off
         self.drafts = drafts   # registered drafts (gateway/drafts.py); None: every email is checked whole
         self.audit = audit
         self.exo_cert_mode = exo_cert_mode
@@ -158,14 +164,43 @@ class GatewayHandler:
                 span.error("audit_write_failed")
                 return TEMPFAIL
 
+        held = None
         if verdict.outcome == "send":
             reply = await self._send(envelope, msg, check_id)
             if reply.startswith("250") and verdict.flags:
-                await self._keep_flagged(envelope, msg, verdict, rec)
-            return reply
-        if verdict.outcome == "return":
-            return await self._return(envelope, msg, verdict, rec)
-        return await self._hold(envelope, msg, verdict, rec)
+                held = await self._keep_flagged(envelope, msg, verdict, rec)
+        elif verdict.outcome == "return":
+            reply, held = await self._return(envelope, msg, verdict, rec)
+        else:
+            reply, held = await self._hold(envelope, msg, verdict, rec)
+        if reply[:3] in ("250", "550"):
+            self._emit(envelope, msg, verdict, rec, held)
+        return reply
+
+    def _emit(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict, held) -> None:
+        """The email's event for a CRM (gateway/events.py), after the gateway has answered for it. An
+        event never changes what happens to the email, so any failure here is logged and ignored."""
+        if self.events is None:
+            return
+        try:
+            from .officer import mine_view
+            if held is not None:
+                view = mine_view(held, self._pack())
+            elif verdict.outcome == "send":
+                view = sent_view(rec["message_id"])
+            else:
+                findings = returned_findings({**rec, "route": verdict.route}, self._pack())
+                if verdict.outcome == "hold":
+                    findings = [{k: v for k, v in f.items() if k != "fix"} for f in findings]
+                view = {**sent_view(rec["message_id"]), "reasons": findings,
+                        "status": "returned" if verdict.outcome == "return" else "held",
+                        "returned_by": "check" if verdict.outcome == "return" else None}
+            self.events.emit(self.events.build(
+                "checked", view, envelope.mail_from, envelope.rcpt_tos, check_id=rec["check_id"],
+                outcome=verdict.outcome, route=verdict.route, flags=verdict.flags,
+                ref=(verdict.registration or {}).get("ref"), mailer_value=mailer(msg)))
+        except Exception as e:   # noqa: BLE001
+            log.warning("event for %s not built: %s", rec.get("check_id"), type(e).__name__)
 
     def _check(self, msg: EmailMessage, mail_from: str, rcpt_tos: list[str]) -> Verdict:
         """The check, with a registered draft's answers when the email matches its registration.
@@ -192,13 +227,13 @@ class GatewayHandler:
             return TEMPFAIL
         return f"250 2.0.0 Checked and sent id={check_id}"
 
-    async def _keep_flagged(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict) -> None:
+    async def _keep_flagged(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict):
         """A sent email with a flag (a question with `flag_if_true`, such as an offer of value) in the
         hold store, already decided (`sent`), so its queue can review it afterwards (officer API,
         GET /api/flagged). The email is sent and its audit record has the flags, so a failed write
         is logged and the email is only missing from that list."""
         if self.holds is None:
-            return
+            return None
         check_id = rec["check_id"]
         record = {**rec, "review_text": verdict.review_text, "flagged_by": "check"}
         try:
@@ -206,14 +241,17 @@ class GatewayHandler:
                                         msg.as_bytes(), record, "sent", "gateway")
             log.info("flagged %s kept as %s for %s", check_id, h.id,
                      ",".join(sorted({f.get("queue", "") for f in verdict.flags})))
+            return h
         except Exception as e:   # HoldWriteError, or a store without the sent state
             log.warning("flagged %s not kept for review: %s", check_id, type(e).__name__)
+            return None
 
-    async def _return(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict) -> str:
-        """Back to the sender: a stored notice and 250, or a 550 the sender's server turns into an NDR."""
+    async def _return(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict):
+        """Back to the sender: a stored notice and 250, or a 550 the sender's server turns into an NDR.
+        Returns (the SMTP answer, the email as kept for an appeal or None)."""
         check_id = rec["check_id"]
         if self.notices is None or not self.notices.active:
-            return reject_line(verdict, check_id)
+            return reject_line(verdict, check_id), None
         # Stored before 250: once Exchange hears 250 it forgets the message.
         try:
             n = await asyncio.to_thread(self.notices.store.put, "returned", envelope.mail_from, envelope.rcpt_tos,
@@ -221,12 +259,12 @@ class GatewayHandler:
         except NoticeWriteError as e:
             log.warning("notice write failed for %s: %s", check_id, e)
             telemetry.current().error("notice_write_failed")
-            return TEMPFAIL
+            return TEMPFAIL, None
         log.info("returned %s by notice %s", check_id, n.id)
-        await self._keep_returned(envelope, msg, verdict, rec, n.id)
-        return f"250 2.0.0 Not delivered; returned to the sender by notice id={check_id}"
+        held = await self._keep_returned(envelope, msg, verdict, rec, n.id)
+        return f"250 2.0.0 Not delivered; returned to the sender by notice id={check_id}", held
 
-    async def _keep_returned(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict, notice_id: str) -> None:
+    async def _keep_returned(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict, notice_id: str):
         """The returned email in the hold store, already decided, so its rep can appeal it
         (officer API, POST /api/appeals). The notice is already stored and the rep gets it
         either way, so a failed write is logged and the email simply can't be appealed."""
@@ -236,13 +274,14 @@ class GatewayHandler:
                   "decision": {"action": "return", "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                                "by": {"type": "gateway"}, "notice_id": notice_id}}
         try:
-            await asyncio.to_thread(self.holds.put, verdict.route, envelope.mail_from, envelope.rcpt_tos,
-                                    msg.as_bytes(), record, "returned", "gateway")
+            return await asyncio.to_thread(self.holds.put, verdict.route, envelope.mail_from, envelope.rcpt_tos,
+                                           msg.as_bytes(), record, "returned", "gateway")
         except Exception as e:   # HoldWriteError, or a store without the returned state
             log.warning("returned %s not kept for appeal: %s", check_id, type(e).__name__)
+            return None
 
-    async def _hold(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict) -> str:
-        """Store the email for a reviewer. 250 only when it is stored."""
+    async def _hold(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict):
+        """Store the email for a reviewer. 250 only when it is stored. Returns (the SMTP answer, the hold)."""
         check_id = rec["check_id"]
         msg[AUDIT_HEADER] = f"held; id={check_id}; route={verdict.route}"
         # The reviewer works from the redacted text and the reasons. The original
@@ -255,7 +294,7 @@ class GatewayHandler:
             # Not stored means not accepted. Exchange keeps it and retries.
             log.warning("hold write failed for %s: %s", check_id, e)
             telemetry.current().error("hold_write_failed")
-            return TEMPFAIL
+            return TEMPFAIL, None
         log.info("held %s in %s", held.id, verdict.route)
         if self.notices is not None and self.notices.active and self.notices.notify_on_hold:
             try:
@@ -264,7 +303,7 @@ class GatewayHandler:
             except NoticeWriteError as e:
                 # The hold is stored; only the courtesy notice is lost.
                 log.warning("hold notice not stored for %s: %s", check_id, e)
-        return f"250 2.0.0 Held for review id={held.id}"
+        return f"250 2.0.0 Held for review id={held.id}", held
 
     def _pack(self) -> dict | None:
         return getattr(self.checker, "pack", None)
@@ -450,18 +489,20 @@ def main() -> None:
     handler = GatewayHandler(checker, delivery, store_from_env(),
                              check_timeout=float(os.environ.get("CHECK_TIMEOUT", "30")),
                              allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None, notices=notices,
-                             exo_cert_mode=exo_mode, audit=audit_from_env(), drafts=drafts_from_env())
+                             exo_cert_mode=exo_mode, audit=audit_from_env(), drafts=drafts_from_env(),
+                             events=sink_from_env())
     ctl = Controller(handler, hostname="0.0.0.0", port=int(os.environ.get("LISTEN_PORT", "2525")),   # noqa: S104 (in a container)
                      server_hostname=os.environ.get("GATEWAY_HOSTNAME"),
                      tls_context=tls, require_starttls=tls is not None)
     ctl.start()
     log.info("listening on %s:%s, STARTTLS %s, Exchange client certificate %s, delivery %s, holds %s, model %s, pack %s, "
-             "return %s, approved text %s, draft registration %s", ctl.hostname,
+             "return %s, approved text %s, draft registration %s, events %s", ctl.hostname,
              ctl.port, "on" if tls else "off", exo_mode if tls else "off", type(handler.delivery).__name__, type(handler.holds).__name__,
              handler.checker.client.name, handler.checker.pack.get("pack"),
              f"notice by {type(notices.sender).__name__}" if notices else "ndr",
              "from the approved set service" if approved_source is not None else "from the pack",
-             type(handler.drafts).__name__ if handler.drafts is not None else "off")
+             type(handler.drafts).__name__ if handler.drafts is not None else "off",
+             "on" if handler.events is not None else "off")
     try:
         asyncio.get_event_loop().run_forever()
     except KeyboardInterrupt:

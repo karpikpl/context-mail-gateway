@@ -14,8 +14,9 @@
 
 A registered draft (gateway/drafts.py) comes with a `Prior`. Steps 1 to 5 run as always, on the
 whole email. Step 6 changes: unchanged since registration, the registered answers are reused and
-no model is called; with sentences only added, the model judges the added sentences and reads the
-rest as context; any other change, the whole email as usual.
+no model is called; with sentences added or changed, the model judges the new sentences and reads the
+rest as context; any other change (sentences only removed or reordered, more than half of them
+changed, a new subject, link or file), the whole email as usual.
 """
 from __future__ import annotations
 
@@ -208,7 +209,7 @@ class Verdict:
     urgency: str = ""
     event_date: str = ""
     # A registered draft: its reference and how the email compared with it ("unchanged", "added",
-    # "changed"). None: no registration was used.
+    # "edited" (sentences changed), "changed" (judged whole)). None: no registration was used.
     registration: dict | None = None
     # The sender's own words the model would judge, before redaction: what a registration hashes
     # by sentence (checker/fingerprint.py). Not part of the check record.
@@ -410,17 +411,23 @@ class Checker:
             (_QUOTE_SEP + ap.quoted_text if ap.quoted_text else "")
         return redact.redact(joined)[0]
 
-    def _added_only(self, own: str, prior: Prior) -> tuple[str, str] | None:
-        """(the sentences the sender added, the registered rest) when the registered sentences are all
-        still there and at least one was added. None otherwise: the whole email is judged."""
+    def _added_only(self, own: str, prior: Prior) -> tuple[str, str, str] | None:
+        """(the sentences the sender added or changed, the registered rest, "added" or "edited") when at
+        least one sentence is new and at least half of the registered sentences are still there. A
+        changed sentence is a new one in place of a registered one. None otherwise: the whole email is
+        judged, so removing words alone, or rewriting most of them, never skips the model."""
         sents = sentences(own)
         hashes = sentence_hashes(own, prior.salt)
-        if len(sents) != len(hashes) or not prior.sentences or prior.sentences - set(hashes):
+        if len(sents) != len(hashes) or not prior.sentences:
+            return None
+        missing = prior.sentences - set(hashes)
+        if len(missing) * 2 > len(prior.sentences):
             return None
         added = [s for s, h in zip(sents, hashes, strict=True) if h not in prior.sentences]
         if not added:
-            return None   # same sentences, yet a different email: order, subject, a link or a file changed
-        return " ".join(added), " ".join(s for s, h in zip(sents, hashes, strict=True) if h in prior.sentences)
+            return None   # same sentences or fewer, yet a different email: order, subject, a link or a file changed
+        return (" ".join(added), " ".join(s for s, h in zip(sents, hashes, strict=True) if h in prior.sentences),
+                "edited" if missing else "added")
 
     def _blocks(self) -> tuple[list[approved.Block], list[approved.Withdrawn], dict | None]:
         """The approved blocks and withdrawn texts for this check: the live set's when there is one (the
@@ -550,7 +557,7 @@ class Checker:
                 if split is None:
                     registration["match"] = "changed"
                 else:
-                    ap.own_text, checked = split
+                    ap.own_text, checked, registration["match"] = split
         review_text, pieces = self._model_state(ap, self._redact(ap, state, checked), blocks, ex)
         v = Verdict(outcome="send", route="send", approved_ids=ap.exact, signals=signals, approved_set=ap.source, quoted=ap.quoted,
                     withdrawn_ids=[h.block_id for h in ap.withdrawn],
