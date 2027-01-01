@@ -47,7 +47,7 @@ from .delivery import DeliveryError, GraphRelay, MockDelivery, SecretToken, Smtp
 from .approved_set import source_from_env as approved_source_from_env
 from .audit import AuditWriteError, audit_from_env, checked_record
 from .drafts import drafts_from_env, resolve
-from .holds import HoldStore, HoldWriteError, MemoryHoldStore, returned_findings, store_from_env
+from .holds import FLAGGED_QUEUE, HoldStore, HoldWriteError, MemoryHoldStore, returned_findings, store_from_env
 from .loopguard import AUDIT_HEADER
 from .notices import NoticeWriteError, service_from_env
 
@@ -159,7 +159,10 @@ class GatewayHandler:
                 return TEMPFAIL
 
         if verdict.outcome == "send":
-            return await self._send(envelope, msg, check_id)
+            reply = await self._send(envelope, msg, check_id)
+            if reply.startswith("250") and verdict.flags:
+                await self._keep_flagged(envelope, msg, verdict, rec)
+            return reply
         if verdict.outcome == "return":
             return await self._return(envelope, msg, verdict, rec)
         return await self._hold(envelope, msg, verdict, rec)
@@ -188,6 +191,23 @@ class GatewayHandler:
             telemetry.current().error("relay_failed")
             return TEMPFAIL
         return f"250 2.0.0 Checked and sent id={check_id}"
+
+    async def _keep_flagged(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict) -> None:
+        """A sent email with a flag (a question with `flag_if_true`, such as an offer of value) in the
+        hold store, already decided (`sent`), so its queue can review it afterwards (officer API,
+        GET /api/flagged). The email is sent and its audit record has the flags, so a failed write
+        is logged and the email is only missing from that list."""
+        if self.holds is None:
+            return
+        check_id = rec["check_id"]
+        record = {**rec, "review_text": verdict.review_text, "flagged_by": "check"}
+        try:
+            h = await asyncio.to_thread(self.holds.put, FLAGGED_QUEUE, envelope.mail_from, envelope.rcpt_tos,
+                                        msg.as_bytes(), record, "sent", "gateway")
+            log.info("flagged %s kept as %s for %s", check_id, h.id,
+                     ",".join(sorted({f.get("queue", "") for f in verdict.flags})))
+        except Exception as e:   # HoldWriteError, or a store without the sent state
+            log.warning("flagged %s not kept for review: %s", check_id, type(e).__name__)
 
     async def _return(self, envelope, msg: EmailMessage, verdict: Verdict, rec: dict) -> str:
         """Back to the sender: a stored notice and 250, or a 550 the sender's server turns into an NDR."""

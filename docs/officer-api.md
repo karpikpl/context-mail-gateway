@@ -159,7 +159,7 @@ What happened to the caller's own emails, for a rep's sent-email screen. Needs `
   {"message_id": "<r1@fernhill.example>", "status": "returned", "id": "5e1498c7-…", "queue": "hold_compliance",
    "received": "2026-12-31T10:02:11Z", "decided_at": "2026-12-31T10:02:11Z", "returned_by": "check",
    "reasons": [{"flagged": "A comparison with another medicine", "why": "…", "fix": "…"}],
-   "reviewer_note": null, "appeal": null}
+   "reviewer_note": null, "appeal": null, "follow_up": null}
 ]}
 ```
 
@@ -174,7 +174,7 @@ What happened to the caller's own emails, for a rep's sent-email screen. Needs `
 | `return_confirmed` | The rep asked for a review and the reviewer kept the return; `reviewer_note` is the answer | The hold store |
 | `rejected` | Refused at the command line | The hold store |
 
-`reasons` are the findings of the rep's notice: `flagged`, `why` and `fix` (no `fix` while held, as the held notice). `reviewer_note` is a reviewer's reason for a return, or the answer to an appeal. `appeal` is `{"at", "outcome"}`. Nothing else: no text, no recipients, no reviewer's name.
+`reasons` are the findings of the rep's notice: `flagged`, `why` and `fix` (no `fix` while held, as the held notice). `reviewer_note` is a reviewer's reason for a return, or the answer to an appeal. `appeal` is `{"at", "outcome"}`. `follow_up` is `{"question", "at"}` when a reviewer read a flagged sent email and asked the rep something (`POST /api/flagged/{id}/review`); a flag itself is never shown to the rep. Nothing else: no text, no recipients, no reviewer's name.
 
 An email someone else sent, or one the gateway doesn't know, is left out, so a caller learns nothing about other people's email. An email returned with `RETURN_MODE=ndr` is left out too: the rep has the NDR. `400 bad_request`: no `message_id`, more than 50, or an app caller without `rep`.
 
@@ -209,6 +209,27 @@ An email returned with `RETURN_MODE=ndr`, or whose copy for appeal couldn't be s
 
 A CRM checks a draft before its sender sends it and, if it would be sent, registers it. Needs `Drafts.Register` in a delegated token; the draft's `From` must be the signed-in caller. Request, responses, errors and what the gateway does with the reference on transport: [draft-registration.md](draft-registration.md).
 
+### `GET /api/flagged`
+
+Sent emails with a flag, for their queue to review afterwards: a question with `flag_if_true` (the pharma pack's offer of value) passed its cut-off, the email was relayed, and the gateway kept a copy in the hold store (queue `flagged`, decision `sent`). Needs `Holds.Review`. `status`: `open` (default), `reviewed` or `all`; `limit` 1 to 500 (default 100). Newest first.
+
+```json
+{"flagged": [
+  {"id": "9b0c…", "status": "open", "sent_at": "2027-01-02T09:14:03Z", "route": "flagged",
+   "subject": "Re: Thursday", "sender": "rep@fernhill.example",
+   "recipients": {"count": 1, "domains": ["clinic.example"], "to": [{"name": "Dr. Okafor", "address": "okafor@clinic.example"}], "cc": [], "other": []},
+   "flags": [{"question": "offers_value", "queue": "hold_compliance", "p": 0.997}],
+   "check_id": "…", "message_id": "<…>", "message_id_sha256": "…", "record_url": "/api/audit/…",
+   "reasons": [], "review": null}
+]}
+```
+
+`GET /api/flagged/{id}` adds `redacted_text` and `model_text`, as for a hold. A send the store couldn't keep is still in the audit record with its `flags`; it is only missing from this list.
+
+### `POST /api/flagged/{id}/review`
+
+`{"note": "...", "follow_up": "..."}`, both optional, at most 1,000 characters. Marks the email reviewed, once (`409 already_reviewed` after that), and writes a `flag_reviewed` audit record with the flags and whether a follow-up was asked (no text). A `follow_up` is a question for the rep, who reads it with the email's result in `GET /api/mine`. `404` for an ID that is not a flagged email.
+
 ### `GET /api/audit?message_id=...` and `GET /api/audit/{sha256}`
 
 The audit records for one email: the gateway's `checked` record and any reviewer decisions, oldest first. Pass the `Message-ID` header (URL-encoded, with or without angle brackets) or its SHA-256. No email text and no full addresses. Format and an example: [audit-record.md](audit-record.md). `200 {"message_id_sha256": "...", "records": [...]}`, `400` without a Message-ID, `503` without an audit store.
@@ -223,7 +244,7 @@ Every error body is `{"error": "<code>", "message": "<plain words>"}`. Codes: `u
 
 ## What it records
 
-On the hold: `decision`, `decided_by` (the `upn`, or `app:<app_id>`) and the full `decision` object above in its record. In the audit store: an `appealed`, `released`, `returned` or `return_confirmed` record with who acted ([audit-record.md](audit-record.md)); the release and return responses say whether it was written (`"audit": {"written": true}`). In the log: one line per decision with the hold ID, action, actor type and actor ID, never the email's text or addresses. Reads are logged with the actor and hold ID.
+On the hold: `decision`, `decided_by` (the `upn`, or `app:<app_id>`) and the full `decision` object above in its record. In the audit store: an `appealed`, `released`, `returned`, `return_confirmed` or `flag_reviewed` record with who acted ([audit-record.md](audit-record.md)); the release and return responses say whether it was written (`"audit": {"written": true}`). In the log: one line per decision with the hold ID, action, actor type and actor ID, never the email's text or addresses. Reads are logged with the actor and hold ID.
 
 ## Not in this API
 

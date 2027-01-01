@@ -37,7 +37,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from .holds import APPEAL_QUEUE, AlreadyDecided, Held, NotAppealable, norm_message_id, returned_findings
+from .holds import APPEAL_QUEUE, FLAGGED_QUEUE, AlreadyDecided, Held, NotAppealable, norm_message_id, returned_findings
 
 log = logging.getLogger("gateway.officer")
 
@@ -49,6 +49,7 @@ MAX_MINE = 50   # Message-IDs in one GET /api/mine
 # POST /api/drafts carries a whole message (inline images included) in base64.
 MAX_DRAFT_BODY = int(os.environ.get("DRAFT_MAX_BYTES", str(4 * 1024 * 1024))) * 4 // 3 + 4096
 AUDIT_PATH = re.compile(r"^/api/audit/([0-9a-f]{64})$")
+FLAGGED_PATH = re.compile(r"^/api/flagged/([0-9a-fA-F-]{36})(?:/(review))?$")
 
 
 class AuthError(Exception):
@@ -133,7 +134,7 @@ def _iso(t: float | None) -> str | None:
 
 
 STATUS = {None: "pending", "released": "released", "returned": "returned", "rejected": "rejected",
-          "releasing": "in_progress", "returning": "in_progress"}
+          "releasing": "in_progress", "returning": "in_progress", "sent": "sent", "reviewed": "reviewed"}
 
 
 def redacted_subject(content: bytes) -> str:
@@ -250,6 +251,24 @@ def hold_view(h: Held, full: bool = False, pack: dict | None = None) -> dict:
     return out
 
 
+def flagged_view(h: Held, full: bool = False, pack: dict | None = None) -> dict:
+    """A sent email with a flag, as its queue reviews it afterwards: what was flagged and with what
+    score, who sent it to whom and when, the link to its audit record, and the review once done."""
+    from .audit import message_hash
+    out = hold_view(h, full=full, pack=pack)
+    out.pop("decision", None)
+    r = h.record
+    mh = message_hash(r.get("message_id"))
+    out.update({"status": "reviewed" if h.decision == "reviewed" else "open", "sent_at": out.pop("received"),
+                "flags": r.get("flags") or [], "message_id_sha256": mh,
+                "record_url": f"/api/audit/{mh}" if mh else None, "review": None})
+    rv = r.get("review") or {}
+    if h.decision == "reviewed":
+        out["review"] = {"at": rv.get("at"), "by": rv.get("by"), "note": rv.get("note"),
+                         "follow_up": rv.get("follow_up")}
+    return out
+
+
 def appeal_view(a: dict) -> dict:
     """The rep's appeal as a reviewer reads it: the question, who asked and when, how the
     email was returned first (by the check, or by a reviewer with a reason) and the outcome."""
@@ -269,6 +288,13 @@ def mine_view(h: Held, pack: dict | None = None) -> dict:
     No text, no recipients, no reviewer's identity."""
     r = h.record
     appeal = r.get("appeal") or {}
+    if h.queue == FLAGGED_QUEUE:
+        # Sent; the rep sees a reviewer's follow-up question, never the flag or its score.
+        fu = (r.get("review") or {}).get("follow_up")
+        return {"message_id": r.get("message_id"), "status": "sent", "id": h.id, "queue": "send",
+                "received": _iso(h.received), "decided_at": _iso(h.received), "returned_by": None,
+                "reasons": [], "reviewer_note": None, "appeal": None,
+                "follow_up": {"question": fu, "at": (r.get("review") or {}).get("at")} if fu else None}
     if h.decision is None:
         status = "appealed" if h.queue == APPEAL_QUEUE else "held"
     elif h.decision in ("releasing", "returning"):
@@ -292,7 +318,7 @@ def mine_view(h: Held, pack: dict | None = None) -> dict:
            "received": _iso(h.received), "decided_at": dec.get("at") if h.decision else None,
            "returned_by": ("check" if r.get("returned_by") == "check" and not appeal else "reviewer")
            if h.decision == "returned" else None,
-           "reasons": findings, "reviewer_note": None, "appeal": None}
+           "reasons": findings, "reviewer_note": None, "appeal": None, "follow_up": None}
     if h.decision == "returned" and dec.get("reason"):
         out["reviewer_note"] = dec["reason"]
     if appeal:
@@ -344,7 +370,10 @@ class OfficerApi:
         if detail.get("asserted_rep"):
             who["asserted_rep"] = detail["asserted_rep"]["value"]
         try:
-            self.audit.append(decision_record(event, h, who))
+            rec = decision_record(event, h, who)
+            if event == "flag_reviewed":
+                rec.update({"flags": h.record.get("flags") or [], "follow_up": bool(detail.get("follow_up"))})
+            self.audit.append(rec)
             return {"written": True}
         except AuditWriteError as e:
             log.error("audit record not written for hold %s (%s): %s", h.id, event, e)
@@ -393,6 +422,19 @@ class OfficerApi:
         if method == "GET" and url.path == "/api/audit":
             from .audit import message_hash
             return self.audit_records(message_hash((parse_qs(url.query).get("message_id") or [""])[0]))
+        if method == "GET" and url.path == "/api/flagged":
+            return self.flagged(actor, parse_qs(url.query))
+        fm = FLAGGED_PATH.match(url.path)
+        if fm:
+            item_id, action = fm.group(1).lower(), fm.group(2)
+            if method == "GET" and action is None:
+                return self.flagged_one(actor, item_id)
+            if method != "POST" or action is None:
+                return 405, {"error": "bad_request", "message": "Method not allowed"}
+            data = _json_object(body)
+            if data is None:
+                return 400, {"error": "bad_request", "message": "The body must be a JSON object"}
+            return self.review_flagged(actor, item_id, data)
         am = AUDIT_PATH.match(url.path)
         if method == "GET" and am:
             return self.audit_records(am.group(1))
@@ -454,10 +496,58 @@ class OfficerApi:
             holds = self.store.pending()[:limit]
         else:
             # A return by the check is kept only so its rep can appeal it: listed once appealed.
-            holds = [h for h in self.store.recent(limit)
-                     if h.record.get("returned_by") != "check" or h.record.get("appeal")]
+            holds = [h for h in self.store.recent(limit) if h.queue != FLAGGED_QUEUE
+                     and (h.record.get("returned_by") != "check" or h.record.get("appeal"))]
         log.info("officer list %s", json.dumps({"by": actor_label(actor), "status": status, "count": len(holds)}))
         return 200, {"holds": [hold_view(h) for h in holds]}
+
+    def flagged(self, actor: dict, q: dict[str, list[str]]) -> tuple[int, dict]:
+        """GET /api/flagged: sent emails with a flag, newest first. status open (default), reviewed or all."""
+        status = (q.get("status") or ["open"])[0]
+        try:
+            limit = max(1, min(int((q.get("limit") or ["100"])[0]), 500))
+        except ValueError:
+            return 400, {"error": "bad_request", "message": "limit must be a number"}
+        if status not in ("open", "reviewed", "all"):
+            return 400, {"error": "bad_request", "message": "status must be open, reviewed or all"}
+        want = {"open": {"sent"}, "reviewed": {"reviewed"}, "all": {"sent", "reviewed"}}[status]
+        items = [h for h in self.store.recent(100000) if h.queue == FLAGGED_QUEUE and h.decision in want]
+        items = sorted(items, key=lambda h: h.received, reverse=True)[:limit]
+        log.info("officer flagged %s", json.dumps({"by": actor_label(actor), "status": status, "count": len(items)}))
+        return 200, {"flagged": [flagged_view(h) for h in items]}
+
+    def _flagged_item(self, item_id: str) -> Held | None:
+        h = self._get(item_id)
+        return h if h is not None and h.queue == FLAGGED_QUEUE else None
+
+    def flagged_one(self, actor: dict, item_id: str) -> tuple[int, dict]:
+        h = self._flagged_item(item_id)
+        if h is None:
+            return 404, {"error": "not_found", "message": "No such flagged email"}
+        log.info("officer read %s", json.dumps({"by": actor_label(actor), "flagged": item_id}))
+        return 200, flagged_view(h, full=True)
+
+    def review_flagged(self, actor: dict, item_id: str, data: dict) -> tuple[int, dict]:
+        """POST /api/flagged/<id>/review {note?, follow_up?}: the reviewer has read it. A follow-up
+        question is for the rep, who reads it with the email's result (GET /api/mine). Once."""
+        note = str(data.get("note") or "").strip()
+        follow_up = str(data.get("follow_up") or "").strip()
+        if len(note) > MAX_REASON or len(follow_up) > MAX_REASON:
+            return 400, {"error": "bad_request", "message": f"note and follow_up are at most {MAX_REASON} characters"}
+        if self._flagged_item(item_id) is None:
+            return 404, {"error": "not_found", "message": "No such flagged email"}
+        detail = self._detail(actor, "review", data, **({"note": note} if note else {}),
+                              **({"follow_up": follow_up} if follow_up else {}))
+        detail["by"] = {"label": actor_label(actor), **{k: actor.get(k) for k in ("type", "oid", "upn", "name") if actor.get(k)}}
+        try:
+            h = self.store.review_flagged(item_id, detail)
+        except AlreadyDecided as e:
+            return 409, {"error": "already_reviewed", "message": "This email has been reviewed already",
+                         "flagged": flagged_view(e.held)}
+        log.info("officer decision %s", json.dumps({"flagged": item_id, "action": "review", "actor_type": actor["type"],
+                                                    "actor": actor_label(actor), "follow_up": bool(follow_up)}))
+        return 200, {**flagged_view(h), "audit": self._audit("flag_reviewed", h, actor,
+                                                              {"follow_up": bool(follow_up)})}
 
     def one(self, actor: dict, hold_id: str) -> tuple[int, dict]:
         h = self._get(hold_id)
@@ -561,7 +651,7 @@ class OfficerApi:
             if sent:
                 out.append({"message_id": mid, "status": "sent", "id": None, "queue": "send", "received": sent[-1].get("at"),
                             "decided_at": sent[-1].get("at"), "returned_by": None, "reasons": [], "reviewer_note": None,
-                            "appeal": None})
+                            "appeal": None, "follow_up": None})
         log.info("officer mine %s", json.dumps({"by": actor_label(actor), "asked": len(mids), "found": len(out)}))
         return 200, {"emails": out}
 

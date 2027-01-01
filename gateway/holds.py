@@ -81,6 +81,8 @@ class HoldStore(Protocol):
 
 
 APPEAL_QUEUE = "appeal"
+# A sent email with a flag (gateway/server.py _keep_flagged): decision `sent`, then `reviewed`.
+FLAGGED_QUEUE = "flagged"
 
 
 def norm_message_id(x: str | None) -> str:
@@ -251,6 +253,23 @@ class _Decisions:
                                              "by_check": cur.record.get("returned_by") == "check"}}
         cur.queue, cur.decision, cur.decided_by = APPEAL_QUEUE, None, None
         self._save_if_unchanged(cur)
+        return cur
+
+    def review_flagged(self, hold_id: str, review: dict) -> Held:
+        """A reviewer has read a flagged sent email: sent -> reviewed, with who, when, an optional note
+        and an optional follow-up question for the rep (`record.review`). Once per email."""
+        cur = self.get(hold_id)
+        if cur.queue != FLAGGED_QUEUE:
+            raise KeyError(hold_id)
+        if cur.decision != "sent":
+            raise AlreadyDecided(cur)
+        cur.decision, cur.decided_by = "reviewed", str((review.get("by") or {}).get("label") or "")
+        cur.record["review"] = review
+        replace = getattr(self, "_replace_if_unchanged", None)   # Azure: ETag-conditional
+        if replace is None:
+            self._save(cur)
+        elif not replace(cur):
+            raise AlreadyDecided(self.get(hold_id))
         return cur
 
     def _save_if_unchanged(self, h: Held) -> None:

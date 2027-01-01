@@ -12,7 +12,7 @@ Code: `gateway/audit.py`. Tests: `tests/test_audit.py`, and the officer API test
 | `registered_send` | The gateway | As `checked`, for a registered draft sent unchanged: the code checks ran, the registered model answers were used and no model was called ([draft-registration.md](draft-registration.md)) | As `checked` |
 | `registered` | The officer API | After it checked a draft before send (`POST /api/drafts`), before it answers | Nothing is registered; the API answers `503` |
 | `appealed` | The officer API | After the sender's appeal of a returned email | The appeal stands; the response says `"audit": {"written": false}` and the log has an error. The appeal is also on the hold itself |
-| `released`, `returned`, `return_confirmed` | The officer API | After the reviewer's decision | The decision stands (the email may already be delivered). The response says `"audit": {"written": false}` and the log has an error. The decision is also on the hold itself |
+| `released`, `returned`, `return_confirmed`, `flag_reviewed` | The officer API | After the reviewer's decision | The decision stands (the email may already be delivered). The response says `"audit": {"written": false}` and the log has an error. The decision is also on the hold itself |
 | `released`, `rejected` | `python gateway/admin.py release` or `reject` | After the decision | As above; the command prints `"audit": false` |
 
 ## What a record holds
@@ -39,7 +39,7 @@ Code: `gateway/audit.py`. Tests: `tests/test_audit.py`, and the officer API test
 | `outcome`, `route` | `send`, `return` or `hold`, and the queue for a hold |
 | `decided_by` | `{"type": "gateway"}` |
 
-`released`, `returned`, `return_confirmed`, `rejected`, `appealed`: `message_id_sha256`, `check_id` and `hold_id` to tie it to the `checked` record, the hold's `route`, and `decided_by` with `type: "reviewer"` (`"rep"` for `appealed`), the `decision`, and who: `actor` (`user` or `app` from the Entra token, or `admin-command`), and the token's `oid`, `upn` and `name`, or the app's `app_id` and any `asserted_officer` or `asserted_rep` it named. A return by the check writes no second record: the `checked` record is the return. The reviewer's note or reason and the sender's question are not copied in: they are free text and may quote the email. They stay on the hold.
+`released`, `returned`, `return_confirmed`, `rejected`, `appealed`: `message_id_sha256`, `check_id` and `hold_id` to tie it to the `checked` record, the hold's `route`, and `decided_by` with `type: "reviewer"` (`"rep"` for `appealed`), the `decision`, and who: `actor` (`user` or `app` from the Entra token, or `admin-command`), and the token's `oid`, `upn` and `name`, or the app's `app_id` and any `asserted_officer` or `asserted_rep` it named. `flag_reviewed` (a reviewer read a flagged sent email, `route: flagged`) also has the `flags` and `follow_up` (true when the rep was asked a question). A return by the check writes no second record: the `checked` record is the return. The reviewer's note or reason and the sender's question are not copied in: they are free text and may quote the email. They stay on the hold.
 
 ## Example
 
