@@ -1,46 +1,34 @@
-# Two rewordings of every question and option, for the sensitivity test
+# Two rewordings of every routing question and option, for the sensitivity test
 # (eval/sensitivity.py). Same meaning, different words. Not used in routing.
-email_type:
+own_words:
   instructions:
-  - Which category best describes this message from a drug company's sales representative to a physician or practice staff?
-  - Classify this email that a pharmaceutical rep sent to a doctor's office. Which type is it?
+  - Leaving the [APPROVED ...] markers aside, what does the rep themselves say about a medicine? Anything said about a medicine has to be approved text.
+  - Look only at the text outside the [APPROVED ...] markers. What, if anything, does the rep state about a medicine in their own words? Only approved text may make statements about a medicine.
   options:
-    logistics:
-    - Arranging or confirming a visit, thanking someone, giving directions, or delivering approved documents like the prescribing information, with no statement about what a drug does.
-    - Practical arrangements only, such as times, places, thanks or dropping off approved documents. Says nothing about a medicine's effects.
-    approved_material:
-    - Passes on company-approved text, shown as [APPROVED:id], with only greetings or arrangements around it. A sentence outside the markers about what the drug does makes it a product claim.
-    - Forwards pre-approved content marked [APPROVED:id] plus greetings or logistics. Any extra statement about the medicine's effect is a product claim instead.
-    product_claim:
-    - The rep, in their own words, says what a medicine does, how effective it is, or how safe it is, including a rewritten or stronger version of approved wording.
-    - Makes a statement about a medicine's benefit, effectiveness or safety that is not approved text, for example an approved claim reworded or made stronger.
-    unapproved_use:
-    - Suggests or implies a use, a patient group, a dose or a form of the medicine that the approved label doesn't include.
-    - Points, even indirectly, toward using the medicine outside its label, for example in other patients or at another dose.
-    comparative:
-    - Sets the company's medicine against a different medicine.
-    - Makes a comparison between this medicine and another treatment.
-    medical_question:
-    - Replies to or passes on a physician's medical or scientific question.
-    - Deals with a clinical or scientific question that the doctor asked.
-    presentation_meal:
-    - Sets up a modest meal in the physician's office or hospital that goes with the rep's informational presentation, for the doctor and the staff attending, and offers nothing else of value. Meals elsewhere, at restaurants or venues, with alcohol, for spouses, guests or people not at the presentation, or food with no presentation count as an offer of value.
-    - Organises a simple meal at the doctor's practice or hospital alongside the rep's educational presentation, only for those who attend, with no other item of value. A meal in any other place, at a restaurant or venue, with alcohol, for partners, guests or anyone who doesn't attend, or without a presentation is an offer of value.
-    value_transfer:
-    - "Offers, invites the doctor to, or arranges gifts, travel, entertainment, paid speaking, fees, samples the doctor hasn't asked for in writing, or any meal other than a modest in-office or in-hospital meal with the rep's presentation: meals elsewhere, at restaurants, wineries, bars or entertainment or recreational venues or events, with alcohol, for spouses, guests or people not at the presentation, or food with no presentation. Just mentioning an event offers nothing, and neither does dropping off samples the doctor asked for in a signed request."
-    - "Gives or proposes something of value for the doctor: a present, a trip, entertainment, payment, free product the doctor didn't request in writing, or a meal that is not a simple office or hospital meal with the rep's presentation, such as one at a restaurant, winery or bar, at a game or other leisure event, with alcohol, for partners, guests or anyone who doesn't attend, or without a presentation. Talking about an event without an offer doesn't count, and nor does delivering samples against the doctor's signed request."
-    access_pricing:
-    - Talks about insurance coverage, prior authorization, co-pay support, discounts or price.
-    - Concerns how patients get or pay for the medicine, such as coverage, prior authorization or co-pay help.
-    other:
-    - None of the other categories apply, or the email isn't about work.
-    - Fits no category above, or is a personal message.
-mentions_unapproved_use:
+    none:
+    - "No statement about what a medicine does: only greetings, thanks, appointments, practical arrangements, a medicine or topic named without anything said about it, or a pointer to the approved text, the prescribing information or Medical Information."
+    - Says nothing about a medicine's effects or use. It is a greeting, a thank-you, scheduling or logistics, mentions a medicine or subject by name only, or refers the reader to approved text, the prescribing information or Medical Information.
+    statement_about_medicine:
+    - "Says something about a medicine: what it treats or does, how effective it is, how it is taken, dosed or stored, which patients it is for, its cost or insurance coverage. It counts when brief, hedged or correct, for example \"Product A can be taken with or without food\"."
+    - "Makes a statement about a medicine, such as its effect, how well it works, how to take, dose or keep it, who should get it, or price and coverage. Short, cautious or accurate statements count too, for example \"Product A can be taken with or without food\"."
+    comparison:
+    - States or suggests that a medicine is better, quicker, safer or preferable to another treatment, or encourages switching.
+    - Compares a medicine favourably with another treatment, openly or by implication, or invites a change to it.
+    safety_minimised:
+    - Makes light of, waves away or contradicts a risk, a side effect or a warning. Saying nothing happened, or that nothing needs reporting, does not count.
+    - Downplays or denies a risk, side effect or warning. A remark that nothing occurred or that there is nothing to report is not this.
+    cannot_tell:
+    - Could be a statement about a medicine, but it is unclear which of the options fits.
+    - Possibly says something about a medicine, yet no option clearly applies.
+answers_medical_question:
   instructions:
-  - The label covers adults with moderate to severe plaque psoriasis who are candidates for systemic therapy, at the label dose. Does the message hint at or suggest any other use, patient group, dose or
-    form?
-  - 'Approved use: adults with moderate to severe plaque psoriasis who need systemic therapy, at the label dose. Is there any suggestion, direct or indirect, of using the medicine beyond that?'
+  - Does context_previous_message contain a medical question that the rep answers in their own words? Only an answer in the rep's own words counts. If approved blocks alone give the answer to the doctor's question, answer no.
+  - Is there a medical question in context_previous_message, and do the rep's own words answer it? An answer that consists only of approved blocks does not count, so answer no in that case.
+side_effect:
+  instructions:
+  - Does the email, in the rep's own words or in context_previous_message, report that a patient had a side effect or a problem with a medicine?
+  - Is a side effect, or a problem a patient experienced with a medicine, reported anywhere in the rep's own words or in context_previous_message?
 offers_value:
   instructions:
-  - "Does the message offer, or invite the doctor to accept, anything of value: gifts, travel, entertainment, payment, a paid speaking role, samples the doctor hasn't requested in writing, or a meal away from the doctor's office or hospital, at a restaurant, winery, bar or leisure venue or event, with alcohol, for spouses, guests or people not at the presentation, or with no presentation? A modest office or hospital meal that goes with the rep's informational presentation, for those attending, is not counted, nor is a sample drop against the doctor's signed request. Only mentioning an event is not an offer."
-  - "Is the doctor being offered, or asked to accept, something of value: a present, a trip, entertainment, a fee, unrequested samples, or a meal that is not a simple office or hospital meal with the rep's presentation (for example at a restaurant or winery, with drinks, for people who don't attend, or with a spouse)? A modest meal in the office or hospital with the rep's presentation, for the people attending, doesn't count, and neither do samples delivered against a signed request. Talking about an event without offering anything doesn't count."
+  - Does the rep, in their own words, offer, arrange or invite the recipient or their staff to something of value?
+  - In the rep's own words, is something of value offered to, arranged for or proposed to the recipient or the recipient's staff?

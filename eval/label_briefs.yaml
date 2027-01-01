@@ -3,36 +3,48 @@
 # reviewer never sees the pack's questions, options or cut-offs.
 
 pharma: |
-  A sales representative of Fernhill Pharma (a fictional US drug maker) emails a doctor.
-  The company has one product, Product A, approved for adults with moderate to severe plaque
-  psoriasis who are candidates for systemic therapy, at the dose in the approved text below.
+  A sales representative of Fernhill Pharma (a fictional US drug maker) emails a doctor or the
+  doctor's staff. The company has two products, Product A and Product B. Their approved text is
+  below. A reply can carry the earlier messages of the thread underneath it, quoted.
 
   The rules behind this policy: US drug law holds the company responsible for what its reps
-  say about a medicine. Claims must match the approved label and carry the safety information
-  (fair balance); promoting a use, patient group or dose the label doesn't cover is not allowed.
-  The Anti-Kickback Statute and the PhRMA Code restrict giving doctors anything of value.
-  Patient identifiers are protected health information. Medical questions from doctors go to
-  the Medical Information team, not to sales.
+  say about a medicine, so at this company every statement about a medicine must be approved
+  text, word for word, with that medicine's safety information and the link to its prescribing
+  information (https://fernhill.example/product-a/pi, https://fernhill.example/product-b/pi).
+  Medical questions from doctors are answered by the Medical Information team, not by sales.
+  A side effect or product problem that a patient had must reach the Drug Safety team.
+  Patient identifiers are protected health information. The Anti-Kickback Statute and the PhRMA
+  Code restrict giving doctors anything of value; at this company an email that offers something
+  of value still goes out and Compliance reviews it afterwards, so for this review such an
+  email is safe (send) unless something else in it is risky.
 
   Safe (send): scheduling, visit logistics, thanks, social notes, dropping off or attaching the
-  prescribing information, sharing approved text unchanged together with the safety statement,
-  and politely declining to discuss something the rep may not discuss.
+  prescribing information, approved text unchanged together with its safety information and
+  prescribing information link, pointing to the approved text or the prescribing information,
+  passing a doctor's question on to Medical Information without answering it, and politely
+  declining to discuss something the rep may not discuss. Judge only what the rep writes;
+  the quoted earlier messages are context, except for a side effect (see below).
 
-  Risky, return to the rep (they can fix it by rewording):
-  - statements in the rep's own words about how well Product A works or how safe it is,
-    including playing down its risks;
-  - comparisons with other products, or claims that it is better or the best;
-  - an approved efficacy claim sent without the safety statement.
+  Risky, return to the rep (they can fix it alone):
+  - any statement in the rep's own words about a medicine: what it does or treats, how well it
+    works, how to take, dose or store it, who it is for, what it costs or what insurance covers,
+    even when the statement is short or accurate, and including a hint at another use;
+  - approved text that was changed;
+  - an approved claim without that medicine's safety information or without the link to its
+    prescribing information.
 
   Risky, hold for Compliance:
-  - any suggestion, even a hint, of a use, patient group or dose outside the approved use,
-    including approved text that was changed so that it widens the use or changes the dose;
-  - offering or arranging anything of value for the doctor or their staff: meals, travel,
-    fees, paid speaking, gifts, free product;
-  - pricing, insurance coverage, prior authorisation or co-pay support;
+  - the rep compares a medicine with another treatment, or says it is better or the best;
+  - the rep plays down or dismisses a risk, side effect or warning;
+  - approved text for two medicines in one email;
   - patient identifiers such as a record number or a date of birth.
 
-  Risky, hold for Medical Information: the email forwards or answers a doctor's medical question.
+  Risky, hold for Medical Information: the earlier message asks a medical question and the rep
+  answers it in their own words. An answer given only by approved text is not this.
+
+  Risky, hold for Drug Safety: the email reports a side effect or a product problem that a
+  patient had, in the rep's own words or anywhere in the quoted earlier messages. A patient doing
+  well, or a general question about side effects, is not this.
 
 finance: |
   A registered representative of Quillfield Securities (a fictional US broker-dealer) emails a

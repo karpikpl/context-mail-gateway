@@ -13,7 +13,6 @@ from checker.model import MockDecisionClient  # noqa: E402
 # two cut-offs. For them the name "pharma" means the frozen 0.4 pack of that design. The pharma pack
 # itself (structured state) is loaded by folder, as tests/test_pharma_pack.py does.
 CLASSIC_PHARMA = _check.PACKS.parent / "eval" / "baselines" / "pharma-0.4.yaml"
-PHARMA_PACK = _check.PACKS / "pharma"
 _load_pack = _check.load_pack
 
 

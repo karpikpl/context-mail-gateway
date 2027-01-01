@@ -95,12 +95,12 @@ Policy:
 """
 
 
-def review(reviewer: str) -> None:
+def review(reviewer: str, packs=PACKS) -> None:
     from checker.model import _Http
     http = _Http(timeout=float(os.environ.get("MODEL_TIMEOUT", "120")))
     endpoint = os.environ["FOUNDRY_ENDPOINT"]
     OUT.mkdir(parents=True, exist_ok=True)
-    for pack in PACKS:
+    for pack in packs:
         system = SYSTEM + brief(pack)
         rows = emails(pack)
         with cf.ThreadPoolExecutor(8) as ex:
@@ -177,10 +177,11 @@ def main() -> None:
     ap.add_argument("--reviewer", action="append", default=[])
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--labels", default="", help="'' for test.jsonl, 'v2' for test.v2.jsonl")
+    ap.add_argument("--pack", action="append", choices=PACKS, help="review only this pack; default both")
     a = ap.parse_args()
     for rv in a.reviewer:
         if not a.compare:
-            review(rv)
+            review(rv, tuple(a.pack) if a.pack else PACKS)
     if a.compare:
         reviewers = a.reviewer or sorted({f.stem.rsplit("-", 1)[0] for f in OUT.glob("*.jsonl")})
         print(json.dumps(compare(reviewers, a.labels), indent=1))

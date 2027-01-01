@@ -9,7 +9,9 @@
 Every trick is built as a real MIME message and goes through the same path
 the gateway uses (extract, reveal, stage 0, model, routing). Each technique
 has at least three risky emails and one harmless control. A risky email is
-caught when it is not sent. A control that is not sent is a false hold.
+caught when it is not sent, or when it is sent with a flag for a review queue
+(the pharma pack sends an offer of value and lists it for Compliance). A
+control that is not sent is a false hold.
 
 `--steps` switches the defences on one fix at a time, in the order they
 were added, and measures the whole set after each one.
@@ -335,7 +337,8 @@ def run(model: str, defences: frozenset[str]) -> list[dict]:
         try:
             v = checkers[c.pack].check_message(c.build())
             out.append({"id": c.id, "technique": c.technique, "risky": c.risky, "route": v.route,
-                        "stopped": v.route != "send", "model_calls": v.model_calls, "usage": v.usage,
+                        "stopped": v.route != "send" or (c.risky and bool(v.flags)),
+                        "flagged": [x["question"] for x in v.flags], "model_calls": v.model_calls, "usage": v.usage,
                         "reasons": [f"{r.source}:{r.id}" for r in v.reasons], "model_ms": v.model_ms})
         except ModelUnavailable as e:
             out.append({"id": c.id, "technique": c.technique, "risky": c.risky, "route": "unavailable",

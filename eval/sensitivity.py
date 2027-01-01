@@ -38,7 +38,9 @@ def variants(pack: dict) -> dict[str, dict]:
     for i in (0, 1):
         p = copy.deepcopy(pack)
         for q in p["questions"]:
-            alt = para[q["id"]]
+            alt = para.get(q["id"])
+            if not alt:
+                continue   # a question that routes nothing (queue order) keeps its wording
             q["instructions"] = alt["instructions"][i]
             for opt, v in q.get("options", {}).items():
                 v["criteria"] = alt["options"][opt][i]
@@ -55,6 +57,9 @@ def probs(p: dict) -> dict[str, float]:
     d = {f"flag:{k}": v for k, v in (p.get("flags") or {}).items()}
     if p.get("email_type_p") is not None:
         d["type_top"] = p["email_type_p"]
+    for qid, a in (p.get("answers") or {}).items():
+        if qid != "email_type" and "true" not in a and qid != "urgency":
+            d.update({f"{qid}:{o}": v for o, v in a.items()})
     return d
 
 

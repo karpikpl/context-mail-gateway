@@ -254,7 +254,7 @@ def main() -> None:
     if a.save:
         stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H%MZ")
         label = Path(a.pack).stem if a.pack.endswith(".yaml") else a.pack
-        data = "-test" if a.data and a.data.name == "test.jsonl" else ""
+        data = f"-{a.data.stem}" if a.data and a.data.stem != "emails" else ""
         out = ROOT / "eval" / "results" / f"{stamp}-{label}{data}-{kind}.json"
         model_name = next((p.get("model") for p in preds if p.get("model")), kind)
         out.write_text(json.dumps({"run_at": stamp, "pack": a.pack, "kind": kind, "model": model_name,
