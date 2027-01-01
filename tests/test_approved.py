@@ -199,3 +199,69 @@ def test_the_name_comes_from_the_block_that_was_changed_not_its_id():
               Block("X-1", "claim", "The label includes the tablet for children aged two and older.", "the children claim")]
     [e] = check("Take the tablet with or without food at any hour of day.", blocks).edited
     assert (e.block_id, e.block_name) == ("X-1", "the food claim")
+
+
+# ---- list bullets are formatting, and a sentence two brands share belongs to the brand in the email
+
+# Two invented brands whose safety texts share a class warning sentence, the way two medicines of
+# one class carry the same boxed warning.
+SHARED = "Patients treated with this class are at increased risk of serious infections."
+OWN_C = "Fernacept can raise liver enzymes; check them before each dose."
+
+
+def bullet_blocks():
+    from checker.approved import Block
+    return [
+        Block("PC-ISI-01", "safety", f"{SHARED}\n\u2022 Stop Corvelin if a serious infection develops.\n"
+              "\u2022 Test for latent infection before the first dose.", "the approved safety text for Corvelin"),
+        Block("PD-ISI-01", "safety", f"{SHARED}\nReported infections include:\n"
+              f"\u25cf Fungal infections, some of them fatal.\n\u25cf Bacterial infections, including sepsis.\n{OWN_C}",
+              "the approved safety text for Fernacept"),
+        Block("PD-SUP-01", "claim", "Fernhill Access Support can help eligible patients with the cost of Fernacept.",
+              "the approved Fernacept claim"),
+    ]
+
+
+def as_outlook_list(text: str) -> str:
+    """The text a recipient reads when Outlook turned the bullets into an HTML list: no bullet characters."""
+    return "\n".join(line.lstrip("\u2022\u25cf ").strip() for line in text.splitlines())
+
+
+def test_an_approved_block_sent_as_an_outlook_bulleted_list_matches():
+    blocks = bullet_blocks()
+    claim, safety = blocks[2].text, blocks[1].text
+    for sent in (as_outlook_list(safety), safety.replace("\u25cf", "*"), safety.replace("\u25cf ", "- ")):
+        r = check(f"Hi Dr. Moss,\n{claim}\n{sent}\nBest, Sam", blocks)
+        assert r.exact == ["PD-ISI-01", "PD-SUP-01"], sent
+        assert not r.edited and not r.missing_safety
+
+
+def test_a_shared_sentence_does_not_blame_another_brands_block():
+    blocks = bullet_blocks()
+    # The rep changed one Fernacept bullet, so the whole Fernacept text reads as edited. Its first
+    # sentence is also Corvelin's, and Corvelin comes first in the pack; the email carries a
+    # Fernacept claim, so every finding names Fernacept.
+    changed = blocks[1].text.replace("some of them fatal", "rarely serious")
+    r = check(f"Hi Dr. Moss,\n{changed}\n{blocks[2].text}", blocks)
+    assert {e.block_id for e in r.edited} == {"PD-ISI-01"}
+    assert all(e.block_name == "the approved safety text for Fernacept" for e in r.edited)
+
+
+def test_a_sentence_of_a_block_the_email_carries_whole_is_not_an_edit():
+    blocks = bullet_blocks()
+    r = check(f"{SHARED}\n{blocks[2].text}\n{blocks[1].text}", blocks)
+    assert r.exact == ["PD-ISI-01", "PD-SUP-01"] and not r.edited
+
+
+def test_a_truly_edited_bullet_item_still_fails():
+    blocks = bullet_blocks()
+    edited = as_outlook_list(blocks[1].text).replace("including sepsis", "rarely including sepsis")
+    r = check(f"{blocks[2].text}\n{edited}", blocks)
+    assert "PD-ISI-01" not in r.exact
+    assert {e.block_id for e in r.edited} == {"PD-ISI-01"} and r.missing_safety
+
+
+def test_a_hyphen_inside_text_and_numbers_is_not_a_bullet():
+    from checker.normalise import normalise
+    assert normalise("Take 5-10 mg once-daily.\n-5 is not a bullet") == "Take 5-10 mg once-daily. -5 is not a bullet"
+    assert normalise("Doses:\n- 5 mg\n\u2022 10 mg") == "Doses: 5 mg 10 mg"

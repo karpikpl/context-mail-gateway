@@ -102,6 +102,12 @@ def marker(block_id: str, kind: str, drug: str = "") -> str:
     return f"[APPROVED {label} {block_id}" + (f" \u00b7 {drug}" if drug and label != "TEXT" else "") + "]"
 
 
+def _brand(b: Block) -> str:
+    """The medicine a block is about: its `drug`, or without one the first part of its ID
+    ("B04" in "B04-S-2026-12"), the way packs group a brand's blocks."""
+    return b.drug or b.id.split("-", 1)[0]
+
+
 def load_withdrawn(path: Path = DEFAULT_BLOCKS) -> list[Withdrawn]:
     """The `withdrawn` list of an approved.json, when it has one."""
     data = json.loads(Path(path).read_text())
@@ -190,13 +196,23 @@ def check(text: str, blocks: list[Block], subject: str = "",
 
     block_sents = [(b, tokens(s)) for b in blocks for s in [b.text, *sentences(b.text)]]
     gone_sents = [(w, tokens(s)) for w in gone for s in [w.text, *sentences(w.text)]]
+    # Brands already in the email word for word. Two brands' safety texts can share whole
+    # sentences (the same class warning); a sentence close to both belongs to the brand the
+    # email is about, not to whichever block comes first in the pack.
+    in_email = {b.id for _, _, b in spans}
+    brands = {_brand(b) for b in blocks if b.id in in_email}
+    whole = [normalise(b.text) for b in {id(b): b for _, _, b in spans}.values()]
     quoted_near: list[str] = []
     for run, kind in runs:
         for sent in sentences(run):
             if "[APPROVED" in sent:
                 continue
+            if any(normalise(sent) in w for w in whole):
+                continue   # word for word a sentence of a block the email carries whole: a repeat, not an edit
             st = tokens(sent)
-            best = max(((jaccard(st, bt), b) for b, bt in block_sents), key=lambda x: x[0], default=(0.0, None))
+            best = max(((jaccard(st, bt), _brand(b) in brands, b) for b, bt in block_sents),
+                       key=lambda x: x[:2], default=(0.0, False, None))
+            best = (best[0], best[2])
             best_w = max(((jaccard(st, wt), w) for w, wt in gone_sents), key=lambda x: x[0], default=(0.0, None))
             if not kind and best_w[1] is not None and best_w[0] >= NEAR_MISS and best_w[0] > best[0]:
                 w = best_w[1]

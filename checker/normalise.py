@@ -4,8 +4,8 @@ Two jobs:
 
 1. `normalise` makes approved text comparable. Mail clients change invisible
    things: smart quotes, dash types, non-breaking spaces, zero-width
-   characters, line wrapping. Those are not edits, so we undo them. Case and
-   words are left alone, because a changed word is an edit.
+   characters, line wrapping, list bullets. Those are not edits, so we undo
+   them. Case and words are left alone, because a changed word is an edit.
 
 2. `reveal` undoes tricks a sender can use to hide words from a check:
    encodings (base64, quoted-printable, ROT13), look-alike letters, leetspeak,
@@ -30,11 +30,20 @@ _DASHES = {c: "-" for c in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"}
 _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff\u00ad"))
 _TABLE = str.maketrans({**_QUOTES, **_DASHES})
 _SPACE = re.compile(r"\s+")
+# List bullets are formatting. Outlook turns a pasted "• item" into an HTML list, so the
+# recipient's text has no bullet character while the approved text does; a plain-text
+# version can carry "*" or "-" instead. A bullet character standing on its own between
+# spaces goes anywhere in a line; "*" and "-" only at the start of a line and followed by
+# a space, so a hyphen inside a word, a range or a negative number stays.
+_BULLETS = "\u25cf\u2022\u25aa\u25e6\u2023\u2219"
+_LEAD_BULLET = re.compile(rf"(?m)^[ \t]*[*\-{_BULLETS}][ \t]+")
+_LONE_BULLET = re.compile(rf"(?<!\S)[{_BULLETS}](?!\S)")
 _TOKEN = re.compile(r"[a-z0-9]+")
 
 
 def normalise(text: str) -> str:
     text = unicodedata.normalize("NFC", text).translate(_ZERO_WIDTH).translate(_TABLE)
+    text = _LONE_BULLET.sub(" ", _LEAD_BULLET.sub("", text))
     return _SPACE.sub(" ", text).strip()
 
 

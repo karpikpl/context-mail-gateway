@@ -160,9 +160,9 @@ One failure is deliberately not fatal: if the optional "held for review" notice 
 
 **Key functions.**
 
-- [`normalise`](../checker/normalise.py#L36): undoes what mail clients change without anyone editing (smart quotes, dash types, non-breaking and zero-width spaces, line wrapping). Words and case are left alone, because a changed word is an edit.
+- [`normalise`](../checker/normalise.py#L36): undoes what mail clients change without anyone editing (smart quotes, dash types, non-breaking and zero-width spaces, line wrapping, list bullets that Outlook turns into an HTML list). Words and case are left alone, because a changed word is an edit.
 - [`approved.exact_spans`](../checker/approved.py#L53): finds blocks word for word, longest first, without overlap.
-- [`approved.check`](../checker/approved.py#L77): masks exact blocks, finds edited ones by token overlap ([`NEAR_MISS = 0.5`](../checker/approved.py#L19)), and sets `missing_safety` when a claim is used without any safety block.
+- [`approved.check`](../checker/approved.py#L77): masks exact blocks, finds edited ones by token overlap ([`NEAR_MISS = 0.5`](../checker/approved.py#L19)), and sets `missing_safety` when a claim is used without any safety block. A sentence two brands' blocks share goes to the brand the email already carries word for word, and a sentence of a block the email carries whole is a repeat, not an edit.
 - [`reveal`](../checker/normalise.py#L274): undoes hiding tricks in a fixed order ([`_STEPS`](../checker/normalise.py#L269)): quoted-printable, base64, invisible characters, look-alike letters, leetspeak, split words, ROT13. Each trick it undoes is reported as a signal.
 
 **Design choices.**
