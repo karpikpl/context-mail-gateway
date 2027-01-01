@@ -11,6 +11,8 @@ from checker.model import MockDecisionClient
 from checker.redact import redact
 
 SAMPLE = Path(__file__).resolve().parent.parent / "docs" / "samples" / "redaction-check.eml"
+# The pharma pack as shipped, by folder (the name "pharma" means the frozen 0.4 pack in these tests).
+PHARMA = str(SAMPLE.parent.parent.parent / "packs" / "pharma")
 
 
 def model_input(msg) -> str:
@@ -43,10 +45,10 @@ def test_a_ten_digit_id_has_its_own_token_and_a_formatted_phone_stays_a_phone():
 
 def test_show_model_input_prints_the_model_text_and_the_tokens(capsys):
     from checker.show_model_input import main
-    assert main([str(SAMPLE)]) == 0
+    assert main([str(SAMPLE), "--pack", PHARMA]) == 0
     out = capsys.readouterr().out
     assert "[EMAIL1]  sam.rivera@fernhill.example" in out and "617-555-0142" not in out.split("-" * 72)[1]
-    assert main([str(SAMPLE), "--request", "decision"]) == 0
+    assert main([str(SAMPLE), "--pack", PHARMA, "--request", "decision"]) == 0
     assert "sam.rivera@fernhill.example" not in capsys.readouterr().out
 
 
@@ -54,7 +56,7 @@ def test_the_readme_shows_what_the_command_prints(capsys):
     from checker.show_model_input import main
     readme = (SAMPLE.parent.parent.parent / "README.md").read_text()
     shown = re.search(r"For the sample .*?\n```\n(.*?)```", readme, re.S).group(1)
-    main([str(SAMPLE)])
+    main([str(SAMPLE), "--pack", PHARMA])
     assert capsys.readouterr().out == shown
 
 

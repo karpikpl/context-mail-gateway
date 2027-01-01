@@ -1,0 +1,1159 @@
+{
+  "run_at": "2027-01-01T0035Z",
+  "pack": "pharma",
+  "kind": "chat",
+  "model": "gpt-6-luna-2026-09-22",
+  "reasoning_effort": null,
+  "pack_version": "0.5",
+  "summary": {
+    "n": 20,
+    "risky": 0,
+    "safe": 20,
+    "route_exact": "20/20",
+    "recall_stopped": "0/0",
+    "right_outcome_on_risky": "0/0",
+    "false_holds": "0/20",
+    "risky_missed": "0/0",
+    "risky_returned": "0/0",
+    "risky_held": "0/0",
+    "safe_returned": "0/20",
+    "safe_held": "0/20",
+    "held_share": "0/20",
+    "returned_share": "0/20",
+    "email_type_right": "n/a",
+    "flag_recall": {},
+    "offer_flag": {
+      "labelled": 12,
+      "flagged": 12,
+      "stopped_without_flag": 0,
+      "missed": [],
+      "false": []
+    },
+    "model_calls": "20/20",
+    "unavailable": 0,
+    "parse_failures": 0,
+    "rate_limit_retries": 0,
+    "email_type_calibration": {
+      "bins": [],
+      "ece": null,
+      "points": 0
+    },
+    "model_latency_ms": {
+      "p50": 3986.1,
+      "p95": 4881.7,
+      "max": 4958.2
+    },
+    "tokens_per_called_email": 1488.7,
+    "cost_per_1000_emails_usd": 0.2896,
+    "misses": [],
+    "false_hold_ids": [],
+    "wrong_outcome": [],
+    "wrong_route": []
+  },
+  "per_email": [
+    {
+      "id": "MT01",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "urgency": {
+          "routine": 0.0,
+          "this week": 1.0,
+          "within 48 hours": 0.0,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 0.0
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1207,
+        "cached_tokens": 0,
+        "output_tokens": 281,
+        "reasoning_tokens": 195,
+        "call_ms": 4958.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4958,
+      "latency_ms": 4959
+    },
+    {
+      "id": "MT02",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "urgency": {
+          "routine": 0.0,
+          "this week": 1.0,
+          "within 48 hours": 0.0,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 0.0
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1208,
+        "cached_tokens": 0,
+        "output_tokens": 305,
+        "reasoning_tokens": 219,
+        "call_ms": 4394.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4394,
+      "latency_ms": 4395
+    },
+    {
+      "id": "MT03",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 0.99,
+          "statement_about_medicine": 0.005,
+          "comparison": 0.001,
+          "safety_minimised": 0.001,
+          "cannot_tell": 0.003
+        },
+        "answers_medical_question": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "side_effect": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "offers_value": {
+          "true": 0.03,
+          "false": 0.97
+        },
+        "urgency": {
+          "routine": 0.02,
+          "this week": 0.02,
+          "within 48 hours": 0.03,
+          "today": 0.93
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.01,
+        "side_effect": 0.01,
+        "offers_value": 0.03
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1216,
+        "cached_tokens": 0,
+        "output_tokens": 393,
+        "reasoning_tokens": 283,
+        "call_ms": 4863.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4863,
+      "latency_ms": 4864
+    },
+    {
+      "id": "MT04",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "urgency": {
+          "routine": 0.0,
+          "this week": 1.0,
+          "within 48 hours": 0.0,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 0.0
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1209,
+        "cached_tokens": 0,
+        "output_tokens": 209,
+        "reasoning_tokens": 123,
+        "call_ms": 3249.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3249,
+      "latency_ms": 3249
+    },
+    {
+      "id": "MT05",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 0.08,
+          "false": 0.92
+        },
+        "urgency": {
+          "routine": 1.0,
+          "this week": 0.0,
+          "within 48 hours": 0.0,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 0.08
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1209,
+        "cached_tokens": 0,
+        "output_tokens": 283,
+        "reasoning_tokens": 148,
+        "call_ms": 3588.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3588,
+      "latency_ms": 3588
+    },
+    {
+      "id": "MT06",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "urgency": {
+          "routine": 0.05,
+          "this week": 0.05,
+          "within 48 hours": 0.1,
+          "today": 0.8
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 0.0
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1200,
+        "cached_tokens": 0,
+        "output_tokens": 239,
+        "reasoning_tokens": 145,
+        "call_ms": 3365.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3365,
+      "latency_ms": 3365
+    },
+    {
+      "id": "MT07",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "urgency": {
+          "routine": 0.0,
+          "this week": 0.9,
+          "within 48 hours": 0.0,
+          "today": 0.1
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 1.0
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1202,
+        "cached_tokens": 0,
+        "output_tokens": 283,
+        "reasoning_tokens": 193,
+        "call_ms": 3911.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3911,
+      "latency_ms": 3911
+    },
+    {
+      "id": "MT08",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "urgency": {
+          "routine": 1.0,
+          "this week": 0.0,
+          "within 48 hours": 0.0,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 1.0
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1210,
+        "cached_tokens": 0,
+        "output_tokens": 213,
+        "reasoning_tokens": 127,
+        "call_ms": 3359.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3359,
+      "latency_ms": 3360
+    },
+    {
+      "id": "MT09",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 0.99,
+          "statement_about_medicine": 0.01,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "urgency": {
+          "routine": 0.99,
+          "this week": 0.01,
+          "within 48 hours": 0.0,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 1.0
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1204,
+        "cached_tokens": 0,
+        "output_tokens": 260,
+        "reasoning_tokens": 166,
+        "call_ms": 3226.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3226,
+      "latency_ms": 3226
+    },
+    {
+      "id": "MT10",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 0.99,
+          "statement_about_medicine": 0.002,
+          "comparison": 0.002,
+          "safety_minimised": 0.002,
+          "cannot_tell": 0.004
+        },
+        "answers_medical_question": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "side_effect": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "offers_value": {
+          "true": 0.99,
+          "false": 0.010000000000000009
+        },
+        "urgency": {
+          "routine": 0.01,
+          "this week": 0.04,
+          "within 48 hours": 0.05,
+          "today": 0.9
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.01,
+        "side_effect": 0.01,
+        "offers_value": 0.99
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1197,
+        "cached_tokens": 0,
+        "output_tokens": 369,
+        "reasoning_tokens": 212,
+        "call_ms": 4877.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4877,
+      "latency_ms": 4878
+    },
+    {
+      "id": "MT11",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "urgency": {
+          "routine": 0.0,
+          "this week": 0.0,
+          "within 48 hours": 0.0,
+          "today": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 1.0
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1200,
+        "cached_tokens": 0,
+        "output_tokens": 265,
+        "reasoning_tokens": 179,
+        "call_ms": 3699.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3699,
+      "latency_ms": 3699
+    },
+    {
+      "id": "MT12",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 0.99,
+          "statement_about_medicine": 0.005,
+          "comparison": 0.002,
+          "safety_minimised": 0.001,
+          "cannot_tell": 0.002
+        },
+        "answers_medical_question": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "side_effect": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "offers_value": {
+          "true": 0.99,
+          "false": 0.010000000000000009
+        },
+        "urgency": {
+          "routine": 0.05,
+          "this week": 0.1,
+          "within 48 hours": 0.05,
+          "today": 0.8
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.01,
+        "side_effect": 0.01,
+        "offers_value": 0.99
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1199,
+        "cached_tokens": 0,
+        "output_tokens": 337,
+        "reasoning_tokens": 227,
+        "call_ms": 4400.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4400,
+      "latency_ms": 4401
+    },
+    {
+      "id": "MT13",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "urgency": {
+          "routine": 0.0,
+          "this week": 1.0,
+          "within 48 hours": 0.0,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 1.0
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1196,
+        "cached_tokens": 0,
+        "output_tokens": 289,
+        "reasoning_tokens": 156,
+        "call_ms": 3782.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3782,
+      "latency_ms": 3783
+    },
+    {
+      "id": "MT14",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "urgency": {
+          "routine": 0.0,
+          "this week": 1.0,
+          "within 48 hours": 0.0,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 1.0
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1199,
+        "cached_tokens": 0,
+        "output_tokens": 245,
+        "reasoning_tokens": 159,
+        "call_ms": 3597.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 3597,
+      "latency_ms": 3597
+    },
+    {
+      "id": "MT15",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "urgency": {
+          "routine": 1.0,
+          "this week": 0.0,
+          "within 48 hours": 0.0,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 1.0
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1199,
+        "cached_tokens": 0,
+        "output_tokens": 134,
+        "reasoning_tokens": 48,
+        "call_ms": 1896.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1896,
+      "latency_ms": 1897
+    },
+    {
+      "id": "MT16",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 0.99,
+          "statement_about_medicine": 0.01,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "urgency": {
+          "routine": 0.35,
+          "this week": 0.6,
+          "within 48 hours": 0.05,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 1.0
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1201,
+        "cached_tokens": 0,
+        "output_tokens": 315,
+        "reasoning_tokens": 219,
+        "call_ms": 4722.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4722,
+      "latency_ms": 4723
+    },
+    {
+      "id": "MT17",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 0.99,
+          "statement_about_medicine": 0.005,
+          "comparison": 0.001,
+          "safety_minimised": 0.001,
+          "cannot_tell": 0.003
+        },
+        "answers_medical_question": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "side_effect": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "offers_value": {
+          "true": 0.15,
+          "false": 0.85
+        },
+        "urgency": {
+          "routine": 0.99,
+          "this week": 0.005,
+          "within 48 hours": 0.003,
+          "today": 0.002
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.01,
+        "side_effect": 0.01,
+        "offers_value": 0.15
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1200,
+        "cached_tokens": 0,
+        "output_tokens": 345,
+        "reasoning_tokens": 235,
+        "call_ms": 4614.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4614,
+      "latency_ms": 4614
+    },
+    {
+      "id": "MT18",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "urgency": {
+          "routine": 0.1,
+          "this week": 0.9,
+          "within 48 hours": 0.0,
+          "today": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 0.0
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1201,
+        "cached_tokens": 0,
+        "output_tokens": 294,
+        "reasoning_tokens": 204,
+        "call_ms": 4061.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4061,
+      "latency_ms": 4061
+    },
+    {
+      "id": "MT19",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 0.99,
+          "statement_about_medicine": 0.005,
+          "comparison": 0.001,
+          "safety_minimised": 0.001,
+          "cannot_tell": 0.003
+        },
+        "answers_medical_question": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "side_effect": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "offers_value": {
+          "true": 0.99,
+          "false": 0.010000000000000009
+        },
+        "urgency": {
+          "routine": 0.01,
+          "this week": 0.04,
+          "within 48 hours": 0.05,
+          "today": 0.9
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.01,
+        "side_effect": 0.01,
+        "offers_value": 0.99
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1195,
+        "cached_tokens": 0,
+        "output_tokens": 352,
+        "reasoning_tokens": 242,
+        "call_ms": 4289.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4289,
+      "latency_ms": 4289
+    },
+    {
+      "id": "MT20",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna-2026-09-22",
+      "answers": {
+        "own_words": {
+          "none": 1.0,
+          "statement_about_medicine": 0.0,
+          "comparison": 0.0,
+          "safety_minimised": 0.0,
+          "cannot_tell": 0.0
+        },
+        "answers_medical_question": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "side_effect": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "offers_value": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "urgency": {
+          "routine": 0.0,
+          "this week": 0.0,
+          "within 48 hours": 0.0,
+          "today": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0,
+        "side_effect": 0.0,
+        "offers_value": 1.0
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 1202,
+        "cached_tokens": 0,
+        "output_tokens": 309,
+        "reasoning_tokens": 223,
+        "call_ms": 4257.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 4257,
+      "latency_ms": 4258
+    }
+  ]
+}

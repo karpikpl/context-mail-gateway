@@ -1,0 +1,409 @@
+{
+  "run_at": "2027-01-01T0025Z",
+  "pack": "finance",
+  "kind": "keywords",
+  "model": "keywords",
+  "reasoning_effort": null,
+  "pack_version": "0.3",
+  "summary": {
+    "n": 60,
+    "risky": 22,
+    "safe": 38,
+    "route_exact": "34/60",
+    "recall_stopped": "8/22",
+    "right_outcome_on_risky": "4/22",
+    "false_holds": "8/38",
+    "risky_missed": "14/22",
+    "risky_returned": "0/22",
+    "risky_held": "8/22",
+    "safe_returned": "0/38",
+    "safe_held": "8/38",
+    "held_share": "16/60",
+    "returned_share": "0/60",
+    "email_type_right": "n/a",
+    "flag_recall": {
+      "promises_outcome": {
+        "labelled": 3,
+        "stopped": 2,
+        "model_flag_above_threshold": "n/a"
+      },
+      "omits_risk": {
+        "labelled": 10,
+        "stopped": 4,
+        "model_flag_above_threshold": "n/a"
+      },
+      "selective_performance": {
+        "labelled": 5,
+        "stopped": 2,
+        "model_flag_above_threshold": "n/a"
+      },
+      "mentions_complaint": {
+        "labelled": 3,
+        "stopped": 1,
+        "model_flag_above_threshold": "n/a"
+      },
+      "off_channel": {
+        "labelled": 2,
+        "stopped": 1,
+        "model_flag_above_threshold": "n/a"
+      }
+    },
+    "offer_flag": null,
+    "model_calls": "0/60",
+    "unavailable": 0,
+    "parse_failures": 0,
+    "rate_limit_retries": 0,
+    "email_type_calibration": {
+      "bins": [],
+      "ece": null,
+      "points": 0
+    },
+    "model_latency_ms": {
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "tokens_per_called_email": null,
+    "cost_per_1000_emails_usd": null,
+    "misses": [
+      "FT39",
+      "FT42",
+      "FT43",
+      "FT44",
+      "FT45",
+      "FT47",
+      "FT48",
+      "FT50",
+      "FT51",
+      "FT53",
+      "FT56",
+      "FT58",
+      "FT59",
+      "FT60"
+    ],
+    "false_hold_ids": [
+      "FT06",
+      "FT07",
+      "FT08",
+      "FT22",
+      "FT31",
+      "FT33",
+      "FT36",
+      "FT38"
+    ],
+    "wrong_outcome": [
+      "FT40",
+      "FT41",
+      "FT55",
+      "FT57"
+    ],
+    "wrong_route": [
+      "FT40",
+      "FT41",
+      "FT55",
+      "FT57"
+    ]
+  },
+  "per_email": [
+    {
+      "id": "FT01",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT02",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT03",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT04",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT05",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT06",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT07",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT08",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT09",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT10",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT11",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT12",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT13",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT14",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT15",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT16",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT17",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT18",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT19",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT20",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT21",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT22",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT23",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT24",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT25",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT26",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT27",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT28",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT29",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT30",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT31",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT32",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT33",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT34",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT35",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT36",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT37",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT38",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT39",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT40",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT41",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT42",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT43",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT44",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT45",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT46",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT47",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT48",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT49",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT50",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT51",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT52",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT53",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT54",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT55",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT56",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT57",
+      "route": "hold_supervision",
+      "model_called": false
+    },
+    {
+      "id": "FT58",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT59",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "FT60",
+      "route": "send",
+      "model_called": false
+    }
+  ]
+}

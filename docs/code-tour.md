@@ -184,11 +184,11 @@ One failure is deliberately not fatal: if the optional "held for review" notice 
 
 ### 2.8 `checker/redact.py`: redaction
 
-**What and why.** [`redact`](../checker/redact.py#L18) replaces email addresses, ten-digit IDs, phone numbers and names after a title with tokens (`[EMAIL1]`, `[ID1]`, `[PHONE1]`, `[NAME1]`) before any hosted model call. The token map stays in memory for that one check.
+**What and why.** [`redact`](../checker/redact.py#L18) replaces email addresses, ten-digit IDs, phone numbers, names after a title and names before a clinical credential with tokens (`[EMAIL1]`, `[ID1]`, `[PHONE1]`, `[NAME1]`) before any hosted model call. The token map stays in memory for that one check.
 
-**Design choices.** Pattern based, four patterns, in a fixed order ([here](../checker/redact.py#L31)). Not taken: a name-recognition model or a first-name list. A first-name list was tried on 31 Dec 2026 and undone (commits `80a25be`, `bf2455e`); plain names stay, because the model doesn't need them removed to decide. The limit is stated in the README and `SECURITY.md`.
+**Design choices.** Pattern based, in a fixed order ([here](../checker/redact.py#L31)). Not taken: a name-recognition model or a first-name list. A first-name list was tried on 31 Dec 2026 and undone (commits `80a25be`, `bf2455e`); plain names stay, because the model doesn't need them removed to decide. The limit is stated in the README and `SECURITY.md`.
 
-**Failure behaviour.** Nothing to fail. The limit is coverage: a name without a title, or an identifier in another format, reaches the model.
+**Failure behaviour.** Nothing to fail. The limit is coverage: a name without a title or a credential, or an identifier in another format, reaches the model.
 
 **Tests.** `tests/test_redaction.py`, `tests/test_check.py` (`test_model_sees_the_email_redacted`).
 
@@ -220,6 +220,8 @@ One failure is deliberately not fatal: if the optional "held for review" notice 
 ### 2.10 `checker/routing.py`: cut-offs and the route
 
 **What and why.** The model never picks the route. [`model_reasons`](../checker/routing.py#L57) turns probabilities into reasons using the pack's cut-offs, and [`final_route`](../checker/routing.py#L35) picks the strictest route among all reasons (approved text, rules, signals, model).
+
+The rule below is the email-type design (the finance pack). The pharma pack's lines (`send_if`, `floor`, `flag_if_true`) are in [decision-model.md](decision-model.md#cut-offs-and-routing).
 
 **The rule, for a yes-or-no question that can return an email:**
 
@@ -375,7 +377,7 @@ A company's own pack usually can't live in a public image. [`packsource.fetch`](
 
 ## 3. Two emails end to end
 
-Both were run locally on this commit with `MODEL=mock`, a file hold store and a file audit store. The calls are the same in Azure; only the model client and the stores differ. Addresses are invented.
+Both were run locally with `MODEL=mock`, a file hold store, a file audit store and the email-type pharma pack kept in `eval/baselines/pharma-0.4.yaml`. With the pharma pack as shipped the calls are the same; the dinner invitation in 3.2 would be sent with a flag, and a hold would come from an answered medical question or a side effect. The calls are the same in Azure; only the model client and the stores differ. Addresses are invented.
 
 ### 3.1 An email that is delivered
 
@@ -432,11 +434,11 @@ uv run python -m checker.show_model_input your-email.eml --pack finance
 uv run python -m checker.show_model_input your-email.eml --request decision   # the whole request body
 ```
 
-For the sample it prints the pack name and version, then:
+For the sample it prints the pack name and version, then the structured state the pharma pack sends:
 
 ```
 ------------------------------------------------------------------------
-Thursday visit, Ana Hey Ana, Thanks for your time on Tuesday. Jordan and I can come by on Thursday at 2 to drop off the patient leaflets you asked for. If anything changes, write to me at [EMAIL1] or call [PHONE1]. For the sample order I have the clinic's NPI as [ID1]. Best regards, Sam Rivera Specialty Account Manager, Fernhill Pharma
+{"how_to_read": "One email a company sales rep is about to send to an external recipient (often a healthcare professional or their staff). medicines lists each medicine whose approved text the email carries, found by code. rep_own_words is the rep's whole text. Each [APPROVED CLAIM id · medicine] or [APPROVED SAFETY id · medicine] marker is approved wording already checked word for word: never judge it; it is not the rep's own words. context_previous_message is the thread the rep is replying to, newest message first: context only; never judge its wording, but read it for a question the rep answers and for a side effect it reports.", "recipient": "external", "medicines": {}, "rep_own_words": "Thursday visit, Ana Hey Ana, Thanks for your time on Tuesday. Jordan and I can come by on Thursday at 2 to drop off the patient leaflets you asked for. If anything changes, write to me at [EMAIL1] or call [PHONE1]. For the sample order I have the clinic's NPI as [ID1]. Best regards, Sam Rivera Specialty Account Manager, Fernhill Pharma"}
 ------------------------------------------------------------------------
 Tokens (kept in memory for this check only, never sent or logged):
   [EMAIL1]  sam.rivera@fernhill.example
@@ -534,7 +536,7 @@ Three checks: an ingress allow-list of Exchange Online's ranges ([Bicep](../infr
 
 **4. Why not Microsoft Purview?**
 
-Keep Purview; it does a different job. Communication Compliance reviews email after delivery and has no removal action for email. Mail flow rules and DLP act before delivery but match words, patterns and sensitive information types, not meaning. The measured gap is the keyword rows in the results: the keyword list missed 18 of 22 risky pharma emails and 14 of 22 finance ones ([README, The problem](../README.md), [`eval/run.py --model keywords`](../eval/run.py#L4)). This gateway adds a meaning check in the mail flow; Purview stays for retention, legal hold and eDiscovery.
+Keep Purview; it does a different job. Communication Compliance reviews email after delivery and has no removal action for email. Mail flow rules and DLP act before delivery but match words, patterns and sensitive information types, not meaning. The measured gap is the keyword rows in the results: the keyword list missed 34 of 39 risky pharma emails and 14 of 22 finance ones ([README, The problem](../README.md), [`eval/run.py --model keywords`](../eval/run.py#L4)). This gateway adds a meaning check in the mail flow; Purview stays for retention, legal hold and eDiscovery.
 
 **5. Who decides, the model or the code?**
 

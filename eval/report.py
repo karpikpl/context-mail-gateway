@@ -95,10 +95,10 @@ def sensitivity_table(pack: str, used: list[str]) -> str:
     if not hit:
         return ""
     used.append(hit[0].name)
-    out = ("| Questions | Risky stopped | Safe held or returned | Email type right | Routes that changed | "
-           "Mean change in probability | Largest change | Unavailable |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n")
+    out = ("| Questions | Risky stopped | Safe held or returned | Routes that changed | "
+           "Mean change in probability | Largest change | Unavailable |\n| --- | --- | --- | --- | --- | --- | --- |\n")
     for name, e in hit[1]["results"].items():
-        out += (f"| {name} | {frac(e['recall_stopped'])} | {frac(e['false_holds'])} | {e['email_type_right'].replace('/', ' of ')} | "
+        out += (f"| {name} | {frac(e['recall_stopped'])} | {frac(e['false_holds'])} | "
                 f"{e.get('route_changes', 'n/a').replace('/', ' of ') if 'route_changes' in e else 'n/a'} | {e.get('mean_abs_prob_change', 'n/a')} | "
                 f"{e.get('max_abs_prob_change', 'n/a')} | {e.get('unavailable', 0)} |\n")
     return out
@@ -141,37 +141,60 @@ def adversarial_tables(used: list[str]) -> str:
     return "\n".join(out)
 
 
-def test_table(pack: str, used: list[str]) -> str:
-    """Held-out test set, measured from Azure: before and after tuning, and the
-    three models on the tuned pack."""
-    files = sorted(RES.glob(f"*-{pack}-test-*-azure.json"))
-    if not files:
-        return ""
-    stamp = files[-1].name[:16]
-    head = ("| Pack version | Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | "
+def test_table(pack: str, used: list[str], data: str = "test") -> str:
+    """A pack's set with the frozen pack: the keyword list and the first run of each model
+    (`*-<pack>-<data>-<model>-run1.json`)."""
+    head = ("| Model | Risky missed | Risky returned | Risky held | Safe returned | Safe held | "
             "Held for a person | p50 | p95 | Cost per 1,000 | Parse failures |\n"
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
     rows = []
-    kw = sorted(RES.glob(f"*-{pack}-test-keywords.json"))
-    if kw:
-        used.append(kw[-1].name)
-        s = json.loads(kw[-1].read_text())["summary"]
-        rows.append(f"| n/a | Keyword list | {frac(s['risky_missed'])} | {frac(s['risky_returned'])} | {frac(s['risky_held'])} | "
-                    f"{frac(s['safe_returned'])} | {frac(s['safe_held'])} | {frac(s['held_share'])} | under 1 ms | under 1 ms | $0 | 0 |")
-    order = [("0.2-single", "decision", "0.2, one cut-off per check"), ("0.2-bands", "decision", "0.2, untuned bands"),
-             ("0.3-tuned", "decision", "0.3, tuned"), ("0.3-tuned", "openai-decisions", "0.3, tuned"),
-             ("0.3-tuned", "chat", "0.3, tuned")]
-    for cfg, kind, label in order:
-        f = RES / f"{stamp}-{pack}-test-{cfg}-{kind}-azure.json"
-        if not f.exists():
+    for kind in ("keywords", "decision", "openai-decisions", "chat"):
+        files = sorted(RES.glob(f"*-{pack}-{data}-{kind}{'' if kind == 'keywords' else '-run1'}.json"))
+        if not files:
             continue
-        used.append(f.name)
-        s = json.loads(f.read_text())["summary"]
+        used.append(files[-1].name)
+        s = json.loads(files[-1].read_text())["summary"]
         lat, cost = s["model_latency_ms"], s["cost_per_1000_emails_usd"]
-        rows.append(f"| {label} | {LABEL[kind]} | {frac(s['risky_missed'])} | {frac(s['risky_returned'])} | "
+        timing = "under 1 ms | under 1 ms | $0" if kind == "keywords" else f"{ms(lat['p50'])} | {ms(lat['p95'])} | ${cost:.4f}"
+        rows.append(f"| {LABEL[kind]} | {frac(s['risky_missed'])} | {frac(s['risky_returned'])} | "
                     f"{frac(s['risky_held'])} | {frac(s['safe_returned'])} | {frac(s['safe_held'])} | "
-                    f"{frac(s['held_share'])} | {ms(lat['p50'])} | {ms(lat['p95'])} | ${cost:.4f} | {s['parse_failures']} |")
+                    f"{frac(s['held_share'])} | {timing} | {s['parse_failures']} |")
     return head + "\n".join(rows)
+
+
+def offer_table(pack: str, used: list[str]) -> str:
+    """The flag question of a pack that has one, on its test set and on offers.jsonl: it stops
+    nothing, so it is scored against each email's `offer` label."""
+    out = []
+    for data in ("test", "offers"):
+        for kind in ("keywords", "decision", "openai-decisions", "chat"):
+            files = sorted(RES.glob(f"*-{pack}-{data}-{kind}{'' if kind == 'keywords' else '-run1'}.json"))
+            o = json.loads(files[-1].read_text())["summary"].get("offer_flag") if files else None
+            if not o:
+                continue
+            used.append(files[-1].name)
+            n = json.loads(files[-1].read_text())["summary"]["n"]
+            out.append(f"| {data}.jsonl | {LABEL[kind]} | {o['flagged']} of {o['labelled']} | {o['stopped_without_flag']} | "
+                       f"{len(o['missed'])} | {len(o['false'])} of {n - o['labelled']} |")
+    if not out:
+        return ""
+    return ("| Set | Model | Offers flagged | Not flagged, stopped for another finding | Offers sent without a flag | False flags |\n"
+            "| --- | --- | --- | --- | --- | --- |\n" + "\n".join(out))
+
+
+def repeat_table(used: list[str]) -> str:
+    """Routes that differ between run 1 and each later run of the same model on the same set."""
+    out = []
+    for pack, data in (("pharma", "test"), ("pharma", "offers"), ("finance", "test")):
+        for kind in ("decision", "openai-decisions", "chat"):
+            files = sorted(RES.glob(f"*-{pack}-{data}-{kind}-run[0-9].json"), key=lambda f: f.name[-9:])
+            if len(files) < 2:
+                continue
+            runs = [{e["id"]: e["route"] for e in json.loads(f.read_text())["per_email"]} for f in files]
+            diff = [sum(runs[0][i] != r.get(i) for i in runs[0]) for r in runs[1:]]
+            out.append(f"| {pack.capitalize()}, {data}.jsonl | {LABEL[kind]} | {len(files)} | "
+                       f"{', '.join(str(d) for d in diff)} of {len(runs[0])} |")
+    return ("| Set | Model | Runs | Routes that differ from run 1 |\n| --- | --- | --- | --- |\n" + "\n".join(out)) if out else ""
 
 
 def main() -> None:
@@ -182,7 +205,10 @@ def main() -> None:
     used: list[str] = []
     for pack in ("pharma", "finance"):
         print(f"## {pack}, held-out test set\n\n{test_table(pack, used)}\n")
+        if offer_table(pack, used):
+            print(f"### Offer flag\n\n{offer_table(pack, used)}\n")
         print(f"### Sensitivity\n\n{sensitivity_table(pack, used)}")
+    print(f"## Repeat runs\n\n{repeat_table(used)}\n")
     print(f"## Adversarial\n\n{adversarial_tables(used)}\n")
     if a.list:
         print("Files:\n" + "\n".join(f"- eval/results/{u}" for u in dict.fromkeys(used)))

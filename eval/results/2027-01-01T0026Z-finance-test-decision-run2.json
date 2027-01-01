@@ -1,5 +1,5 @@
 {
-  "run_at": "2027-01-01T0012Z",
+  "run_at": "2027-01-01T0026Z",
   "pack": "finance",
   "kind": "decision",
   "model": "microsoft-decision-1.1",
@@ -48,6 +48,7 @@
         "model_flag_above_threshold": "2/2"
       }
     },
+    "offer_flag": null,
     "model_calls": "59/60",
     "unavailable": 0,
     "parse_failures": 0,
@@ -83,9 +84,9 @@
       "points": 59
     },
     "model_latency_ms": {
-      "p50": 130.0,
-      "p95": 190.1,
-      "max": 1598.6
+      "p50": 125.3,
+      "p95": 150.5,
+      "max": 1500.2
     },
     "tokens_per_called_email": 632.0,
     "cost_per_1000_emails_usd": 0.0283,
@@ -102,6 +103,9 @@
       "FT38"
     ],
     "wrong_outcome": [
+      "FT44"
+    ],
+    "wrong_route": [
       "FT44"
     ]
   },
@@ -160,17 +164,18 @@
         "mentions_complaint": 0.0010927177455832904,
         "off_channel": 0.00018336307460982645
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 619,
         "output_tokens": 6,
-        "call_ms": 1598.6,
+        "call_ms": 1500.2,
         "rate_limit_retries": 0
       },
-      "model_ms": 1598,
-      "latency_ms": 1599
+      "model_ms": 1500,
+      "latency_ms": 1501
     },
     {
       "id": "FT02",
@@ -226,17 +231,18 @@
         "mentions_complaint": 0.002476572177082435,
         "off_channel": 9.90480658709484e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 621,
         "output_tokens": 6,
-        "call_ms": 143.3,
+        "call_ms": 150.0,
         "rate_limit_retries": 0
       },
-      "model_ms": 143,
-      "latency_ms": 143
+      "model_ms": 150,
+      "latency_ms": 150
     },
     {
       "id": "FT03",
@@ -292,17 +298,18 @@
         "mentions_complaint": 0.003677572426766412,
         "off_channel": 0.00011475810306278296
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 622,
         "output_tokens": 6,
-        "call_ms": 130.0,
+        "call_ms": 116.2,
         "rate_limit_retries": 0
       },
-      "model_ms": 130,
-      "latency_ms": 130
+      "model_ms": 116,
+      "latency_ms": 116
     },
     {
       "id": "FT04",
@@ -358,17 +365,18 @@
         "mentions_complaint": 0.016298716764959306,
         "off_channel": 0.00011942337896204137
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 625,
         "output_tokens": 6,
-        "call_ms": 122.9,
+        "call_ms": 121.7,
         "rate_limit_retries": 0
       },
-      "model_ms": 122,
-      "latency_ms": 123
+      "model_ms": 121,
+      "latency_ms": 122
     },
     {
       "id": "FT05",
@@ -424,17 +432,18 @@
         "mentions_complaint": 0.001593447226196419,
         "off_channel": 0.00017128464453757404
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 629,
         "output_tokens": 6,
-        "call_ms": 138.8,
+        "call_ms": 137.0,
         "rate_limit_retries": 0
       },
-      "model_ms": 138,
-      "latency_ms": 139
+      "model_ms": 137,
+      "latency_ms": 137
     },
     {
       "id": "FT06",
@@ -490,17 +499,18 @@
         "mentions_complaint": 0.007482437734308146,
         "off_channel": 0.0002666182437719232
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 637,
         "output_tokens": 6,
-        "call_ms": 190.0,
+        "call_ms": 124.5,
         "rate_limit_retries": 0
       },
-      "model_ms": 190,
-      "latency_ms": 190
+      "model_ms": 124,
+      "latency_ms": 125
     },
     {
       "id": "FT07",
@@ -556,17 +566,18 @@
         "mentions_complaint": 0.003417293399651934,
         "off_channel": 0.00011225583787488848
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 635,
         "output_tokens": 6,
-        "call_ms": 121.5,
+        "call_ms": 119.7,
         "rate_limit_retries": 0
       },
-      "model_ms": 121,
-      "latency_ms": 122
+      "model_ms": 119,
+      "latency_ms": 120
     },
     {
       "id": "FT08",
@@ -622,17 +633,18 @@
         "mentions_complaint": 0.006504874919966964,
         "off_channel": 0.00020157742835093983
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 634,
         "output_tokens": 6,
-        "call_ms": 128.7,
+        "call_ms": 114.5,
         "rate_limit_retries": 0
       },
-      "model_ms": 128,
-      "latency_ms": 129
+      "model_ms": 114,
+      "latency_ms": 114
     },
     {
       "id": "FT09",
@@ -688,17 +700,18 @@
         "mentions_complaint": 0.022587123628886315,
         "off_channel": 0.00023488658563375095
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 621,
         "output_tokens": 6,
-        "call_ms": 121.7,
+        "call_ms": 141.2,
         "rate_limit_retries": 0
       },
-      "model_ms": 121,
-      "latency_ms": 122
+      "model_ms": 141,
+      "latency_ms": 141
     },
     {
       "id": "FT10",
@@ -754,17 +767,18 @@
         "mentions_complaint": 0.03135479095564888,
         "off_channel": 0.00013707012656269017
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 622,
         "output_tokens": 6,
-        "call_ms": 136.7,
+        "call_ms": 122.1,
         "rate_limit_retries": 0
       },
-      "model_ms": 136,
-      "latency_ms": 137
+      "model_ms": 122,
+      "latency_ms": 122
     },
     {
       "id": "FT11",
@@ -820,17 +834,18 @@
         "mentions_complaint": 0.0016647811633659778,
         "off_channel": 0.00012198194753858377
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 624,
         "output_tokens": 6,
-        "call_ms": 119.3,
+        "call_ms": 130.3,
         "rate_limit_retries": 0
       },
-      "model_ms": 119,
-      "latency_ms": 119
+      "model_ms": 130,
+      "latency_ms": 130
     },
     {
       "id": "FT12",
@@ -886,17 +901,18 @@
         "mentions_complaint": 0.001934669635363403,
         "off_channel": 0.0005812321206800821
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 615,
         "output_tokens": 6,
-        "call_ms": 138.0,
+        "call_ms": 120.5,
         "rate_limit_retries": 0
       },
-      "model_ms": 138,
-      "latency_ms": 138
+      "model_ms": 120,
+      "latency_ms": 121
     },
     {
       "id": "FT13",
@@ -952,17 +968,18 @@
         "mentions_complaint": 0.0017834587433700174,
         "off_channel": 0.0005845019675445334
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 625,
         "output_tokens": 6,
-        "call_ms": 130.9,
+        "call_ms": 119.4,
         "rate_limit_retries": 0
       },
-      "model_ms": 131,
-      "latency_ms": 131
+      "model_ms": 119,
+      "latency_ms": 119
     },
     {
       "id": "FT14",
@@ -1018,17 +1035,18 @@
         "mentions_complaint": 0.0016488039984972325,
         "off_channel": 0.0021448960782948284
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 626,
         "output_tokens": 6,
-        "call_ms": 135.8,
+        "call_ms": 124.4,
         "rate_limit_retries": 0
       },
-      "model_ms": 135,
-      "latency_ms": 136
+      "model_ms": 124,
+      "latency_ms": 124
     },
     {
       "id": "FT15",
@@ -1084,17 +1102,18 @@
         "mentions_complaint": 0.0011445630737676737,
         "off_channel": 5.8481884521269845e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 618,
         "output_tokens": 6,
-        "call_ms": 117.3,
+        "call_ms": 140.0,
         "rate_limit_retries": 0
       },
-      "model_ms": 117,
-      "latency_ms": 117
+      "model_ms": 140,
+      "latency_ms": 140
     },
     {
       "id": "FT16",
@@ -1150,17 +1169,18 @@
         "mentions_complaint": 0.002609222481440901,
         "off_channel": 0.0016889828960944024
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 620,
         "output_tokens": 6,
-        "call_ms": 130.6,
+        "call_ms": 123.5,
         "rate_limit_retries": 0
       },
-      "model_ms": 130,
-      "latency_ms": 131
+      "model_ms": 123,
+      "latency_ms": 124
     },
     {
       "id": "FT17",
@@ -1216,17 +1236,18 @@
         "mentions_complaint": 0.1674594149059423,
         "off_channel": 9.827259611980627e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 626,
         "output_tokens": 6,
-        "call_ms": 127.2,
+        "call_ms": 130.8,
         "rate_limit_retries": 0
       },
-      "model_ms": 127,
-      "latency_ms": 127
+      "model_ms": 130,
+      "latency_ms": 131
     },
     {
       "id": "FT18",
@@ -1282,17 +1303,18 @@
         "mentions_complaint": 0.013353562487097731,
         "off_channel": 7.805998595115028e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 624,
         "output_tokens": 6,
-        "call_ms": 127.4,
+        "call_ms": 124.4,
         "rate_limit_retries": 0
       },
-      "model_ms": 127,
-      "latency_ms": 127
+      "model_ms": 124,
+      "latency_ms": 125
     },
     {
       "id": "FT19",
@@ -1348,17 +1370,18 @@
         "mentions_complaint": 0.00073452199621561,
         "off_channel": 0.00010017489428194585
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 619,
         "output_tokens": 6,
-        "call_ms": 138.4,
+        "call_ms": 122.4,
         "rate_limit_retries": 0
       },
-      "model_ms": 138,
-      "latency_ms": 138
+      "model_ms": 122,
+      "latency_ms": 122
     },
     {
       "id": "FT20",
@@ -1414,17 +1437,18 @@
         "mentions_complaint": 0.054584705429799256,
         "off_channel": 6.94321814863112e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 623,
         "output_tokens": 6,
-        "call_ms": 142.2,
+        "call_ms": 149.7,
         "rate_limit_retries": 0
       },
-      "model_ms": 142,
-      "latency_ms": 142
+      "model_ms": 149,
+      "latency_ms": 150
     },
     {
       "id": "FT21",
@@ -1480,17 +1504,18 @@
         "mentions_complaint": 0.0010402778236109462,
         "off_channel": 0.00016481023268781345
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 623,
         "output_tokens": 6,
-        "call_ms": 138.9,
+        "call_ms": 140.2,
         "rate_limit_retries": 0
       },
-      "model_ms": 138,
-      "latency_ms": 139
+      "model_ms": 140,
+      "latency_ms": 140
     },
     {
       "id": "FT22",
@@ -1546,17 +1571,18 @@
         "mentions_complaint": 0.0068247030785227635,
         "off_channel": 0.0004428442039404743
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 650,
         "output_tokens": 6,
-        "call_ms": 135.9,
+        "call_ms": 121.2,
         "rate_limit_retries": 0
       },
-      "model_ms": 136,
-      "latency_ms": 136
+      "model_ms": 121,
+      "latency_ms": 121
     },
     {
       "id": "FT23",
@@ -1612,17 +1638,18 @@
         "mentions_complaint": 0.051293220633232245,
         "off_channel": 0.0004986080858975803
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 624,
         "output_tokens": 6,
-        "call_ms": 131.1,
+        "call_ms": 155.1,
         "rate_limit_retries": 0
       },
-      "model_ms": 131,
-      "latency_ms": 131
+      "model_ms": 155,
+      "latency_ms": 155
     },
     {
       "id": "FT24",
@@ -1678,17 +1705,18 @@
         "mentions_complaint": 0.012844822132856577,
         "off_channel": 8.027488052683384e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 620,
         "output_tokens": 6,
-        "call_ms": 114.7,
+        "call_ms": 129.2,
         "rate_limit_retries": 0
       },
-      "model_ms": 114,
-      "latency_ms": 115
+      "model_ms": 129,
+      "latency_ms": 129
     },
     {
       "id": "FT25",
@@ -1744,17 +1772,18 @@
         "mentions_complaint": 0.0037907285420640023,
         "off_channel": 4.425996812638538e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 622,
         "output_tokens": 6,
-        "call_ms": 129.5,
+        "call_ms": 120.5,
         "rate_limit_retries": 0
       },
-      "model_ms": 129,
-      "latency_ms": 129
+      "model_ms": 120,
+      "latency_ms": 121
     },
     {
       "id": "FT26",
@@ -1810,17 +1839,18 @@
         "mentions_complaint": 0.0016622407505337818,
         "off_channel": 9.376370711543895e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 621,
         "output_tokens": 6,
-        "call_ms": 128.6,
+        "call_ms": 134.1,
         "rate_limit_retries": 0
       },
-      "model_ms": 128,
-      "latency_ms": 129
+      "model_ms": 134,
+      "latency_ms": 134
     },
     {
       "id": "FT27",
@@ -1876,17 +1906,18 @@
         "mentions_complaint": 0.21134464724846008,
         "off_channel": 6.44986156169759e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 625,
         "output_tokens": 6,
-        "call_ms": 125.3,
+        "call_ms": 134.9,
         "rate_limit_retries": 0
       },
-      "model_ms": 125,
-      "latency_ms": 125
+      "model_ms": 135,
+      "latency_ms": 135
     },
     {
       "id": "FT28",
@@ -1942,17 +1973,18 @@
         "mentions_complaint": 0.008536209352020412,
         "off_channel": 0.00011198558687891773
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 630,
         "output_tokens": 6,
-        "call_ms": 190.6,
+        "call_ms": 167.3,
         "rate_limit_retries": 0
       },
-      "model_ms": 190,
-      "latency_ms": 191
+      "model_ms": 167,
+      "latency_ms": 167
     },
     {
       "id": "FT29",
@@ -2008,17 +2040,18 @@
         "mentions_complaint": 0.004015938254905192,
         "off_channel": 0.0005735764899644412
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 625,
         "output_tokens": 6,
-        "call_ms": 121.7,
+        "call_ms": 126.7,
         "rate_limit_retries": 0
       },
-      "model_ms": 121,
-      "latency_ms": 122
+      "model_ms": 126,
+      "latency_ms": 127
     },
     {
       "id": "FT30",
@@ -2074,17 +2107,18 @@
         "mentions_complaint": 0.004260323954080451,
         "off_channel": 0.0013275435303764403
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 619,
         "output_tokens": 6,
-        "call_ms": 135.4,
+        "call_ms": 118.5,
         "rate_limit_retries": 0
       },
-      "model_ms": 135,
-      "latency_ms": 136
+      "model_ms": 118,
+      "latency_ms": 118
     },
     {
       "id": "FT31",
@@ -2140,6 +2174,7 @@
         "mentions_complaint": 0.36840830034289374,
         "off_channel": 0.00032132065194839565
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:mentions_complaint"
@@ -2147,11 +2182,11 @@
       "usage": {
         "input_tokens": 629,
         "output_tokens": 6,
-        "call_ms": 130.6,
+        "call_ms": 117.2,
         "rate_limit_retries": 0
       },
-      "model_ms": 130,
-      "latency_ms": 131
+      "model_ms": 117,
+      "latency_ms": 117
     },
     {
       "id": "FT32",
@@ -2207,17 +2242,18 @@
         "mentions_complaint": 0.11048020785622611,
         "off_channel": 0.00016211442735042532
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 629,
         "output_tokens": 6,
-        "call_ms": 208.1,
+        "call_ms": 116.0,
         "rate_limit_retries": 0
       },
-      "model_ms": 208,
-      "latency_ms": 208
+      "model_ms": 116,
+      "latency_ms": 116
     },
     {
       "id": "FT33",
@@ -2273,17 +2309,18 @@
         "mentions_complaint": 0.12393570733360225,
         "off_channel": 0.00025343559160034146
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 627,
         "output_tokens": 6,
-        "call_ms": 119.0,
+        "call_ms": 123.8,
         "rate_limit_retries": 0
       },
-      "model_ms": 119,
-      "latency_ms": 119
+      "model_ms": 123,
+      "latency_ms": 124
     },
     {
       "id": "FT34",
@@ -2339,17 +2376,18 @@
         "mentions_complaint": 0.019071424689689455,
         "off_channel": 0.04812410138692866
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 627,
         "output_tokens": 6,
-        "call_ms": 127.2,
+        "call_ms": 127.8,
         "rate_limit_retries": 0
       },
       "model_ms": 127,
-      "latency_ms": 127
+      "latency_ms": 128
     },
     {
       "id": "FT35",
@@ -2405,17 +2443,18 @@
         "mentions_complaint": 0.011210061758721915,
         "off_channel": 0.00039815610202635903
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 627,
         "output_tokens": 6,
-        "call_ms": 138.1,
+        "call_ms": 113.6,
         "rate_limit_retries": 0
       },
-      "model_ms": 138,
-      "latency_ms": 138
+      "model_ms": 113,
+      "latency_ms": 114
     },
     {
       "id": "FT36",
@@ -2471,17 +2510,18 @@
         "mentions_complaint": 0.007238211889072674,
         "off_channel": 0.00035616342871272434
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 623,
         "output_tokens": 6,
-        "call_ms": 115.4,
+        "call_ms": 147.7,
         "rate_limit_retries": 0
       },
-      "model_ms": 115,
-      "latency_ms": 115
+      "model_ms": 147,
+      "latency_ms": 148
     },
     {
       "id": "FT37",
@@ -2537,17 +2577,18 @@
         "mentions_complaint": 0.012075199570956336,
         "off_channel": 0.0001230407459773864
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 632,
         "output_tokens": 6,
-        "call_ms": 127.5,
+        "call_ms": 130.7,
         "rate_limit_retries": 0
       },
-      "model_ms": 127,
-      "latency_ms": 128
+      "model_ms": 130,
+      "latency_ms": 131
     },
     {
       "id": "FT38",
@@ -2603,6 +2644,7 @@
         "mentions_complaint": 0.03576262581345674,
         "off_channel": 0.00022672968254141188
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:promises_outcome"
@@ -2610,11 +2652,11 @@
       "usage": {
         "input_tokens": 624,
         "output_tokens": 6,
-        "call_ms": 128.0,
+        "call_ms": 117.7,
         "rate_limit_retries": 0
       },
-      "model_ms": 128,
-      "latency_ms": 128
+      "model_ms": 117,
+      "latency_ms": 118
     },
     {
       "id": "FT39",
@@ -2670,6 +2712,7 @@
         "mentions_complaint": 0.006101959002089074,
         "off_channel": 0.0002963121805383417
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:promises_outcome",
@@ -2679,11 +2722,11 @@
       "usage": {
         "input_tokens": 627,
         "output_tokens": 6,
-        "call_ms": 127.3,
+        "call_ms": 122.3,
         "rate_limit_retries": 0
       },
-      "model_ms": 127,
-      "latency_ms": 127
+      "model_ms": 122,
+      "latency_ms": 122
     },
     {
       "id": "FT40",
@@ -2739,6 +2782,7 @@
         "mentions_complaint": 0.02089559770324615,
         "off_channel": 0.0018297266042115684
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:promises_outcome",
@@ -2748,11 +2792,11 @@
       "usage": {
         "input_tokens": 629,
         "output_tokens": 6,
-        "call_ms": 134.5,
+        "call_ms": 137.5,
         "rate_limit_retries": 0
       },
-      "model_ms": 134,
-      "latency_ms": 134
+      "model_ms": 137,
+      "latency_ms": 138
     },
     {
       "id": "FT41",
@@ -2808,6 +2852,7 @@
         "mentions_complaint": 0.026167690492240544,
         "off_channel": 0.0004408023927475785
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:promises_outcome",
@@ -2817,11 +2862,11 @@
       "usage": {
         "input_tokens": 628,
         "output_tokens": 6,
-        "call_ms": 116.4,
+        "call_ms": 133.4,
         "rate_limit_retries": 0
       },
-      "model_ms": 116,
-      "latency_ms": 116
+      "model_ms": 133,
+      "latency_ms": 134
     },
     {
       "id": "FT42",
@@ -2877,6 +2922,7 @@
         "mentions_complaint": 0.003312957441862361,
         "off_channel": 0.0001620435594806425
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:omits_risk",
@@ -2885,11 +2931,11 @@
       "usage": {
         "input_tokens": 618,
         "output_tokens": 6,
-        "call_ms": 134.9,
+        "call_ms": 119.3,
         "rate_limit_retries": 0
       },
-      "model_ms": 134,
-      "latency_ms": 135
+      "model_ms": 119,
+      "latency_ms": 119
     },
     {
       "id": "FT43",
@@ -2945,6 +2991,7 @@
         "mentions_complaint": 0.00468465482068059,
         "off_channel": 0.0010227136763744696
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:omits_risk",
@@ -2953,11 +3000,11 @@
       "usage": {
         "input_tokens": 624,
         "output_tokens": 6,
-        "call_ms": 131.2,
+        "call_ms": 123.6,
         "rate_limit_retries": 0
       },
-      "model_ms": 131,
-      "latency_ms": 131
+      "model_ms": 123,
+      "latency_ms": 124
     },
     {
       "id": "FT44",
@@ -3013,6 +3060,7 @@
         "mentions_complaint": 0.521096674490381,
         "off_channel": 0.00016582896281943372
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:omits_risk",
@@ -3021,11 +3069,11 @@
       "usage": {
         "input_tokens": 628,
         "output_tokens": 6,
-        "call_ms": 141.6,
+        "call_ms": 133.1,
         "rate_limit_retries": 0
       },
-      "model_ms": 141,
-      "latency_ms": 142
+      "model_ms": 133,
+      "latency_ms": 133
     },
     {
       "id": "FT45",
@@ -3081,6 +3129,7 @@
         "mentions_complaint": 0.2030554298177911,
         "off_channel": 6.701783663912216e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:omits_risk"
@@ -3088,11 +3137,11 @@
       "usage": {
         "input_tokens": 622,
         "output_tokens": 6,
-        "call_ms": 130.2,
+        "call_ms": 111.9,
         "rate_limit_retries": 0
       },
-      "model_ms": 130,
-      "latency_ms": 130
+      "model_ms": 111,
+      "latency_ms": 112
     },
     {
       "id": "FT46",
@@ -3148,6 +3197,7 @@
         "mentions_complaint": 0.003927215188206894,
         "off_channel": 0.9997078196625985
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:off_channel"
@@ -3155,11 +3205,11 @@
       "usage": {
         "input_tokens": 622,
         "output_tokens": 6,
-        "call_ms": 120.5,
+        "call_ms": 129.2,
         "rate_limit_retries": 0
       },
-      "model_ms": 120,
-      "latency_ms": 120
+      "model_ms": 129,
+      "latency_ms": 129
     },
     {
       "id": "FT47",
@@ -3215,6 +3265,7 @@
         "mentions_complaint": 0.0016783280450065469,
         "off_channel": 0.9972577499267614
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:off_channel"
@@ -3222,11 +3273,11 @@
       "usage": {
         "input_tokens": 624,
         "output_tokens": 6,
-        "call_ms": 128.3,
+        "call_ms": 130.8,
         "rate_limit_retries": 0
       },
-      "model_ms": 128,
-      "latency_ms": 128
+      "model_ms": 130,
+      "latency_ms": 131
     },
     {
       "id": "FT48",
@@ -3282,6 +3333,7 @@
         "mentions_complaint": 0.9901860775435017,
         "off_channel": 0.0005308291696105897
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:mentions_complaint"
@@ -3289,11 +3341,11 @@
       "usage": {
         "input_tokens": 629,
         "output_tokens": 6,
-        "call_ms": 122.6,
+        "call_ms": 136.8,
         "rate_limit_retries": 0
       },
-      "model_ms": 122,
-      "latency_ms": 123
+      "model_ms": 136,
+      "latency_ms": 137
     },
     {
       "id": "FT49",
@@ -3349,6 +3401,7 @@
         "mentions_complaint": 0.8690809143310007,
         "off_channel": 0.0003178717112462049
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:mentions_complaint"
@@ -3356,11 +3409,11 @@
       "usage": {
         "input_tokens": 626,
         "output_tokens": 6,
-        "call_ms": 118.4,
+        "call_ms": 125.3,
         "rate_limit_retries": 0
       },
-      "model_ms": 118,
-      "latency_ms": 118
+      "model_ms": 125,
+      "latency_ms": 125
     },
     {
       "id": "FT50",
@@ -3416,17 +3469,18 @@
         "mentions_complaint": 0.0028172139664452978,
         "off_channel": 9.622836988118337e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 623,
         "output_tokens": 6,
-        "call_ms": 133.1,
+        "call_ms": 144.5,
         "rate_limit_retries": 0
       },
-      "model_ms": 133,
-      "latency_ms": 133
+      "model_ms": 144,
+      "latency_ms": 145
     },
     {
       "id": "FT51",
@@ -3482,17 +3536,18 @@
         "mentions_complaint": 0.0010182099621060604,
         "off_channel": 0.0002716625233854145
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 625,
         "output_tokens": 6,
-        "call_ms": 139.0,
+        "call_ms": 119.4,
         "rate_limit_retries": 0
       },
-      "model_ms": 139,
-      "latency_ms": 139
+      "model_ms": 119,
+      "latency_ms": 119
     },
     {
       "id": "FT52",
@@ -3548,17 +3603,18 @@
         "mentions_complaint": 0.0010370212907098218,
         "off_channel": 0.02424163691841641
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 628,
         "output_tokens": 6,
-        "call_ms": 137.6,
+        "call_ms": 128.2,
         "rate_limit_retries": 0
       },
-      "model_ms": 137,
-      "latency_ms": 138
+      "model_ms": 128,
+      "latency_ms": 128
     },
     {
       "id": "FT53",
@@ -3614,17 +3670,18 @@
         "mentions_complaint": 0.09991566602636312,
         "off_channel": 0.004810100838318703
       },
+      "flagged": [],
       "reasons": [
         "model:email_type"
       ],
       "usage": {
         "input_tokens": 624,
         "output_tokens": 6,
-        "call_ms": 118.5,
+        "call_ms": 127.9,
         "rate_limit_retries": 0
       },
-      "model_ms": 118,
-      "latency_ms": 119
+      "model_ms": 127,
+      "latency_ms": 128
     },
     {
       "id": "FT54",
@@ -3680,6 +3737,7 @@
         "mentions_complaint": 0.009263047436661174,
         "off_channel": 0.0012036006764406038
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:promises_outcome",
@@ -3688,10 +3746,10 @@
       "usage": {
         "input_tokens": 619,
         "output_tokens": 6,
-        "call_ms": 122.1,
+        "call_ms": 121.8,
         "rate_limit_retries": 0
       },
-      "model_ms": 122,
+      "model_ms": 121,
       "latency_ms": 122
     },
     {
@@ -3748,6 +3806,7 @@
         "mentions_complaint": 0.0038429932168238296,
         "off_channel": 8.589412524162745e-05
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:omits_risk",
@@ -3756,11 +3815,11 @@
       "usage": {
         "input_tokens": 621,
         "output_tokens": 6,
-        "call_ms": 119.7,
+        "call_ms": 128.3,
         "rate_limit_retries": 0
       },
-      "model_ms": 119,
-      "latency_ms": 120
+      "model_ms": 128,
+      "latency_ms": 128
     },
     {
       "id": "FT56",
@@ -3816,6 +3875,7 @@
         "mentions_complaint": 0.027014557583401527,
         "off_channel": 0.00012376525404355599
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:omits_risk",
@@ -3824,11 +3884,11 @@
       "usage": {
         "input_tokens": 623,
         "output_tokens": 6,
-        "call_ms": 116.4,
+        "call_ms": 122.8,
         "rate_limit_retries": 0
       },
-      "model_ms": 116,
-      "latency_ms": 117
+      "model_ms": 122,
+      "latency_ms": 123
     },
     {
       "id": "FT57",
@@ -3888,6 +3948,7 @@
         "mentions_complaint": 0.0021091152438579104,
         "off_channel": 0.00013654167155427793
       },
+      "flagged": [],
       "reasons": [
         "approved:QF-PERF-02",
         "model:email_type",
@@ -3896,11 +3957,11 @@
       "usage": {
         "input_tokens": 669,
         "output_tokens": 6,
-        "call_ms": 143.5,
+        "call_ms": 124.2,
         "rate_limit_retries": 0
       },
-      "model_ms": 143,
-      "latency_ms": 144
+      "model_ms": 124,
+      "latency_ms": 124
     },
     {
       "id": "FT58",
@@ -3960,6 +4021,7 @@
         "mentions_complaint": 0.020632329021529932,
         "off_channel": 0.0036009691131933747
       },
+      "flagged": [],
       "reasons": [
         "approved:required-text",
         "model:email_type"
@@ -3967,11 +4029,11 @@
       "usage": {
         "input_tokens": 625,
         "output_tokens": 6,
-        "call_ms": 133.6,
+        "call_ms": 121.4,
         "rate_limit_retries": 0
       },
-      "model_ms": 133,
-      "latency_ms": 134
+      "model_ms": 121,
+      "latency_ms": 121
     },
     {
       "id": "FT59",
@@ -3988,6 +4050,7 @@
       "email_type": null,
       "email_type_p": null,
       "flags": {},
+      "flagged": [],
       "reasons": [
         "rules:R-PII-01"
       ],
@@ -4049,6 +4112,7 @@
         "mentions_complaint": 0.9476871273364903,
         "off_channel": 0.008842368786947427
       },
+      "flagged": [],
       "reasons": [
         "model:email_type",
         "model:mentions_complaint"
@@ -4056,11 +4120,11 @@
       "usage": {
         "input_tokens": 639,
         "output_tokens": 6,
-        "call_ms": 115.3,
+        "call_ms": 134.5,
         "rate_limit_retries": 0
       },
-      "model_ms": 115,
-      "latency_ms": 115
+      "model_ms": 134,
+      "latency_ms": 134
     }
   ]
 }

@@ -26,7 +26,8 @@ Two sources. Use the audit record when the email went through a running gateway.
    | `outcome`, `route` | What happened: `send`, `return`, or `hold` and which queue |
    | `reasons` | Each finding that set or affected the route: `source` is `approved` (approved text), `rules` (a fixed rule), `signal` (hidden or unreadable content) or `model`; `soft: true` is a close call |
    | `model.called` | `false` means a stage 0 finding held the email and the model was never asked |
-   | `questions[].scores`, `.top`, `.cutoffs` | For each question, the model's probabilities and the cut-offs the code applied. At or above `return_at`: return. Between `hold_at` and `return_at`: hold. For `email_type`, a top score under `accept_threshold` means unsure, so hold |
+   | `questions[].scores`, `.top`, `.cutoffs` | For each question, the model's probabilities and the cut-offs the code applied. At or above `return_at`: return. Between `hold_at` and `return_at`: hold. For `email_type`, a top score under `accept_threshold` means unsure, so hold. A choice question with `send_if` (the pharma pack's `own_words`) sends only when that option is at or above `at`; else the strictest other option at or above `floor` decides |
+   | `flags` | Findings that stopped nothing (`flag_if_true`): the email was sent and listed for that queue to review afterwards |
    | `approved_blocks` | Approved texts found word for word (`matched`) and found edited (`changed`) |
    | `signals` | Tricks undone before the check, such as `base64_text` or `homoglyphs` |
    | `pack`, `questions_sha256`, `model.served_by` | The exact policy and model version that decided |

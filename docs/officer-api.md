@@ -39,7 +39,7 @@ What is waiting, oldest first.
 | `status` | `pending` | `pending` or `all`. `all` leaves out returns by the check that were never appealed: they are kept only so their rep can appeal |
 | `limit` | `100` | At most 500 |
 
-`200`:
+`200` (an example from a pack of the email-type design):
 
 ```json
 {

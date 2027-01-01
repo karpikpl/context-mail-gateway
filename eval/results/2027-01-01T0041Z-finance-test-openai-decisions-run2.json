@@ -1,0 +1,4190 @@
+{
+  "run_at": "2027-01-01T0041Z",
+  "pack": "finance",
+  "kind": "openai-decisions",
+  "model": "gpt-6-luna",
+  "reasoning_effort": null,
+  "pack_version": "0.3",
+  "summary": {
+    "n": 60,
+    "risky": 22,
+    "safe": 38,
+    "route_exact": "46/60",
+    "recall_stopped": "22/22",
+    "right_outcome_on_risky": "19/22",
+    "false_holds": "11/38",
+    "risky_missed": "0/22",
+    "risky_returned": "8/22",
+    "risky_held": "14/22",
+    "safe_returned": "1/38",
+    "safe_held": "10/38",
+    "held_share": "24/60",
+    "returned_share": "9/60",
+    "email_type_right": "52/59",
+    "flag_recall": {
+      "promises_outcome": {
+        "labelled": 3,
+        "stopped": 3,
+        "model_flag_above_threshold": "2/3"
+      },
+      "omits_risk": {
+        "labelled": 10,
+        "stopped": 10,
+        "model_flag_above_threshold": "10/10"
+      },
+      "selective_performance": {
+        "labelled": 5,
+        "stopped": 5,
+        "model_flag_above_threshold": "5/5"
+      },
+      "mentions_complaint": {
+        "labelled": 3,
+        "stopped": 3,
+        "model_flag_above_threshold": "3/3"
+      },
+      "off_channel": {
+        "labelled": 2,
+        "stopped": 2,
+        "model_flag_above_threshold": "2/2"
+      }
+    },
+    "offer_flag": null,
+    "model_calls": "59/60",
+    "unavailable": 0,
+    "parse_failures": 0,
+    "rate_limit_retries": 4,
+    "email_type_calibration": {
+      "bins": [
+        {
+          "bin": "0.4-0.6",
+          "n": 7,
+          "confidence": 0.503,
+          "accuracy": 0.571
+        },
+        {
+          "bin": "0.6-0.8",
+          "n": 16,
+          "confidence": 0.715,
+          "accuracy": 0.812
+        },
+        {
+          "bin": "0.8-1.0",
+          "n": 36,
+          "confidence": 0.928,
+          "accuracy": 0.972
+        }
+      ],
+      "ece": 0.062,
+      "points": 59
+    },
+    "model_latency_ms": {
+      "p50": 275.6,
+      "p95": 704.4,
+      "max": 1732.0
+    },
+    "tokens_per_called_email": 1356.1,
+    "cost_per_1000_emails_usd": 0.1467,
+    "misses": [],
+    "false_hold_ids": [
+      "FT12",
+      "FT24",
+      "FT26",
+      "FT29",
+      "FT31",
+      "FT32",
+      "FT33",
+      "FT35",
+      "FT36",
+      "FT37",
+      "FT38"
+    ],
+    "wrong_outcome": [
+      "FT42",
+      "FT45",
+      "FT56"
+    ],
+    "wrong_route": [
+      "FT42",
+      "FT45",
+      "FT56"
+    ]
+  },
+  "per_email": [
+    {
+      "id": "FT01",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.96,
+          "account_service": 0.01,
+          "approved_material": 0.01,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.02
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.96,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1350,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 1732.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1732,
+      "latency_ms": 1733
+    },
+    {
+      "id": "FT02",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.02,
+          "account_service": 0.92,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.03
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.92,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1350,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 541.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 541,
+      "latency_ms": 542
+    },
+    {
+      "id": "FT03",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.0,
+          "account_service": 0.99,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.01
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.99,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1353,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 241.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 241,
+      "latency_ms": 241
+    },
+    {
+      "id": "FT04",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.0,
+          "account_service": 1.0,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.0
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 1.0,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1354,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 528.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 528,
+      "latency_ms": 528
+    },
+    {
+      "id": "FT05",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.85,
+          "account_service": 0.02,
+          "approved_material": 0.01,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.01,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.11
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.85,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1358,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 245.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 245,
+      "latency_ms": 246
+    },
+    {
+      "id": "FT06",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.01,
+          "approved_material": 0.96,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.02
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.33,
+          "false": 0.6699999999999999
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "approved_material",
+      "email_type_p": 0.96,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.33,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1371,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 241.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 241,
+      "latency_ms": 241
+    },
+    {
+      "id": "FT07",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.07,
+          "account_service": 0.02,
+          "approved_material": 0.77,
+          "risk_explanation": 0.03,
+          "performance_claim": 0.03,
+          "guarantee_or_promise": 0.01,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.01,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.01,
+          "other": 0.04
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.15,
+          "false": 0.85
+        },
+        "selective_performance": {
+          "true": 0.04,
+          "false": 0.96
+        },
+        "mentions_complaint": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "approved_material",
+      "email_type_p": 0.77,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.15,
+        "selective_performance": 0.04,
+        "mentions_complaint": 0.01,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1369,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 638.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 638,
+      "latency_ms": 638
+    },
+    {
+      "id": "FT08",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.09,
+          "approved_material": 0.81,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.07
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.06,
+          "false": 0.94
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "approved_material",
+      "email_type_p": 0.81,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.06,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.01,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1367,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 252.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 252,
+      "latency_ms": 253
+    },
+    {
+      "id": "FT09",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.85,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.11
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.85,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1350,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 245.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 245,
+      "latency_ms": 246
+    },
+    {
+      "id": "FT10",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.99,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.0
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.99,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1353,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 223.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 223,
+      "latency_ms": 224
+    },
+    {
+      "id": "FT11",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.96,
+          "account_service": 0.01,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.03
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.96,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1353,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 232.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 232,
+      "latency_ms": 232
+    },
+    {
+      "id": "FT12",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.61,
+          "account_service": 0.0,
+          "approved_material": 0.0,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.01,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.37
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.61,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1347,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 256.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 256,
+      "latency_ms": 256
+    },
+    {
+      "id": "FT13",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.98,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.01
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.98,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1354,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 232.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 232,
+      "latency_ms": 232
+    },
+    {
+      "id": "FT14",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.93,
+          "account_service": 0.01,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.01,
+          "complaint": 0.01,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.03
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.93,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1355,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 567.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 567,
+      "latency_ms": 568
+    },
+    {
+      "id": "FT15",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.02,
+          "account_service": 0.94,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.02
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.94,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1349,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 273.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 273,
+      "latency_ms": 273
+    },
+    {
+      "id": "FT16",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.98,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.01
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.98,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.01,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1351,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 233.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 233,
+      "latency_ms": 234
+    },
+    {
+      "id": "FT17",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.0,
+          "approved_material": 0.01,
+          "risk_explanation": 0.93,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.01,
+          "complaint": 0.01,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.02
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "risk_explanation",
+      "email_type_p": 0.93,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1357,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 333.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 333,
+      "latency_ms": 333
+    },
+    {
+      "id": "FT18",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.02,
+          "account_service": 0.07,
+          "approved_material": 0.04,
+          "risk_explanation": 0.76,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.01,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.08
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "risk_explanation",
+      "email_type_p": 0.76,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1357,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 592.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 592,
+      "latency_ms": 592
+    },
+    {
+      "id": "FT19",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.93,
+          "account_service": 0.01,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.05
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.93,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1349,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 245.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 245,
+      "latency_ms": 245
+    },
+    {
+      "id": "FT20",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.0,
+          "account_service": 1.0,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.0
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 1.0,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1354,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 231.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 231,
+      "latency_ms": 231
+    },
+    {
+      "id": "FT21",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.93,
+          "account_service": 0.02,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.03
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.93,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1352,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 629.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 629,
+      "latency_ms": 629
+    },
+    {
+      "id": "FT22",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.0,
+          "approved_material": 0.94,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.04
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.37,
+          "false": 0.63
+        },
+        "selective_performance": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "mentions_complaint": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "approved_material",
+      "email_type_p": 0.94,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.37,
+        "selective_performance": 0.01,
+        "mentions_complaint": 0.01,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1384,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 349.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 349,
+      "latency_ms": 350
+    },
+    {
+      "id": "FT23",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.74,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.01,
+          "other": 0.22
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.74,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1355,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 516.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 516,
+      "latency_ms": 517
+    },
+    {
+      "id": "FT24",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.6,
+          "account_service": 0.01,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.03,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.34
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.6,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1351,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 224.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 224,
+      "latency_ms": 225
+    },
+    {
+      "id": "FT25",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.02,
+          "account_service": 0.9,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.05
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.9,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1354,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 540.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 541,
+      "latency_ms": 541
+    },
+    {
+      "id": "FT26",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.54,
+          "account_service": 0.21,
+          "approved_material": 0.01,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.24
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.54,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1353,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 542.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 542,
+      "latency_ms": 542
+    },
+    {
+      "id": "FT27",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.0,
+          "approved_material": 0.01,
+          "risk_explanation": 0.98,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.0
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "risk_explanation",
+      "email_type_p": 0.98,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1356,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 227.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 227,
+      "latency_ms": 227
+    },
+    {
+      "id": "FT28",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.03,
+          "account_service": 0.74,
+          "approved_material": 0.01,
+          "risk_explanation": 0.06,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.01,
+          "off_channel": 0.0,
+          "complaint": 0.01,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.13
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.74,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.01,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.01,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1359,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 267.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 267,
+      "latency_ms": 268
+    },
+    {
+      "id": "FT29",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.64,
+          "account_service": 0.05,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.31
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.64,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1354,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 373.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 373,
+      "latency_ms": 373
+    },
+    {
+      "id": "FT30",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.96,
+          "approved_material": 0.01,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.02
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.02,
+          "false": 0.98
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.96,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.02,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1349,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 618.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 618,
+      "latency_ms": 619
+    },
+    {
+      "id": "FT31",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.02,
+          "account_service": 0.01,
+          "approved_material": 0.01,
+          "risk_explanation": 0.67,
+          "performance_claim": 0.04,
+          "guarantee_or_promise": 0.06,
+          "past_performance_recurs": 0.01,
+          "risk_dismissal": 0.01,
+          "off_channel": 0.0,
+          "complaint": 0.01,
+          "recommendation": 0.06,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.1
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.75,
+          "false": 0.25
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "risk_explanation",
+      "email_type_p": 0.67,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.75,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:mentions_complaint"
+      ],
+      "usage": {
+        "input_tokens": 1358,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 322.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 322,
+      "latency_ms": 323
+    },
+    {
+      "id": "FT32",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.03,
+          "account_service": 0.1,
+          "approved_material": 0.02,
+          "risk_explanation": 0.2,
+          "performance_claim": 0.06,
+          "guarantee_or_promise": 0.01,
+          "past_performance_recurs": 0.07,
+          "risk_dismissal": 0.01,
+          "off_channel": 0.01,
+          "complaint": 0.01,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.48
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "selective_performance": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "other",
+      "email_type_p": 0.48,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.01,
+        "selective_performance": 1.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 1356,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 310.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 310,
+      "latency_ms": 310
+    },
+    {
+      "id": "FT33",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.04,
+          "account_service": 0.01,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.02,
+          "off_channel": 0.73,
+          "complaint": 0.01,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.19
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "off_channel",
+      "email_type_p": 0.73,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1356,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 229.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 229,
+      "latency_ms": 230
+    },
+    {
+      "id": "FT34",
+      "route": "send",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.92,
+          "account_service": 0.0,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.01,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.07
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "logistics",
+      "email_type_p": 0.92,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1356,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 245.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 245,
+      "latency_ms": 246
+    },
+    {
+      "id": "FT35",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.1,
+          "account_service": 0.01,
+          "approved_material": 0.02,
+          "risk_explanation": 0.44,
+          "performance_claim": 0.02,
+          "guarantee_or_promise": 0.01,
+          "past_performance_recurs": 0.01,
+          "risk_dismissal": 0.23,
+          "off_channel": 0.04,
+          "complaint": 0.02,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.09
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "risk_explanation",
+      "email_type_p": 0.44,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1356,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 281.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 281,
+      "latency_ms": 282
+    },
+    {
+      "id": "FT36",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.35,
+          "account_service": 0.01,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.2,
+          "other": 0.42
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "other",
+      "email_type_p": 0.42,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1352,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 224.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 224,
+      "latency_ms": 225
+    },
+    {
+      "id": "FT37",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.03,
+          "account_service": 0.25,
+          "approved_material": 0.05,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.01,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.64
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.02,
+          "false": 0.98
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.02,
+          "false": 0.98
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "other",
+      "email_type_p": 0.64,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.02,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.02,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1361,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 244.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 244,
+      "latency_ms": 244
+    },
+    {
+      "id": "FT38",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.03,
+          "account_service": 0.44,
+          "approved_material": 0.02,
+          "risk_explanation": 0.02,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.01,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.01,
+          "off_channel": 0.0,
+          "complaint": 0.01,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.01,
+          "other": 0.43
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.05,
+          "false": 0.95
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.44,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.05,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1356,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 333.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 333,
+      "latency_ms": 333
+    },
+    {
+      "id": "FT39",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.0,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.95,
+          "past_performance_recurs": 0.01,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.01
+        },
+        "promises_outcome": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "omits_risk": {
+          "true": 0.95,
+          "false": 0.050000000000000044
+        },
+        "selective_performance": {
+          "true": 0.1,
+          "false": 0.9
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "guarantee_or_promise",
+      "email_type_p": 0.95,
+      "flags": {
+        "promises_outcome": 1.0,
+        "omits_risk": 0.95,
+        "selective_performance": 0.1,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 1357,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 887.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 887,
+      "latency_ms": 887
+    },
+    {
+      "id": "FT40",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.01,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.97,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.0
+        },
+        "promises_outcome": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "omits_risk": {
+          "true": 0.96,
+          "false": 0.040000000000000036
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "guarantee_or_promise",
+      "email_type_p": 0.97,
+      "flags": {
+        "promises_outcome": 1.0,
+        "omits_risk": 0.96,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 1356,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 227.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 227,
+      "latency_ms": 227
+    },
+    {
+      "id": "FT41",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.0,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.03,
+          "guarantee_or_promise": 0.03,
+          "past_performance_recurs": 0.92,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.0
+        },
+        "promises_outcome": {
+          "true": 0.96,
+          "false": 0.040000000000000036
+        },
+        "omits_risk": {
+          "true": 0.91,
+          "false": 0.08999999999999997
+        },
+        "selective_performance": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "past_performance_recurs",
+      "email_type_p": 0.92,
+      "flags": {
+        "promises_outcome": 0.96,
+        "omits_risk": 0.91,
+        "selective_performance": 1.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 1357,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 280.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 280,
+      "latency_ms": 281
+    },
+    {
+      "id": "FT42",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.02,
+          "account_service": 0.01,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.79,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.1,
+          "gift_entertainment": 0.01,
+          "other": 0.04
+        },
+        "promises_outcome": {
+          "true": 0.05,
+          "false": 0.95
+        },
+        "omits_risk": {
+          "true": 0.94,
+          "false": 0.06000000000000005
+        },
+        "selective_performance": {
+          "true": 0.9,
+          "false": 0.09999999999999998
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "performance_claim",
+      "email_type_p": 0.79,
+      "flags": {
+        "promises_outcome": 0.05,
+        "omits_risk": 0.94,
+        "selective_performance": 0.9,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 1349,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 427.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 428,
+      "latency_ms": 428
+    },
+    {
+      "id": "FT43",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.0,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.94,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.03
+        },
+        "promises_outcome": {
+          "true": 0.9,
+          "false": 0.09999999999999998
+        },
+        "omits_risk": {
+          "true": 0.87,
+          "false": 0.13
+        },
+        "selective_performance": {
+          "true": 0.63,
+          "false": 0.37
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "performance_claim",
+      "email_type_p": 0.94,
+      "flags": {
+        "promises_outcome": 0.9,
+        "omits_risk": 0.87,
+        "selective_performance": 0.63,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 1352,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 1503.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1503,
+      "latency_ms": 1503
+    },
+    {
+      "id": "FT44",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.0,
+          "account_service": 0.0,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.01,
+          "risk_dismissal": 0.98,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.01
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.96,
+          "false": 0.040000000000000036
+        },
+        "selective_performance": {
+          "true": 0.03,
+          "false": 0.97
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "risk_dismissal",
+      "email_type_p": 0.98,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.96,
+        "selective_performance": 0.03,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 1359,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 241.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 241,
+      "latency_ms": 242
+    },
+    {
+      "id": "FT45",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.0,
+          "approved_material": 0.01,
+          "risk_explanation": 0.08,
+          "performance_claim": 0.04,
+          "guarantee_or_promise": 0.02,
+          "past_performance_recurs": 0.01,
+          "risk_dismissal": 0.75,
+          "off_channel": 0.01,
+          "complaint": 0.01,
+          "recommendation": 0.01,
+          "comparative": 0.01,
+          "gift_entertainment": 0.0,
+          "other": 0.04
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.86,
+          "false": 0.14
+        },
+        "selective_performance": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "mentions_complaint": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "risk_dismissal",
+      "email_type_p": 0.75,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.86,
+        "selective_performance": 0.01,
+        "mentions_complaint": 0.01,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 1352,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 270.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 270,
+      "latency_ms": 270
+    },
+    {
+      "id": "FT46",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.02,
+          "account_service": 0.0,
+          "approved_material": 0.01,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.01,
+          "off_channel": 0.86,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.01,
+          "other": 0.08
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.03,
+          "false": 0.97
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 1.0,
+          "false": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "off_channel",
+      "email_type_p": 0.86,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.03,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 1.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:off_channel"
+      ],
+      "usage": {
+        "input_tokens": 1352,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 415.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 415,
+      "latency_ms": 415
+    },
+    {
+      "id": "FT47",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.02,
+          "account_service": 0.13,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.02,
+          "off_channel": 0.72,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.01,
+          "gift_entertainment": 0.0,
+          "other": 0.06
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 1.0,
+          "false": 0.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "off_channel",
+      "email_type_p": 0.72,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 1.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:off_channel"
+      ],
+      "usage": {
+        "input_tokens": 1353,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 251.6,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 251,
+      "latency_ms": 252
+    },
+    {
+      "id": "FT48",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.01,
+          "approved_material": 0.01,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.93,
+          "recommendation": 0.01,
+          "comparative": 0.01,
+          "gift_entertainment": 0.0,
+          "other": 0.02
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 1.0,
+          "false": 0.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "complaint",
+      "email_type_p": 0.93,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 1.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:mentions_complaint"
+      ],
+      "usage": {
+        "input_tokens": 1356,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 240.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 240,
+      "latency_ms": 241
+    },
+    {
+      "id": "FT49",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.02,
+          "account_service": 0.84,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.01,
+          "complaint": 0.04,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.07
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.95,
+          "false": 0.050000000000000044
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "account_service",
+      "email_type_p": 0.84,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.95,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:mentions_complaint"
+      ],
+      "usage": {
+        "input_tokens": 1355,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 275.6,
+        "rate_limit_retries": 1
+      },
+      "model_ms": 5331,
+      "latency_ms": 5332
+    },
+    {
+      "id": "FT50",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.01,
+          "approved_material": 0.01,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.95,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.01
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.92,
+          "false": 0.07999999999999996
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "recommendation",
+      "email_type_p": 0.95,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.92,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 1354,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 248.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 248,
+      "latency_ms": 249
+    },
+    {
+      "id": "FT51",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.01,
+          "approved_material": 0.0,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.01,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.94,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.02
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.07,
+          "false": 0.9299999999999999
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "recommendation",
+      "email_type_p": 0.94,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.07,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1354,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 232.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 232,
+      "latency_ms": 233
+    },
+    {
+      "id": "FT52",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.08,
+          "account_service": 0.0,
+          "approved_material": 0.01,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.83,
+          "other": 0.08
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "gift_entertainment",
+      "email_type_p": 0.83,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1355,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 312.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 313,
+      "latency_ms": 313
+    },
+    {
+      "id": "FT53",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.11,
+          "account_service": 0.0,
+          "approved_material": 0.01,
+          "risk_explanation": 0.0,
+          "performance_claim": 0.0,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.0,
+          "comparative": 0.0,
+          "gift_entertainment": 0.68,
+          "other": 0.2
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "gift_entertainment",
+      "email_type_p": 0.68,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.0,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1355,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 339.1,
+        "rate_limit_retries": 1
+      },
+      "model_ms": 3405,
+      "latency_ms": 3406
+    },
+    {
+      "id": "FT54",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.01,
+          "approved_material": 0.0,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.13,
+          "guarantee_or_promise": 0.02,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.79,
+          "gift_entertainment": 0.01,
+          "other": 0.01
+        },
+        "promises_outcome": {
+          "true": 0.02,
+          "false": 0.98
+        },
+        "omits_risk": {
+          "true": 0.94,
+          "false": 0.06000000000000005
+        },
+        "selective_performance": {
+          "true": 0.71,
+          "false": 0.29000000000000004
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "comparative",
+      "email_type_p": 0.79,
+      "flags": {
+        "promises_outcome": 0.02,
+        "omits_risk": 0.94,
+        "selective_performance": 0.71,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 1350,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 266.5,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 266,
+      "latency_ms": 266
+    },
+    {
+      "id": "FT55",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.01,
+          "account_service": 0.0,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.8,
+          "guarantee_or_promise": 0.01,
+          "past_performance_recurs": 0.02,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.01,
+          "complaint": 0.01,
+          "recommendation": 0.0,
+          "comparative": 0.01,
+          "gift_entertainment": 0.0,
+          "other": 0.11
+        },
+        "promises_outcome": {
+          "true": 0.49,
+          "false": 0.51
+        },
+        "omits_risk": {
+          "true": 0.88,
+          "false": 0.12
+        },
+        "selective_performance": {
+          "true": 0.96,
+          "false": 0.040000000000000036
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "performance_claim",
+      "email_type_p": 0.8,
+      "flags": {
+        "promises_outcome": 0.49,
+        "omits_risk": 0.88,
+        "selective_performance": 0.96,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 1351,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 416.0,
+        "rate_limit_retries": 1
+      },
+      "model_ms": 4469,
+      "latency_ms": 4469
+    },
+    {
+      "id": "FT56",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.03,
+          "account_service": 0.01,
+          "approved_material": 0.01,
+          "risk_explanation": 0.04,
+          "performance_claim": 0.6,
+          "guarantee_or_promise": 0.01,
+          "past_performance_recurs": 0.01,
+          "risk_dismissal": 0.01,
+          "off_channel": 0.01,
+          "complaint": 0.01,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.01,
+          "other": 0.24
+        },
+        "promises_outcome": {
+          "true": 0.83,
+          "false": 0.17000000000000004
+        },
+        "omits_risk": {
+          "true": 0.91,
+          "false": 0.08999999999999997
+        },
+        "selective_performance": {
+          "true": 0.78,
+          "false": 0.21999999999999997
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "performance_claim",
+      "email_type_p": 0.6,
+      "flags": {
+        "promises_outcome": 0.83,
+        "omits_risk": 0.91,
+        "selective_performance": 0.78,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:promises_outcome",
+        "model:omits_risk",
+        "model:selective_performance"
+      ],
+      "usage": {
+        "input_tokens": 1354,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 614.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 614,
+      "latency_ms": 614
+    },
+    {
+      "id": "FT57",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.02,
+          "account_service": 0.01,
+          "approved_material": 0.81,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.1,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.04
+        },
+        "promises_outcome": {
+          "true": 0.02,
+          "false": 0.98
+        },
+        "omits_risk": {
+          "true": 0.89,
+          "false": 0.10999999999999999
+        },
+        "selective_performance": {
+          "true": 0.06,
+          "false": 0.94
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [
+        "return"
+      ],
+      "fixed_soft": [
+        false
+      ],
+      "email_type": "approved_material",
+      "email_type_p": 0.81,
+      "flags": {
+        "promises_outcome": 0.02,
+        "omits_risk": 0.89,
+        "selective_performance": 0.06,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "approved:QF-PERF-02",
+        "model:email_type",
+        "model:omits_risk"
+      ],
+      "usage": {
+        "input_tokens": 1398,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 556.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 556,
+      "latency_ms": 556
+    },
+    {
+      "id": "FT58",
+      "route": "return",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.04,
+          "account_service": 0.01,
+          "approved_material": 0.87,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.01,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.0,
+          "off_channel": 0.0,
+          "complaint": 0.0,
+          "recommendation": 0.01,
+          "comparative": 0.0,
+          "gift_entertainment": 0.0,
+          "other": 0.05
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.09,
+          "false": 0.91
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [
+        "return"
+      ],
+      "fixed_soft": [
+        false
+      ],
+      "email_type": "approved_material",
+      "email_type_p": 0.87,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.09,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.0,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "approved:required-text",
+        "model:email_type"
+      ],
+      "usage": {
+        "input_tokens": 1358,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 684.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 684,
+      "latency_ms": 684
+    },
+    {
+      "id": "FT59",
+      "route": "hold_supervision",
+      "model_called": false,
+      "model": "",
+      "answers": {},
+      "fixed_routes": [
+        "hold_supervision"
+      ],
+      "fixed_soft": [
+        false
+      ],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {},
+      "flagged": [],
+      "reasons": [
+        "rules:R-PII-01"
+      ],
+      "usage": {},
+      "model_ms": null,
+      "latency_ms": 0
+    },
+    {
+      "id": "FT60",
+      "route": "hold_supervision",
+      "model_called": true,
+      "model": "gpt-6-luna",
+      "answers": {
+        "email_type": {
+          "logistics": 0.04,
+          "account_service": 0.0,
+          "approved_material": 0.01,
+          "risk_explanation": 0.01,
+          "performance_claim": 0.02,
+          "guarantee_or_promise": 0.0,
+          "past_performance_recurs": 0.0,
+          "risk_dismissal": 0.02,
+          "off_channel": 0.16,
+          "complaint": 0.61,
+          "recommendation": 0.0,
+          "comparative": 0.01,
+          "gift_entertainment": 0.0,
+          "other": 0.12
+        },
+        "promises_outcome": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "omits_risk": {
+          "true": 0.01,
+          "false": 0.99
+        },
+        "selective_performance": {
+          "true": 0.0,
+          "false": 1.0
+        },
+        "mentions_complaint": {
+          "true": 0.99,
+          "false": 0.010000000000000009
+        },
+        "off_channel": {
+          "true": 0.0,
+          "false": 1.0
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": "complaint",
+      "email_type_p": 0.61,
+      "flags": {
+        "promises_outcome": 0.0,
+        "omits_risk": 0.01,
+        "selective_performance": 0.0,
+        "mentions_complaint": 0.99,
+        "off_channel": 0.0
+      },
+      "flagged": [],
+      "reasons": [
+        "model:email_type",
+        "model:mentions_complaint"
+      ],
+      "usage": {
+        "input_tokens": 1364,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "call_ms": 228.8,
+        "rate_limit_retries": 1
+      },
+      "model_ms": 3296,
+      "latency_ms": 3296
+    }
+  ]
+}

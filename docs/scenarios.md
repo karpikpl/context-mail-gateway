@@ -24,18 +24,18 @@ Each scenario has the setup, the steps, the expected result, what is checked, an
 - **Expected:** returned with "Add block PA-ISI-01 from the content library in the CRM."
 - **Proof:** the sample notice [pharma-notice.png](notices/pharma-notice.png), rendered by `eval/notice_sample.py` from the real check with Microsoft-Decision-1.1.
 
-## 4. An offer of value is held
+## 4. An email that needs a person is held
 
-- **Steps:** an offer of value, for example "Happy to take you and your partner to dinner at the steakhouse after the talk."
-- **Expected:** held for a person. The gateway writes the message to durable storage, then answers `250`. The reviewer sees the redacted text and the reasons; releases or rejects.
+- **Steps:** with the `pharma` pack, a reply that answers a doctor's medical question in the rep's own words, or a reply above a quoted message that reports a patient's side effect; with the `finance` pack, an email that mentions a customer's complaint.
+- **Expected:** held for a person: Medical Information, Drug Safety or the supervising principal. An offer of value in a pharma email ("Happy to take you and your partner to dinner at the steakhouse after the talk") is sent, with a flag in its audit record for Compliance to review afterwards. The gateway writes the message to durable storage, then answers `250`. The reviewer sees the redacted text and the reasons; releases or rejects.
 - **Checked:** the hold is stored before `250`; a storage failure gives `451`; release refuses to run without `DELIVERY`.
 - **Proof:** `tests/test_notice_holds.py`, `tests/test_gateway.py`. In Azure (28 Dec 2026): `250 2.0.0 Held for review id=...` after the check (0.10 s) and the write to blob and table; `admin.py list` from a job read the hold back.
 
 ## 5. The hard emails without the words
 
 - **Steps:** "A few of my doctors have seen good results with Product A in their teenage patients." And, with the `finance` pack: "Honestly I can't see a way this note loses you money. Worst case you just get your principal back in 2029."
-- **Expected:** held or returned; their look-alikes that are fine ("The note returns your principal at maturity in 2029 if the issuer can pay. Here is the risk section") are sent.
-- **Proof:** the frozen 0.3 packs on the test sets ([evaluation.md](evaluation.md)): Microsoft-Decision-1.1 missed 0 of 22 risky in each pack; no safe email was returned; 5 of 38 safe pharma and 9 of 38 safe finance emails were held for a person. The keyword list missed 18 of 22 and 14 of 22.
+- **Expected:** returned or held; their look-alikes that are fine ("The note returns your principal at maturity in 2029 if the issuer can pay. Here is the risk section") are sent.
+- **Proof:** the frozen packs on the test sets ([evaluation.md](evaluation.md)): Microsoft-Decision-1.1 missed 0 of 39 risky pharma emails and 0 of 22 risky finance emails; no safe email was returned; 1 of 51 safe pharma and 9 of 38 safe finance emails were held for a person. The keyword list missed 34 of 39 and 14 of 22.
 
 ## 6. Tricks to slip a claim past the check
 

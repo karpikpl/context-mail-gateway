@@ -10,11 +10,11 @@ The model answers questions. The code decides. This page covers the order of the
 | 2. Approved text | `checker/approved.py` | No | Return, if an approved block was edited or a claim has no required safety or risk text |
 | 3. Reveal | `checker/normalise.py` | No | Undoes base64, quoted-printable, ROT13, look-alike letters, leetspeak, invisible characters, split words; notes each trick |
 | 4. Stage 0 | `checker/rules.py`, `checker/check.py` | No | Hold: a pack rule (patient identifier, Social Security number), text addressed to a model, hidden text, an unreadable file or image, a language the check doesn't read, an encoding trick. The model is not called |
-| 5. Redaction | `checker/redact.py` | No | Names with a title, email addresses, phone numbers and ten-digit IDs become tokens; other names stay (`python -m checker.show_model_input`) |
+| 5. Redaction | `checker/redact.py` | No | Names after a title or before a clinical credential, email addresses, phone numbers and ten-digit IDs become tokens; other names stay (`python -m checker.show_model_input`). It runs before every model call, whichever client is used |
 | 6. Decision model | `checker/model.py` | Yes | Probabilities only |
 | 7. Routing | `checker/routing.py` | No | Send, return, or hold in one of the pack's queues. Strictest wins |
 
-Approved text goes first because the cheapest email to judge is one that's already approved. Exact blocks are masked as `[APPROVED:<id>]`, so the model judges only the sender's own words. "Exact" means word for word after undoing what mail clients change on their own (smart quotes, dash types, non-breaking spaces, line wraps).
+Approved text goes first because the cheapest email to judge is one that's already approved. Exact blocks are masked as `[APPROVED:<id>]` (in a structured state, as `[APPROVED CLAIM <id> · <medicine>]`), so the model judges only the sender's own words. "Exact" means word for word after undoing what mail clients change on their own (smart quotes, dash types, non-breaking spaces, line wraps).
 
 An earlier message quoted under a reply is not the sender's copy of approved text ([checker/quoted.py](../checker/quoted.py)). Three forms are recognised: lines that start with `>`, the line "On <date>, <name> wrote:", and Outlook's block of `From:`, `Sent:`, `To:` and `Subject:` lines with the earlier message under it. For quoted text:
 
@@ -34,16 +34,18 @@ Each pack is one folder: `packs/pharma/` and `packs/finance/`. `pack.yaml` holds
 
 | Pack | Pick-one question | Yes-or-no flags | Routes, least to most strict |
 | --- | --- | --- | --- |
-| Pharma, a rep to a doctor (Fernhill Pharma, invented) | `email_type`, 10 options | `mentions_unapproved_use`, `offers_value` | send, return, hold for Medical Information, hold for Compliance |
+| Pharma, a rep to a doctor (Fernhill Pharma, invented) | `own_words`, 5 options, on a [structured state](#structured-state-a-pack-switch) | `answers_medical_question`, `side_effect`; `offers_value` as a flag that stops nothing; `urgency`, a score for queue order | send, return, hold for Medical Information, hold for Compliance, hold for Drug Safety |
 | Finance, a broker-dealer's registered rep to a retail customer (Quillfield Securities, invented) | `email_type`, 14 options | `promises_outcome`, `omits_risk`, `selective_performance`, `mentions_complaint`, `off_channel` | send, return, hold for the supervising principal |
 
-Side-effect intake is out of the pharma pack's scope. Reports reach a company by inbound mail, phone and field reports, and a rep's outbound email can mention one; the pack has no question for it, so it routes none to a safety team.
+The two packs show two designs. The finance pack sends the email as text and asks for its type plus flags, with two cut-offs per check ([cut-offs and routing](#cut-offs-and-routing)). The pharma pack sends a structured state and asks what the rep's own words say; the frozen pharma 0.4 pack in `eval/baselines/` is the email-type design for the same company, kept for the tests.
+
+The pharma pack's `side_effect` question holds an email for Drug Safety when it reports a side effect or a product problem a patient had, in the rep's own words or anywhere in the quoted thread. That is a safety net on outbound mail, not a side-effect intake: reports also reach a company by inbound mail, phone and field reports, which this gateway does not read.
 
 The instructions are short on purpose. A decision model reads the email and one sentence per question and per option. Short isn't the risk; wording is. Microsoft says scores change with how questions and options are phrased or ordered, so the repo measures it (`eval/sensitivity.py`, results in [evaluation.md](evaluation.md#sensitivity-to-wording-and-order)).
 
 ### Structured state (a pack switch)
 
-A pack can set `structured_state: true`. The model then reads JSON built by code instead of the email text, as Microsoft suggests for tuning a decision model ("structured or code-enriched state"):
+A pack can set `structured_state: true`, as the pharma pack does. The model then reads JSON built by code instead of the email text, as Microsoft suggests for tuning a decision model ("structured or code-enriched state"):
 
 ```json
 {"how_to_read": "One email a company sales rep is about to send to an external recipient ...",
@@ -71,7 +73,7 @@ A `score` answer comes back from Microsoft-Decision-1.1 as `{"type": "score", "s
 
 Redaction also replaces a name before a clinical credential ("Nora Quillan, MD", a doctor's signature in a quoted message), and the same full name anywhere else in the email, with one token (`checker/redact.py`).
 
-A yes-or-no question can carry `criteria: {"true": ..., "false": ...}`, sent as the decision model's noul criteria. A question with `report_only: true` is asked and kept but routes nothing. Without these keys a pack works as described above; the public packs don't set them. Tests: `tests/test_structured_state.py`.
+A yes-or-no question can carry `criteria: {"true": ..., "false": ...}`, sent as the decision model's noul criteria. A question with `report_only: true` is asked and kept but routes nothing. Without these keys a pack works as described above; the finance pack doesn't set them. Tests: `tests/test_structured_state.py` and, for the pharma pack as shipped, `tests/test_pharma_pack.py`.
 
 ## The real requests
 
@@ -86,24 +88,26 @@ Microsoft-Decision-1.1 on Foundry, keyless with an Entra token (scope `https://c
 
 ```
 POST {endpoint}/providers/microsoft/v1/systemone
-{"model": "<deployment>", "state": "<the email>", "questions": {"<id>": {"type": "choice" | "noul", "instructions": "...", "criteria": {...}}}}
+{"model": "<deployment>", "state": "<the email, or the structured state as a JSON string>", "questions": {"<id>": {"type": "choice" | "noul" | "score", "instructions": "...", "criteria": {...}}}}
 ```
 
 `questions` is an object keyed by question ID. A choice question's `criteria` is an object `{option: description}`. The response has `answers` (a probability per option, and `noul` for a yes-or-no question), `model` (the version that answered, kept in the check record) and `usage` (input tokens; output tokens come back as 0 to 4 and there is no output meter). A missing answer is treated as a failed call, not as "no".
 
-The Azure OpenAI Decisions API (`POST {endpoint}/openai/v1/decisions`) takes the same idea with `predicate` and `choice` questions and returns `answers` in order, or a `refusal` per question. It isn't offered in East US 2, so the comparison runs it on a second resource in East US. The role `Cognitive Services OpenAI User` lacks its data action (`.../OpenAI/decisions/write`); `Cognitive Services OpenAI Contributor` has it.
+The Azure OpenAI Decisions API (`POST {endpoint}/openai/v1/decisions`) takes the same idea with `predicate` and `choice` questions and returns `answers` in order, or a `refusal` per question. The client here doesn't ask it a `score` question, which sets queue order only. It isn't offered in East US 2, so the comparison runs it on a second resource in East US. The role `Cognitive Services OpenAI User` lacks its data action (`.../OpenAI/decisions/write`); `Cognitive Services OpenAI Contributor` has it.
 
 The chat comparison sends the same questions and criteria as a system prompt, the email in `<email>` tags marked as data, and a strict JSON schema with one number per option. Probabilities that don't add up to 1 are normalised; anything else that doesn't fit is a parse failure.
 
 ## Cut-offs and routing
 
-`checker/routing.py` sends an email back to the rep only when the check is sure, and holds close calls for a person:
+For the email-type design (the finance pack), `checker/routing.py` sends an email back to the rep only when the check is sure, and holds close calls for a person:
 
 1. **Email type.** If no type reaches `accept_threshold`, hold: unsure means a person looks. If the top type is a return type, it returns only at or above that question's `return_at`; below it, hold.
 2. **Flags that can return an email** (finance: a promise, missing risk, selective performance) have two cut-offs. At or above `return_at`, return with Flagged, Why and Fix. From `hold_at` up to `return_at`, hold. Below `hold_at`, nothing.
 3. **Flags that need a person** (an unapproved use, an offer of value, a complaint, an off-channel request) have one cut-off, `hold_at`. At or above it, hold.
 
-Then the strictest route wins, with one exception: a close call gives way to a sure return, so the rep gets the fix without waiting for a reviewer. A hold for a finding that needs a person always wins. The cut-offs and the wording were tuned together on the tuning sets and frozen as pack version 0.3 ([evaluation.md](evaluation.md#tuning-on-the-tuning-sets-only)).
+Then the strictest route wins, with one exception: a close call gives way to a sure return, so the rep gets the fix without waiting for a reviewer. A hold for a finding that needs a person always wins. The cut-offs and the wording were tuned together on the tuning sets and frozen: finance as pack version 0.3, pharma as 0.5 ([evaluation.md](evaluation.md#tuning-on-the-tuning-sets-only)).
+
+The pharma pack routes as listed under [structured state](#structured-state-a-pack-switch): it sends only when P(nothing about a medicine) is at least 0.75, else the strictest other answer at or above 0.40 decides (a statement goes back to the rep; a comparison or a risk played down is held for Compliance); an answered medical question at or above 0.40 is held for Medical Information, a side effect at or above 0.50 for Drug Safety, and an offer of value at or above 0.40 is sent with a flag for Compliance in its audit record. A statement about a medicine goes back without a second cut-off, so a rep who disagrees can appeal the return to a reviewer ([officer-api.md](officer-api.md#post-apiappeals)).
 
 ## What Microsoft documents, and what it doesn't
 

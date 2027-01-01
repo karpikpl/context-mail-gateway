@@ -85,3 +85,16 @@ def test_the_decisions_api_is_not_asked_the_score_question():
     raw = {"answers": [{"name": "own_words", "type": "choice", "probabilities": [{"value": "none", "probability": 1.0}]},
                        *({"name": n, "type": "predicate", "probability": 0.1} for n in names[1:])]}
     assert "urgency" not in parse_openai_decisions(raw, pack)
+
+
+def test_the_audit_record_keeps_the_flag_and_the_cut_offs_of_the_structured_questions(spy):
+    from gateway.audit import checked_record
+    pack = load_pack(PHARMA_PACK)
+    v = Checker(client=spy, pack=pack).check("Friday", "Would you like to join me for dinner at Harbor Grill on Friday?")
+    rec = checked_record({"check_id": "c1", "message_id": "<m1@rep.example>", **v.record()}, v, pack, spy,
+                         "nadia@fernhill.example", ["okafor@clinic.example"])
+    assert rec["outcome"] == "send" and rec["flags"] == [{"question": "offers_value", "queue": "hold_compliance", "p": 0.97}]
+    q = {x["id"]: x["cutoffs"] for x in rec["questions"]}
+    assert q["own_words"]["send_if"] == {"option": "none", "at": 0.75} and q["own_words"]["floor"] == 0.4
+    assert q["offers_value"] == {"hold_at": 0.4, "route_if_true": None, "flag_if_true": "hold_compliance"}
+    assert "Harbor" not in str(rec)

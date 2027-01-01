@@ -95,6 +95,10 @@ def _cutoffs(q: dict, pack: dict) -> dict:
         out = {"hold_at": float(q.get("hold_at", q.get("threshold", 0.5))), "route_if_true": q.get("route_if_true")}
     if "return_at" in q:
         out["return_at"] = float(q["return_at"])
+    if "send_if" in q:
+        out["send_if"], out["floor"] = q["send_if"], float(q["floor"])
+    if q.get("flag_if_true"):
+        out["flag_if_true"] = q["flag_if_true"]
     return out
 
 
@@ -135,6 +139,9 @@ def checked_record(rec: dict, verdict: Verdict, pack: dict, client: DecisionClie
                             # Only when the email quotes an earlier message: what was treated as quoted.
                             **({"quoted": rec["quoted"]} if rec.get("quoted") else {})},
         "reasons": reasons,
+        # Only when a flag question (`flag_if_true`) passed its cut-off: the email's route is unchanged
+        # (a flagged email can be a sent one) and each flag names the queue that reviews it afterwards.
+        **({"flags": rec["flags"]} if rec.get("flags") else {}),
         "outcome": rec.get("outcome"), "route": rec.get("route"),
         "decided_by": {"type": "gateway"},
     }

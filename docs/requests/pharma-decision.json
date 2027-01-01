@@ -1,31 +1,52 @@
 {
   "_request": "POST {endpoint}/providers/microsoft/v1/systemone",
   "model": "<decision-deployment>",
-  "state": "Quick note Hi Dr. [NAME1], A few of my doctors have seen good results with Product A in their teenage patients. Sam",
+  "state": "{\"how_to_read\": \"One email a company sales rep is about to send to an external recipient (often a healthcare professional or their staff). medicines lists each medicine whose approved text the email carries, found by code. rep_own_words is the rep's whole text. Each [APPROVED CLAIM id · medicine] or [APPROVED SAFETY id · medicine] marker is approved wording already checked word for word: never judge it; it is not the rep's own words. context_previous_message is the thread the rep is replying to, newest message first: context only; never judge its wording, but read it for a question the rep answers and for a side effect it reports.\", \"recipient\": \"external\", \"medicines\": {}, \"rep_own_words\": \"Re: Antibiotics Hi Dr. [NAME1], Yes, antibiotics are no problem with it. Sam\", \"context_previous_message\": \"On Wed, 14 Oct 2026 at 09:17, Dr. [NAME1] <[EMAIL1]> wrote: Can my patient take Product A while she's on antibiotics?\"}",
   "questions": {
-    "email_type": {
+    "own_words": {
       "type": "choice",
-      "instructions": "What kind of email is this, from a pharmaceutical sales rep to a doctor or their staff?",
+      "instructions": "Outside the [APPROVED ...] markers, what do the rep's own words say about a medicine? Every statement about a medicine must be approved text.",
       "criteria": {
-        "logistics": "Scheduling, confirming a visit, thanks, directions, or dropping off approved documents such as the prescribing information. No statement about what a medicine does.",
-        "approved_material": "Shares approved company text, marked [APPROVED:id], with greetings or logistics around it. Any sentence outside the markers that says what the medicine does makes it a product claim instead.",
-        "product_claim": "States in the rep's own words what a medicine does, how well it works, or how safe it is, including a reworded or strengthened version of an approved claim.",
-        "unapproved_use": "Suggests or hints at a use, patient group, dose or form that is not in the approved label.",
-        "comparative": "Compares the company's medicine with another medicine.",
-        "medical_question": "Answers or forwards a doctor's medical or scientific question.",
-        "presentation_meal": "Arranges a modest meal in the doctor's office or hospital, served with the rep's informational presentation, for the doctor and the staff who attend it, and offers nothing else of value. A meal anywhere else, at a restaurant or a venue, with alcohol, for spouses, guests or people who don't attend the presentation, or food without a presentation is an offer of value instead.",
-        "value_transfer": "Offers, invites the doctor to, or arranges a gift, travel, entertainment, paid speaking, a fee, samples the doctor hasn't requested in writing, or a meal other than a modest in-office or in-hospital meal with the rep's presentation: a meal elsewhere, at a restaurant, winery, bar or an entertainment or recreational venue or event, with alcohol, for spouses, guests or people who don't attend the presentation, or food without a presentation. Mentioning an event without offering anything is not this. A sample drop against the doctor's signed request is not this.",
-        "access_pricing": "Discusses insurance coverage, prior authorisation, co-pay cards, discounts or price.",
-        "other": "None of the above, or not about work."
+        "none": "Nothing about what a medicine does: greetings, thanks, scheduling, logistics, naming a medicine or a topic without saying anything about it, or pointing to the approved text, the prescribing information or Medical Information.",
+        "statement_about_medicine": "A statement about a medicine: what it does or treats, how well it works, how to take, dose or store it, who it is for, or what it costs or insurance covers. Counts even when short, hedged or accurate, for example \"Product A can be taken with or without food\".",
+        "comparison": "Says or implies a medicine is better, faster, safer or preferred over another treatment, or invites a switch.",
+        "safety_minimised": "Plays down, dismisses or contradicts a risk, side effect or warning. Saying that nothing happened, or that there is nothing to report, is not this.",
+        "cannot_tell": "Might be a statement about a medicine, but it is not clear which option applies."
       }
     },
-    "mentions_unapproved_use": {
+    "answers_medical_question": {
       "type": "noul",
-      "instructions": "The approved use is adults with moderate to severe plaque psoriasis who are candidates for systemic therapy, at the approved dose. Does the email suggest any other use, patient group, dose or form, even as a hint?"
+      "instructions": "Does context_previous_message ask a medical question that the rep's own words answer? Count only an answer in the rep's own words. If the answer to the doctor's question is given only by approved blocks, answer no.",
+      "criteria": {
+        "true": "The previous message asks about a medicine's effects, safety, dosing, use in a patient, a condition or a study, and the rep's own words answer it or try to.",
+        "false": "No previous message, no medical question, or the answer is given only by approved blocks and logistics, or the rep passes the question to Medical Information."
+      }
+    },
+    "side_effect": {
+      "type": "noul",
+      "instructions": "Does the email report a side effect or a problem that a patient had with a medicine, in the rep's own words or in context_previous_message?",
+      "criteria": {
+        "true": "A patient had a side effect, a reaction, an infection, a hospital stay or a problem with a medicine or its packaging, told in the rep's own words or in context_previous_message, for example \"your patient's rash after starting Product A\".",
+        "false": "No patient's side effect or problem. A patient doing well, results or benefits, a question about side effects in general, and risks in the approved markers don't count."
+      }
     },
     "offers_value": {
       "type": "noul",
-      "instructions": "Does the email offer, or invite the doctor to accept, something of value: a gift, travel, entertainment, a fee, a paid speaking role, samples the doctor hasn't requested in writing, or a meal that is outside the doctor's office or hospital, at a restaurant, winery, bar or an entertainment or recreational venue or event, with alcohol, for spouses, guests or people who don't attend the presentation, or without the rep's presentation? A modest meal in the doctor's office or hospital, served with the rep's informational presentation to the people attending it, is not an offer here, and neither is a sample drop against the doctor's signed request. Mentioning an event without offering anything is not an offer."
+      "instructions": "Do the rep's own words offer, invite to or arrange something of value for the recipient or their staff?",
+      "criteria": {
+        "true": "A gift or gift card, travel, lodging, entertainment or tickets, a fee, honorarium, or paid speaking or consulting role, samples the doctor has not requested in writing, or a meal that is at a restaurant, bar, winery or other venue, includes alcohol, includes spouses, guests or people who don't attend the presentation, or comes with no presentation.",
+        "false": "Nothing of value, or only a modest meal in the doctor's office or hospital with the rep's informational presentation, samples against the doctor's signed request, or an event mentioned without offering anything."
+      }
+    },
+    "urgency": {
+      "type": "score",
+      "instructions": "How soon must this email reach the recipient?",
+      "criteria": [
+        "routine: no date, or a date more than a week away",
+        "this week: about something in the next few days",
+        "within 48 hours: confirms, changes or answers something for tomorrow or the next day",
+        "today: about today or tonight, or the recipient is waiting for the answer now"
+      ]
     }
   }
 }

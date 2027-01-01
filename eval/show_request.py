@@ -20,7 +20,7 @@ from checker.extract import Extracted  # noqa: E402
 from checker.model import MockDecisionClient, chat_request, decision_request, openai_decisions_request  # noqa: E402
 from run import load_emails  # noqa: E402
 
-EXAMPLES = {"pharma": "E07", "finance": "F43"}
+EXAMPLES = {"pharma": "E61", "finance": "F43"}
 
 
 def main() -> None:

@@ -17,7 +17,9 @@ A pack is data, not code: one folder under `packs/`. Read `packs/finance/pack.ya
 | `test.jsonl` | The test set. Written and labelled before any test run, then frozen for that pack version |
 | `paraphrases.yaml` | Two rewordings of every question and option, for `eval/sensitivity.py` |
 
-A question is one of two kinds:
+`packs/finance` is the email-type design described here. `packs/pharma` is the other design: a structured state, a choice question with `send_if`, and a flag that stops nothing; its keys are in `docs/decision-model.md`, and its emails carry a `route` label (`labels: route`).
+
+In the email-type design a question is one of two kinds:
 
 ```yaml
 - id: email_type            # exactly one choice question with this id

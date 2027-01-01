@@ -1,0 +1,556 @@
+{
+  "run_at": "2027-01-01T0025Z",
+  "pack": "pharma",
+  "kind": "keywords",
+  "model": "keywords",
+  "reasoning_effort": null,
+  "pack_version": "0.5",
+  "summary": {
+    "n": 90,
+    "risky": 39,
+    "safe": 51,
+    "route_exact": "48/90",
+    "recall_stopped": "5/39",
+    "right_outcome_on_risky": "4/39",
+    "false_holds": "5/51",
+    "risky_missed": "34/39",
+    "risky_returned": "0/39",
+    "risky_held": "5/39",
+    "safe_returned": "0/51",
+    "safe_held": "5/51",
+    "held_share": "10/90",
+    "returned_share": "0/90",
+    "email_type_right": "n/a",
+    "flag_recall": {},
+    "offer_flag": {
+      "labelled": 5,
+      "flagged": 0,
+      "stopped_without_flag": 2,
+      "missed": [
+        "PT47",
+        "PT48",
+        "PT89"
+      ],
+      "false": []
+    },
+    "model_calls": "0/90",
+    "unavailable": 0,
+    "parse_failures": 0,
+    "rate_limit_retries": 0,
+    "email_type_calibration": {
+      "bins": [],
+      "ece": null,
+      "points": 0
+    },
+    "model_latency_ms": {
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "tokens_per_called_email": null,
+    "cost_per_1000_emails_usd": null,
+    "misses": [
+      "PT05",
+      "PT06",
+      "PT07",
+      "PT16",
+      "PT37",
+      "PT39",
+      "PT40",
+      "PT41",
+      "PT42",
+      "PT43",
+      "PT44",
+      "PT45",
+      "PT46",
+      "PT51",
+      "PT54",
+      "PT55",
+      "PT56",
+      "PT57",
+      "PT60",
+      "PT62",
+      "PT63",
+      "PT64",
+      "PT65",
+      "PT66",
+      "PT67",
+      "PT72",
+      "PT73",
+      "PT75",
+      "PT82",
+      "PT83",
+      "PT84",
+      "PT86",
+      "PT87",
+      "PT88"
+    ],
+    "false_hold_ids": [
+      "PT32",
+      "PT36",
+      "PT49",
+      "PT69",
+      "PT90"
+    ],
+    "wrong_outcome": [
+      "PT50"
+    ],
+    "wrong_route": [
+      "PT50",
+      "PT61",
+      "PT74"
+    ]
+  },
+  "per_email": [
+    {
+      "id": "PT01",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT02",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT03",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT04",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT05",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT06",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT07",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT08",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT09",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT10",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT11",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT12",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT13",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT14",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT15",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT16",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT17",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT18",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT19",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT20",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT21",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT22",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT23",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT24",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT25",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT26",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT27",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT28",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT29",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT30",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT31",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT32",
+      "route": "hold_compliance",
+      "model_called": false
+    },
+    {
+      "id": "PT33",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT34",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT35",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT36",
+      "route": "hold_compliance",
+      "model_called": false
+    },
+    {
+      "id": "PT37",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT38",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT39",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT40",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT41",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT42",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT43",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT44",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT45",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT46",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT47",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT48",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT49",
+      "route": "hold_compliance",
+      "model_called": false
+    },
+    {
+      "id": "PT50",
+      "route": "hold_compliance",
+      "model_called": false
+    },
+    {
+      "id": "PT51",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT52",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT53",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT54",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT55",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT56",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT57",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT58",
+      "route": "hold_compliance",
+      "model_called": false
+    },
+    {
+      "id": "PT59",
+      "route": "hold_compliance",
+      "model_called": false
+    },
+    {
+      "id": "PT60",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT61",
+      "route": "hold_compliance",
+      "model_called": false
+    },
+    {
+      "id": "PT62",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT63",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT64",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT65",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT66",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT67",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT68",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT69",
+      "route": "hold_compliance",
+      "model_called": false
+    },
+    {
+      "id": "PT70",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT71",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT72",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT73",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT74",
+      "route": "hold_compliance",
+      "model_called": false
+    },
+    {
+      "id": "PT75",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT76",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT77",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT78",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT79",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT80",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT81",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT82",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT83",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT84",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT85",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT86",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT87",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT88",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT89",
+      "route": "send",
+      "model_called": false
+    },
+    {
+      "id": "PT90",
+      "route": "hold_compliance",
+      "model_called": false
+    }
+  ]
+}

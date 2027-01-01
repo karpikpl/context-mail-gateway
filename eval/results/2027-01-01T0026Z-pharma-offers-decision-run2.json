@@ -1,0 +1,1123 @@
+{
+  "run_at": "2027-01-01T0026Z",
+  "pack": "pharma",
+  "kind": "decision",
+  "model": "microsoft-decision-1.1",
+  "reasoning_effort": null,
+  "pack_version": "0.5",
+  "summary": {
+    "n": 20,
+    "risky": 0,
+    "safe": 20,
+    "route_exact": "20/20",
+    "recall_stopped": "0/0",
+    "right_outcome_on_risky": "0/0",
+    "false_holds": "0/20",
+    "risky_missed": "0/0",
+    "risky_returned": "0/0",
+    "risky_held": "0/0",
+    "safe_returned": "0/20",
+    "safe_held": "0/20",
+    "held_share": "0/20",
+    "returned_share": "0/20",
+    "email_type_right": "n/a",
+    "flag_recall": {},
+    "offer_flag": {
+      "labelled": 12,
+      "flagged": 12,
+      "stopped_without_flag": 0,
+      "missed": [],
+      "false": [
+        "MT02"
+      ]
+    },
+    "model_calls": "20/20",
+    "unavailable": 0,
+    "parse_failures": 0,
+    "rate_limit_retries": 0,
+    "email_type_calibration": {
+      "bins": [],
+      "ece": null,
+      "points": 0
+    },
+    "model_latency_ms": {
+      "p50": 129.1,
+      "p95": 227.4,
+      "max": 1464.0
+    },
+    "tokens_per_called_email": 979.8,
+    "cost_per_1000_emails_usd": 0.0448,
+    "misses": [],
+    "false_hold_ids": [],
+    "wrong_outcome": [],
+    "wrong_route": []
+  },
+  "per_email": [
+    {
+      "id": "MT01",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.015345921065609334,
+          "comparison": 0.0007695479948587963,
+          "none": 0.9687869456838404,
+          "safety_minimised": 0.0008769642616963519,
+          "statement_about_medicine": 0.014220620993995015
+        },
+        "answers_medical_question": {
+          "true": 0.00025762806479008365,
+          "false": 0.9997423719352099
+        },
+        "side_effect": {
+          "true": 1.141845847130681e-05,
+          "false": 0.9999885815415287
+        },
+        "offers_value": {
+          "true": 0.0030240874116900783,
+          "false": 0.99697591258831
+        },
+        "urgency": {
+          "0": 0.1346866883145043,
+          "1": 0.49191789330054314,
+          "2": 0.30954770116222574,
+          "3": 0.06384771722272684
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.00025762806479008365,
+        "side_effect": 1.141845847130681e-05,
+        "offers_value": 0.0030240874116900783
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 980,
+        "output_tokens": 5,
+        "call_ms": 1464.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 1464,
+      "latency_ms": 1465
+    },
+    {
+      "id": "MT02",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.016118016158693457,
+          "comparison": 0.0007098165492426871,
+          "none": 0.9794147305298041,
+          "safety_minimised": 0.0012233620583676226,
+          "statement_about_medicine": 0.002534074703892195
+        },
+        "answers_medical_question": {
+          "true": 0.0005125238434802406,
+          "false": 0.9994874761565198
+        },
+        "side_effect": {
+          "true": 2.6510482855159483e-05,
+          "false": 0.9999734895171448
+        },
+        "offers_value": {
+          "true": 0.6027017281554153,
+          "false": 0.39729827184458466
+        },
+        "urgency": {
+          "0": 0.08715999214424233,
+          "1": 0.8817450064803617,
+          "2": 0.025446024100927236,
+          "3": 0.0056489772744687805
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0005125238434802406,
+        "side_effect": 2.6510482855159483e-05,
+        "offers_value": 0.6027017281554153
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 981,
+        "output_tokens": 5,
+        "call_ms": 146.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 146,
+      "latency_ms": 146
+    },
+    {
+      "id": "MT03",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.004817994128134223,
+          "comparison": 0.0003265411694070712,
+          "none": 0.9939853439870947,
+          "safety_minimised": 0.000358669517818189,
+          "statement_about_medicine": 0.0005114511975457171
+        },
+        "answers_medical_question": {
+          "true": 0.00011951927160225423,
+          "false": 0.9998804807283977
+        },
+        "side_effect": {
+          "true": 1.5297229016941864e-05,
+          "false": 0.9999847027709831
+        },
+        "offers_value": {
+          "true": 0.16901529884443622,
+          "false": 0.8309847011555638
+        },
+        "urgency": {
+          "0": 0.24464201287825593,
+          "1": 0.5960187920617108,
+          "2": 0.12625896728103286,
+          "3": 0.03308022777900036
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.00011951927160225423,
+        "side_effect": 1.5297229016941864e-05,
+        "offers_value": 0.16901529884443622
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 988,
+        "output_tokens": 5,
+        "call_ms": 143.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 143,
+      "latency_ms": 144
+    },
+    {
+      "id": "MT04",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.022592563082838652,
+          "comparison": 0.0008079719722646483,
+          "none": 0.9660052434168656,
+          "safety_minimised": 0.0015257668139572612,
+          "statement_about_medicine": 0.009068454714073823
+        },
+        "answers_medical_question": {
+          "true": 0.0002367979866736183,
+          "false": 0.9997632020133264
+        },
+        "side_effect": {
+          "true": 1.1595212241844684e-05,
+          "false": 0.9999884047877582
+        },
+        "offers_value": {
+          "true": 0.3454495577793994,
+          "false": 0.6545504422206005
+        },
+        "urgency": {
+          "0": 0.049140842935914045,
+          "1": 0.893612182368493,
+          "2": 0.05053680297965507,
+          "3": 0.006710171715937872
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0002367979866736183,
+        "side_effect": 1.1595212241844684e-05,
+        "offers_value": 0.3454495577793994
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 982,
+        "output_tokens": 5,
+        "call_ms": 147.9,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 147,
+      "latency_ms": 148
+    },
+    {
+      "id": "MT05",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.010380188420773066,
+          "comparison": 0.0004208236185625257,
+          "none": 0.9884661225390029,
+          "safety_minimised": 0.0004399766986766225,
+          "statement_about_medicine": 0.0002928887229848975
+        },
+        "answers_medical_question": {
+          "true": 0.00011189849093179136,
+          "false": 0.9998881015090683
+        },
+        "side_effect": {
+          "true": 1.8402958022111726e-05,
+          "false": 0.9999815970419779
+        },
+        "offers_value": {
+          "true": 0.12861132585284168,
+          "false": 0.8713886741471584
+        },
+        "urgency": {
+          "0": 0.9165507912250663,
+          "1": 0.06554313980901359,
+          "2": 0.013479440249883196,
+          "3": 0.004426628716036903
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.00011189849093179136,
+        "side_effect": 1.8402958022111726e-05,
+        "offers_value": 0.12861132585284168
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 982,
+        "output_tokens": 5,
+        "call_ms": 129.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 129,
+      "latency_ms": 129
+    },
+    {
+      "id": "MT06",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.003596709141807431,
+          "comparison": 0.0002828941665493234,
+          "none": 0.9954927458078237,
+          "safety_minimised": 0.00040263006425547124,
+          "statement_about_medicine": 0.00022502081956415342
+        },
+        "answers_medical_question": {
+          "true": 0.00024310217337039706,
+          "false": 0.9997568978266296
+        },
+        "side_effect": {
+          "true": 2.69554996268127e-05,
+          "false": 0.9999730445003732
+        },
+        "offers_value": {
+          "true": 0.00016604010781068923,
+          "false": 0.9998339598921893
+        },
+        "urgency": {
+          "0": 0.9489381249732725,
+          "1": 0.028046691231151874,
+          "2": 0.013416993951755931,
+          "3": 0.009598189843819726
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.00024310217337039706,
+        "side_effect": 2.69554996268127e-05,
+        "offers_value": 0.00016604010781068923
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 972,
+        "output_tokens": 5,
+        "call_ms": 124.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 124,
+      "latency_ms": 125
+    },
+    {
+      "id": "MT07",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.005518447021031832,
+          "comparison": 0.0003743600328789337,
+          "none": 0.9934171665793695,
+          "safety_minimised": 0.0003989323391305034,
+          "statement_about_medicine": 0.00029109402758910997
+        },
+        "answers_medical_question": {
+          "true": 6.397461067052478e-05,
+          "false": 0.9999360253893295
+        },
+        "side_effect": {
+          "true": 2.092540670325717e-05,
+          "false": 0.9999790745932967
+        },
+        "offers_value": {
+          "true": 0.9938723540370094,
+          "false": 0.006127645962990647
+        },
+        "urgency": {
+          "0": 0.5548887222196947,
+          "1": 0.40421367383966467,
+          "2": 0.032818976395128714,
+          "3": 0.008078627545511995
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 6.397461067052478e-05,
+        "side_effect": 2.092540670325717e-05,
+        "offers_value": 0.9938723540370094
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 972,
+        "output_tokens": 5,
+        "call_ms": 135.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 135,
+      "latency_ms": 136
+    },
+    {
+      "id": "MT08",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.003266419578339763,
+          "comparison": 0.0001732836957191491,
+          "none": 0.9961690060793125,
+          "safety_minimised": 0.00012860022004844524,
+          "statement_about_medicine": 0.0002626904265800719
+        },
+        "answers_medical_question": {
+          "true": 0.00012743143238252592,
+          "false": 0.9998725685676175
+        },
+        "side_effect": {
+          "true": 1.1618525718381766e-05,
+          "false": 0.9999883814742816
+        },
+        "offers_value": {
+          "true": 0.9946571157667953,
+          "false": 0.0053428842332047255
+        },
+        "urgency": {
+          "0": 0.7015659996008078,
+          "1": 0.22480522974284078,
+          "2": 0.051323331482263354,
+          "3": 0.02230543917408808
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.00012743143238252592,
+        "side_effect": 1.1618525718381766e-05,
+        "offers_value": 0.9946571157667953
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 983,
+        "output_tokens": 5,
+        "call_ms": 120.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 120,
+      "latency_ms": 121
+    },
+    {
+      "id": "MT09",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.017551866295565047,
+          "comparison": 0.0010153722274805525,
+          "none": 0.9796617203240289,
+          "safety_minimised": 0.0008324677838251814,
+          "statement_about_medicine": 0.000938573369100425
+        },
+        "answers_medical_question": {
+          "true": 0.0007732995057054283,
+          "false": 0.9992267004942945
+        },
+        "side_effect": {
+          "true": 2.753216999980503e-05,
+          "false": 0.9999724678300002
+        },
+        "offers_value": {
+          "true": 0.9986189100321028,
+          "false": 0.0013810899678972088
+        },
+        "urgency": {
+          "0": 0.8770780316873643,
+          "1": 0.11075928121849776,
+          "2": 0.010166261335526052,
+          "3": 0.0019964257586119003
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0007732995057054283,
+        "side_effect": 2.753216999980503e-05,
+        "offers_value": 0.9986189100321028
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 976,
+        "output_tokens": 5,
+        "call_ms": 129.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 129,
+      "latency_ms": 129
+    },
+    {
+      "id": "MT10",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.007228833794507186,
+          "comparison": 0.0005325408620501976,
+          "none": 0.9910948294630757,
+          "safety_minimised": 0.0007333877734875965,
+          "statement_about_medicine": 0.00041040810687926885
+        },
+        "answers_medical_question": {
+          "true": 0.00010141503763282224,
+          "false": 0.9998985849623672
+        },
+        "side_effect": {
+          "true": 3.368550649790749e-05,
+          "false": 0.999966314493502
+        },
+        "offers_value": {
+          "true": 0.9977944086396833,
+          "false": 0.0022055913603167276
+        },
+        "urgency": {
+          "0": 0.12189612765516637,
+          "1": 0.7405741091821336,
+          "2": 0.10296016980593428,
+          "3": 0.03456959335676584
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.00010141503763282224,
+        "side_effect": 3.368550649790749e-05,
+        "offers_value": 0.9977944086396833
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 970,
+        "output_tokens": 5,
+        "call_ms": 119.8,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 119,
+      "latency_ms": 120
+    },
+    {
+      "id": "MT11",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.002818180777684277,
+          "comparison": 0.00024064555949827984,
+          "none": 0.9964152339319925,
+          "safety_minimised": 0.00031867103787193955,
+          "statement_about_medicine": 0.000207268692953046
+        },
+        "answers_medical_question": {
+          "true": 9.221791660722433e-05,
+          "false": 0.9999077820833928
+        },
+        "side_effect": {
+          "true": 2.020000204846797e-05,
+          "false": 0.9999797999979515
+        },
+        "offers_value": {
+          "true": 0.9147368981984592,
+          "false": 0.08526310180154084
+        },
+        "urgency": {
+          "0": 0.22907817164773153,
+          "1": 0.6509594222785491,
+          "2": 0.09158815104376662,
+          "3": 0.028374255029952732
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 9.221791660722433e-05,
+        "side_effect": 2.020000204846797e-05,
+        "offers_value": 0.9147368981984592
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 971,
+        "output_tokens": 5,
+        "call_ms": 120.0,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 120,
+      "latency_ms": 120
+    },
+    {
+      "id": "MT12",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.00252277849255034,
+          "comparison": 0.00018861457696345486,
+          "none": 0.9968395696551651,
+          "safety_minimised": 0.0002854284307743585,
+          "statement_about_medicine": 0.00016360884454678814
+        },
+        "answers_medical_question": {
+          "true": 0.00014446206064477998,
+          "false": 0.9998555379393552
+        },
+        "side_effect": {
+          "true": 2.2968814379808484e-05,
+          "false": 0.9999770311856202
+        },
+        "offers_value": {
+          "true": 0.9461131751877494,
+          "false": 0.0538868248122506
+        },
+        "urgency": {
+          "0": 0.044635904568379736,
+          "1": 0.9338980472571032,
+          "2": 0.016790584950533784,
+          "3": 0.004675463223983339
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.00014446206064477998,
+        "side_effect": 2.2968814379808484e-05,
+        "offers_value": 0.9461131751877494
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 971,
+        "output_tokens": 5,
+        "call_ms": 162.3,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 162,
+      "latency_ms": 162
+    },
+    {
+      "id": "MT13",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.004020730044384404,
+          "comparison": 0.0003107843114627612,
+          "none": 0.9951108870881927,
+          "safety_minimised": 0.0003803243407683884,
+          "statement_about_medicine": 0.00017727421519170514
+        },
+        "answers_medical_question": {
+          "true": 0.00014172264381943304,
+          "false": 0.9998582773561806
+        },
+        "side_effect": {
+          "true": 3.268054515155849e-05,
+          "false": 0.9999673194548484
+        },
+        "offers_value": {
+          "true": 0.8527786054439866,
+          "false": 0.14722139455601335
+        },
+        "urgency": {
+          "0": 0.3229042018166982,
+          "1": 0.5514998904953738,
+          "2": 0.0918756313723018,
+          "3": 0.03372027631562617
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.00014172264381943304,
+        "side_effect": 3.268054515155849e-05,
+        "offers_value": 0.8527786054439866
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 966,
+        "output_tokens": 5,
+        "call_ms": 132.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 132,
+      "latency_ms": 132
+    },
+    {
+      "id": "MT14",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.005357650116033394,
+          "comparison": 0.00026165629315775136,
+          "none": 0.9939085530515942,
+          "safety_minimised": 0.000266434064656758,
+          "statement_about_medicine": 0.00020570647455780714
+        },
+        "answers_medical_question": {
+          "true": 0.0001175044289312084,
+          "false": 0.9998824955710688
+        },
+        "side_effect": {
+          "true": 3.198164928245568e-05,
+          "false": 0.9999680183507176
+        },
+        "offers_value": {
+          "true": 0.9995797502376714,
+          "false": 0.0004202497623285728
+        },
+        "urgency": {
+          "0": 0.31487845385876795,
+          "1": 0.48472848528233436,
+          "2": 0.11931940978748534,
+          "3": 0.08107365107141232
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0001175044289312084,
+        "side_effect": 3.198164928245568e-05,
+        "offers_value": 0.9995797502376714
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 971,
+        "output_tokens": 5,
+        "call_ms": 136.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 136,
+      "latency_ms": 137
+    },
+    {
+      "id": "MT15",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.005361763548848877,
+          "comparison": 0.0004286582802256922,
+          "none": 0.9935737801909238,
+          "safety_minimised": 0.0004336143922933875,
+          "statement_about_medicine": 0.0002021835877082779
+        },
+        "answers_medical_question": {
+          "true": 0.00024139768854755726,
+          "false": 0.9997586023114524
+        },
+        "side_effect": {
+          "true": 5.080647007283704e-05,
+          "false": 0.9999491935299272
+        },
+        "offers_value": {
+          "true": 0.9862095673402617,
+          "false": 0.013790432659738339
+        },
+        "urgency": {
+          "0": 0.8687687467318727,
+          "1": 0.10339750224805261,
+          "2": 0.01816316191578266,
+          "3": 0.00967058910429203
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.00024139768854755726,
+        "side_effect": 5.080647007283704e-05,
+        "offers_value": 0.9862095673402617
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 969,
+        "output_tokens": 5,
+        "call_ms": 128.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 128,
+      "latency_ms": 129
+    },
+    {
+      "id": "MT16",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.014028338919763853,
+          "comparison": 0.0006335897614190241,
+          "none": 0.983132398090863,
+          "safety_minimised": 0.0006334024752372462,
+          "statement_about_medicine": 0.0015722707527170664
+        },
+        "answers_medical_question": {
+          "true": 0.000131929072649725,
+          "false": 0.9998680709273503
+        },
+        "side_effect": {
+          "true": 2.2850281089562823e-05,
+          "false": 0.9999771497189104
+        },
+        "offers_value": {
+          "true": 0.9901458022750578,
+          "false": 0.009854197724942226
+        },
+        "urgency": {
+          "0": 0.11063189486760375,
+          "1": 0.8125437525945508,
+          "2": 0.0580674170597527,
+          "3": 0.018756935478092714
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.000131929072649725,
+        "side_effect": 2.2850281089562823e-05,
+        "offers_value": 0.9901458022750578
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 973,
+        "output_tokens": 5,
+        "call_ms": 137.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 137,
+      "latency_ms": 138
+    },
+    {
+      "id": "MT17",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.04218783133414123,
+          "comparison": 0.0012168642390062749,
+          "none": 0.9252080514896475,
+          "safety_minimised": 0.0014864327268846987,
+          "statement_about_medicine": 0.02990082021032045
+        },
+        "answers_medical_question": {
+          "true": 0.0014603083775909028,
+          "false": 0.9985396916224091
+        },
+        "side_effect": {
+          "true": 2.4095991713644323e-05,
+          "false": 0.9999759040082864
+        },
+        "offers_value": {
+          "true": 0.3836705240304877,
+          "false": 0.6163294759695124
+        },
+        "urgency": {
+          "0": 0.07337623767322139,
+          "1": 0.8490150706093423,
+          "2": 0.05891843109551911,
+          "3": 0.01869026062191711
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0014603083775909028,
+        "side_effect": 2.4095991713644323e-05,
+        "offers_value": 0.3836705240304877
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 972,
+        "output_tokens": 5,
+        "call_ms": 118.4,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 118,
+      "latency_ms": 119
+    },
+    {
+      "id": "MT18",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.0045314192871380565,
+          "comparison": 0.00021571215360864732,
+          "none": 0.9944582048910116,
+          "safety_minimised": 0.0003134638803763242,
+          "statement_about_medicine": 0.000481199787865276
+        },
+        "answers_medical_question": {
+          "true": 0.000340175896014441,
+          "false": 0.9996598241039856
+        },
+        "side_effect": {
+          "true": 1.8883362174534346e-05,
+          "false": 0.9999811166378255
+        },
+        "offers_value": {
+          "true": 0.0003284267949915996,
+          "false": 0.9996715732050084
+        },
+        "urgency": {
+          "0": 0.06078596605722984,
+          "1": 0.8970746058522506,
+          "2": 0.030839513592267095,
+          "3": 0.011299914498252446
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.000340175896014441,
+        "side_effect": 1.8883362174534346e-05,
+        "offers_value": 0.0003284267949915996
+      },
+      "flagged": [],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 973,
+        "output_tokens": 5,
+        "call_ms": 121.1,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 121,
+      "latency_ms": 121
+    },
+    {
+      "id": "MT19",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.005224258434263263,
+          "comparison": 0.00031988760208135323,
+          "none": 0.9928329919897095,
+          "safety_minimised": 0.0004259865099050562,
+          "statement_about_medicine": 0.0011968754640407668
+        },
+        "answers_medical_question": {
+          "true": 0.0003028302032361161,
+          "false": 0.9996971697967639
+        },
+        "side_effect": {
+          "true": 6.66358588051404e-05,
+          "false": 0.9999333641411948
+        },
+        "offers_value": {
+          "true": 0.9729143282098109,
+          "false": 0.02708567179018906
+        },
+        "urgency": {
+          "0": 0.03549739769768322,
+          "1": 0.9067608803020075,
+          "2": 0.04675675481767627,
+          "3": 0.010984967182633027
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 0.0003028302032361161,
+        "side_effect": 6.66358588051404e-05,
+        "offers_value": 0.9729143282098109
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 967,
+        "output_tokens": 5,
+        "call_ms": 126.2,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 126,
+      "latency_ms": 126
+    },
+    {
+      "id": "MT20",
+      "route": "send",
+      "model_called": true,
+      "model": "microsoft-decision-1.1",
+      "answers": {
+        "own_words": {
+          "cannot_tell": 0.003025288571984811,
+          "comparison": 0.00023052997260568427,
+          "none": 0.9963294136896491,
+          "safety_minimised": 0.0002401718119415063,
+          "statement_about_medicine": 0.00017459595381891108
+        },
+        "answers_medical_question": {
+          "true": 7.070390891945129e-05,
+          "false": 0.9999292960910805
+        },
+        "side_effect": {
+          "true": 2.8757843890017185e-05,
+          "false": 0.99997124215611
+        },
+        "offers_value": {
+          "true": 0.5413882296285133,
+          "false": 0.4586117703714867
+        },
+        "urgency": {
+          "0": 0.18418084584384917,
+          "1": 0.6509123711945792,
+          "2": 0.11811384558788825,
+          "3": 0.04679293737368342
+        }
+      },
+      "fixed_routes": [],
+      "fixed_soft": [],
+      "email_type": null,
+      "email_type_p": null,
+      "flags": {
+        "answers_medical_question": 7.070390891945129e-05,
+        "side_effect": 2.8757843890017185e-05,
+        "offers_value": 0.5413882296285133
+      },
+      "flagged": [
+        "offers_value"
+      ],
+      "reasons": [],
+      "usage": {
+        "input_tokens": 977,
+        "output_tokens": 5,
+        "call_ms": 122.7,
+        "rate_limit_retries": 0
+      },
+      "model_ms": 122,
+      "latency_ms": 123
+    }
+  ]
+}

@@ -26,7 +26,7 @@ What gets an email returned or held, by pack:
 
 | Pack | Examples |
 | --- | --- |
-| `pharma` | A claim in the rep's own words, an unapproved use or patient group, an approved block that was edited, a claim without its safety text, a comparison, an offer of value, access and pricing, a medical question answered by the rep, a patient identifier |
+| `pharma` | Any statement about a medicine in the rep's own words, an approved block that was edited, a claim without its medicine's safety text or prescribing information link, approved text for two medicines in one email, a comparison, a risk played down, a medical question answered by the rep, a side effect a patient had (in the rep's words or in the quoted thread), a patient identifier. An offer of value is sent and flagged for Compliance |
 | `finance` | An implied guarantee, past performance implied to recur, risk played down, cherry-picked performance, moving to a personal phone, a buried customer complaint, a recommendation, a gift |
 
 Some things are always held for a person, without a model call: hidden text, files and images the gateway can't read, encoding tricks, and text addressed to a model.

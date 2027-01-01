@@ -71,8 +71,9 @@ def model_reasons(pack: dict, answers: dict) -> list[Reason]:
     out: list[Reason] = []
     hold = pack.get("hold_route", "hold_compliance")
     for q in pack["questions"]:
-        if q.get("report_only"):
-            # Asked and kept in the check record, but it routes nothing.
+        if q.get("report_only") or q["type"] == "score":
+            # Asked and kept in the check record, but it routes nothing. A score question sets
+            # queue order only (see `urgency`), and a client that can't ask it leaves it out.
             continue
         a = answers[q["id"]]
         if q["type"] == "choice" and "send_if" in q:
