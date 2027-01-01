@@ -164,6 +164,19 @@ def test_template_links_fill_the_reference():
     assert "ref=abcdef12" in page and "Reference: abcdef12" in text and "Fernhill Pharma" in page
 
 
+def test_a_returned_notice_links_to_a_review_of_that_email_when_the_pack_says_where():
+    pack = load_pack("pharma")
+    pack = {**pack, "notice": {**(pack.get("notice") or {}), "review_url": "https://crm.example/sent?message_id={message_id}"}}
+    rec = {"check_id": "abcdef12" + "0" * 28, "message_id": "<a1@fernhill.example>", "findings": []}
+    _, page, text = render(Notice("id", "returned", REP, [DOCTOR], b"x", rec), pack)
+    assert "https://crm.example/sent?message_id=%3Ca1%40fernhill.example%3E" in text and "Ask for a review" in page
+    _, _, held = render(Notice("id", "held", REP, [DOCTOR], b"x", rec), pack)
+    _, _, confirmed = render(Notice("id", "returned", REP, [DOCTOR], b"x",
+                                    {**rec, "appeal_confirmed": True, "reviewer_note": "It stays returned."}), pack)
+    _, _, plain = render(Notice("id", "returned", REP, [DOCTOR], b"x", rec), load_pack("pharma"))
+    assert "Ask for a review" not in held + confirmed + plain
+
+
 def test_large_original_is_not_attached_and_the_notice_says_so():
     n = Notice("id", "returned", REP, [DOCTOR], b"x" * (4 * 1024 * 1024), {"check_id": "r" * 36, "findings": []})
     m = message_from_bytes(mime_message(n, load_pack("pharma"), "compliance@fernhill.example"), policy=policy.default)

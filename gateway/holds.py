@@ -210,7 +210,8 @@ class _Decisions:
         h = self._claim(self.get(hold_id), "returning", officer)
         try:
             n = notices.put("returned", h.mail_from, h.rcpt_tos, h.content, {
-                "check_id": h.record.get("check_id", h.id), "route": h.record.get("route", h.queue),
+                "check_id": h.record.get("check_id", h.id), "message_id": h.record.get("message_id"),
+                "route": h.record.get("route", h.queue),
                 "pack": h.record.get("pack", ""), "pack_version": h.record.get("pack_version", ""),
                 "findings": returned_findings(h.record, pack, every=True), "reviewer_note": reason.strip(), "hold_id": h.id,
                 # The rep asked for this review: the notice says the return is confirmed, with the answer.

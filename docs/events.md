@@ -30,3 +30,7 @@ Each request has `X-Gateway-Signature: t=<unix time>,v1=<hex>`: HMAC-SHA256 over
 Events wait in a queue in memory and are sent in order by a worker thread. A failed post is retried with back-off (2 s doubling, at most 5 minutes apart) for `EVENTS_RETRY_HOURS` (24). A `400`, `409` or `422` answer drops the event. The queue holds at most `EVENTS_QUEUE_MAX` (10,000) events; past that the oldest is dropped and logged. A restart loses the events still queued.
 
 An event never changes what happens to an email: it is built after the gateway has answered Exchange, and any failure in building or sending it is logged and ignored. The audit record stays the durable record of every check.
+
+## A link from the rep's notice
+
+A pack's notice can link a returned email to the CRM: `notice.review_url`, with `{message_id}` (the email's Message-ID, URL-encoded) and `{ref}`, labelled `notice.review_label` ("Ask for a review"). It shows on a returned notice only, not on a held one or on a return confirmed after a review. The CRM finds the email by its Message-ID from the events and offers the review there; the gateway's officer API takes the review as an appeal (`POST /api/appeals`).

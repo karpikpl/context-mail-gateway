@@ -314,7 +314,7 @@ def notice_record(rec: dict, verdict: Verdict, pack: dict | None = None) -> dict
     words the reviewer reads. No text from the email, and no addresses (the
     envelope is stored separately)."""
     findings = returned_findings({**rec, "route": verdict.route}, pack)
-    return {"check_id": rec["check_id"], "route": verdict.route, "pack": verdict.pack,
+    return {"check_id": rec["check_id"], "message_id": rec.get("message_id"), "route": verdict.route, "pack": verdict.pack,
             "pack_version": verdict.pack_version, "findings": findings}
 
 

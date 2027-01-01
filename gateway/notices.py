@@ -248,6 +248,10 @@ DEFAULT_TEMPLATE = {
     "library_label": "Open the approved content library",
     "case_url": "",
     "case_label": "Open the case",
+    # Returned notices only: where the rep asks for a review of this email, such as the email in a CRM that reads
+    # the gateway's events (docs/events.md). {message_id} is the email's Message-ID, URL-encoded; {ref} the reference.
+    "review_url": "",
+    "review_label": "Ask for a review",
     "next_step": "Change the email as described, then send it again.",
     "held_next_step": "No action is needed. A reviewer will release it or contact you.",
     "footer": "This notice was sent by the compliance check. Reply to this mailbox with questions.",
@@ -293,6 +297,10 @@ def render(n: Notice, pack: dict) -> tuple[str, str, str]:
                    else f"Your original email is too large to attach. Quote reference {ref} to get a copy.")
     next_step = t["held_next_step"] if held else t["next_step"]
     links = [(t["library_label"], t["library_url"]), (t["case_label"], _fill(t["case_url"], ref))]
+    if not held and not confirmed and t.get("review_url") and n.record.get("message_id"):
+        from urllib.parse import quote
+        links.append((t["review_label"], _fill(t["review_url"], ref).replace(
+            "{message_id}", quote(str(n.record["message_id"]).strip(), safe=""))))
     links = [(label, url) for label, url in links if url]
 
     lines = [lead, "", f"Addressed to: {to}", ""]
