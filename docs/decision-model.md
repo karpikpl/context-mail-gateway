@@ -57,16 +57,16 @@ A pack can set `structured_state: true`, as the pharma pack does. The model then
 
 - `how_to_read`: the reading guide, once (the pack's `state_guide`, else the default in `checker/check.py`). Questions don't repeat it.
 - `recipient`: `external` (the pack's `recipient`). The gateway knows the recipient is outside the company, not who they are.
-- `medicines`: from the approved blocks in the sender's own text (not quoted mail): claim IDs, whether the medicine's approved safety text is there, and whether its prescribing-information link (the pack's `pi_links`) is a visible link or in the visible text (`null` when the pack names none). A block's medicine is its own `drug`, or the pack's `block_drugs` map.
+- `medicines`: from the approved blocks in the sender's own text (not quoted mail): claim IDs, whether the medicine's approved safety text is there, and whether its prescribing-information link (the pack's `pi_links`) is a visible link or in the visible text of the sender's own words, not a quoted message (`null` when the pack names none). A block's medicine is its own `drug`, or the pack's `block_drugs` map.
 - `rep_own_words`: the sender's whole text, masked and redacted, each block as `[APPROVED CLAIM <id> · <drug>]`, `[APPROVED SAFETY <id> · <drug>]` or `[APPROVED TEXT <id>]`.
 - `context_previous_message`: the most recent message quoted under a reply (`checker/quoted.py`), verbatim and redacted, at most 1,500 characters (`PREVIOUS_CHARS`). Older messages are left out; the pack's rules still read the whole email. With the pack's `context_messages: all`, it is the whole quoted thread instead, newest first, at most 6,000 characters (`THREAD_CHARS`), so a side effect reported in an older message of the thread is read too. A sender could write text under a made-up quote header to keep it out of `rep_own_words`; it is still read as context, so a pack that relies on this should check quotes against the real earlier message.
 
-Code, not the model, with a structured state: every medicine with an approved claim must carry its own approved safety text and, when the pack names one, its prescribing-information link (order doesn't matter; hidden text doesn't count), else the email goes back (`required-text`). `one_drug_per_email: true` holds approved text for two medicines.
+Code, not the model, with a structured state: every medicine with an approved claim must carry its own approved safety text and, when the pack names one, its prescribing-information link (order doesn't matter; hidden text and a link only in a quoted message don't count), else the email goes back (`required-text`). `one_drug_per_email: true` holds approved text for two medicines.
 
 Routing, one line each:
 
 - A choice question with `send_if: {option, at}` and `floor`: send only if P(option) ≥ at; else the strictest other option with P ≥ floor; if none reaches floor, hold.
-- A yes-or-no question with `route_if_true`: that route if P(yes) ≥ `hold_at`. With `flag_if_true: <queue>` instead: send, and list the email for that queue if P(yes) ≥ `hold_at` (`flags` in the check record).
+- A yes-or-no question with `route_if_true`: that route if P(yes) ≥ `hold_at`. With `flag_if_true: <queue>` instead: send, and list the email for that queue if P(yes) ≥ `hold_at` (`flags` in the check record). With both: that route, and the flag in the check record.
 - The pack's `urgency_question` (a `score` question; `level_names` name its levels): its most likely level is `urgency` in the check record, for queue order only. `safety_route` sets `urgency` to `safety`. Code adds `event_date`, the first day or date the sender's own words name.
 
 A `score` answer comes back from Microsoft-Decision-1.1 as `{"type": "score", "score": <expected level>, "confidence": ..., "legend": {"0": ...}, "probabilities": {"0": p, "1": p, ...}}` (checked live on 31 Dec 2026); the checker reads `probabilities` and names the levels from `level_names`.

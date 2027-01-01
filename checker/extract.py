@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from email.message import EmailMessage
 from html.parser import HTMLParser
 
+from . import quoted
 from .normalise import jaccard, tokens
 
 _BLOCK = {"p", "div", "br", "tr", "li", "ul", "ol", "table", "h1", "h2", "h3", "h4", "h5", "h6",
@@ -64,6 +65,7 @@ class _Visible(HTMLParser):
         self.images = 0
         self.image_srcs: list[str] = []
         self.link_hrefs: list[str] = []   # visible links' href, for the prescribing-information link check
+        self.mark_links = False           # html_text: mark where each link starts, to tell own from quoted
 
     # What a block boundary leaves in the visible text. The check needs only a
     # line break; _Readable marks lines and paragraphs for a reviewer.
@@ -91,6 +93,8 @@ class _Visible(HTMLParser):
         hides = hidden or tag in _SKIP or _hides(attrs, bg)
         if tag == "a" and not hides and attrs.get("href", "").strip():
             self.link_hrefs.append(attrs["href"].strip())
+            if self.mark_links:
+                self.visible.append(_LINK)
         self.stack.append((tag, hides, bg))
 
     def handle_endtag(self, tag):
@@ -119,15 +123,21 @@ class _AllText(HTMLParser):
         self.parts.append(data)
 
 
+_LINK = "\ue000"   # where a visible link starts, taken out of the text again
+
+
 def html_text(html: str, visible_only: bool = True, image_srcs: list[str] | None = None,
-              link_hrefs: list[str] | None = None) -> tuple[str, str, int]:
+              link_hrefs: list[str] | None = None, own_link_hrefs: list[str] | None = None,
+              subject: str = "") -> tuple[str, str, int]:
     """(visible text, hidden text, image count). Remote image URLs are added
-    to `image_srcs`, and visible links' href to `link_hrefs`, when given."""
+    to `image_srcs`, and visible links' href to `link_hrefs`, when given. `own_link_hrefs` gets
+    the visible links in the sender's own text, not in a quoted earlier message (checker/quoted.py)."""
     if not visible_only:
         p = _AllText()
         p.feed(html)
         return " ".join(p.parts), "", html.lower().count("<img")
     p = _Visible()
+    p.mark_links = True
     p.feed(html)
     if image_srcs is not None:
         image_srcs.extend(p.image_srcs)
@@ -135,6 +145,15 @@ def html_text(html: str, visible_only: bool = True, image_srcs: list[str] | None
         link_hrefs.extend(p.link_hrefs)
     text = re.sub(r"[ \t\r\f\v]+", " ", "".join(p.visible))
     text = re.sub(r"\n\s*\n+", "\n", text).strip()
+    if own_link_hrefs is not None and p.link_hrefs:
+        # The i-th mark is the i-th link; a link counts as the sender's when its mark is in own text.
+        i = 0
+        for seg in quoted.split(text, subject):
+            for _ in range(seg.text.count(_LINK)):
+                if not seg.quoted and i < len(p.link_hrefs):
+                    own_link_hrefs.append(p.link_hrefs[i])
+                i += 1
+    text = text.replace(_LINK, "")
     return text, " ".join("".join(p.hidden).split()), p.images
 
 
@@ -156,6 +175,8 @@ class Extracted:
     inline_images: int = 0
     image_urls: list[str] = field(default_factory=list)   # the remote images' src, when known
     link_urls: list[str] = field(default_factory=list)    # visible links' href in the HTML
+    # The visible links in the sender's own text, not in a quoted earlier message. None: not worked out.
+    own_link_urls: list[str] | None = None
 
 
 def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool = True) -> Extracted:
@@ -167,6 +188,7 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
     images = 0
     urls: list[str] = []
     links: list[str] = []
+    own_links: list[str] = []
     for part in msg.walk():
         if part.is_multipart():
             continue
@@ -178,7 +200,7 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
             if ctype == "text/plain":
                 plains.append(content)
             else:
-                vis, hid, imgs = html_text(content, visible_html, urls, links)
+                vis, hid, imgs = html_text(content, visible_html, urls, links, own_links, subject)
                 htmls.append(vis)
                 hidden.append(hid)
                 images += imgs
@@ -206,7 +228,7 @@ def extract(msg: EmailMessage, visible_html: bool = True, read_attachments: bool
     for a in atts:
         if a.text:
             body += f"\n[attachment {a.filename}]\n{a.text}"
-    return Extracted(subject, body, " ".join(h for h in hidden if h), atts, images, urls, links)
+    return Extracted(subject, body, " ".join(h for h in hidden if h), atts, images, urls, links, own_links)
 
 
 # ------------------------------------------------------------------ for a reviewer

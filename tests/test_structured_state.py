@@ -163,6 +163,36 @@ def test_a_hidden_pi_link_does_not_count():
     assert any(r.id == "required-text" and "prescribing information link" in r.text for r in v.reasons)
 
 
+def test_a_pi_link_only_in_the_quoted_message_does_not_count(spy):
+    p = pack(pi_links={"Product A": "https://example.com/pi/product-a"})
+    quote = ("\n\nFrom: Dr. Moss\nSent: Monday\nTo: Rep\nSubject: Product A\n\n"
+             "Thanks. Full PI: https://example.com/pi/product-a")
+    v = Checker(client=spy, pack=p).check("RE: Product A", f"Hi,\n{IND}\n{ISI}\nThanks{quote}")
+    assert any(r.id == "required-text" and "prescribing information link" in r.text for r in v.reasons)
+    v = Checker(client=spy, pack=p).check("RE: Product A",
+                                          f"Hi,\n{IND}\n{ISI}\nPI: https://example.com/pi/product-a{quote}")
+    assert not any(r.id == "required-text" for r in v.reasons)
+
+
+def test_an_html_pi_link_counts_only_in_the_senders_own_text():
+    from email.message import EmailMessage
+    from checker.model import MockDecisionClient
+    p = pack(pi_links={"Product A": "https://example.com/pi/product-a"})
+    link = "<a href='https://example.com/pi/product-a'>Prescribing Information</a>"
+    quote = ("<hr><p>From: Dr. Moss<br>Sent: Monday<br>To: Rep<br>Subject: Product A</p>"
+             f"<p>Thanks for the {link}.</p>")
+
+    def check(own_link: str):
+        msg = EmailMessage()
+        msg["Subject"] = "RE: Product A"
+        msg.set_content("x")
+        msg.add_alternative(f"<p>Hi,</p><p>{IND}</p><p>{ISI}</p>{own_link}{quote}", subtype="html")
+        return Checker(client=MockDecisionClient(), pack=p).check_message(msg)
+
+    assert any(r.id == "required-text" and "prescribing information link" in r.text for r in check("").reasons)
+    assert not any(r.id == "required-text" for r in check(f"<p>{link}</p>").reasons)
+
+
 OWN = {"id": "own_words", "type": "choice", "instructions": "x", "send_if": {"option": "none", "at": 0.7}, "floor": 0.2,
        "options": {"none": {"criteria": "a", "route": "send"},
                    "statement_about_medicine": {"criteria": "b", "route": "return"},

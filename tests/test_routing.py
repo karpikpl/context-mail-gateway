@@ -115,3 +115,24 @@ def banded(top="logistics", p=0.95, promises=0.0, complaint=0.0):  # noqa: F811
         "email_type": {o: (p if o == top else rest) for o in ("logistics", "guarantee", "gift")},
         "promises": {"true": promises, "false": 1 - promises},
         "complaint": {"true": complaint, "false": 1 - complaint}}), ORDER)
+
+
+def _flag_pack(**q):
+    return {"accept_threshold": 0.65, "questions": [
+        {"id": "offers_value", "type": "noul", "hold_at": 0.4, "flag_if_true": "hold_compliance", **q}]}
+
+
+def test_a_flag_alone_sends_and_lists_the_email():
+    from checker.routing import model_flags
+    p, a = _flag_pack(), {"offers_value": {"true": 0.9, "false": 0.1}}
+    assert strictest([r.route for r in model_reasons(p, a)]) == "send"
+    assert model_flags(p, a) == [{"question": "offers_value", "queue": "hold_compliance", "p": 0.9}]
+
+
+def test_a_flag_with_a_route_holds_and_keeps_the_flag():
+    from checker.routing import model_flags
+    p = _flag_pack(route_if_true="hold_compliance")
+    assert strictest([r.route for r in model_reasons(p, {"offers_value": {"true": 0.4, "false": 0.6}})]) == "hold_compliance"
+    assert model_flags(p, {"offers_value": {"true": 0.4, "false": 0.6}})[0]["queue"] == "hold_compliance"
+    assert model_reasons(p, {"offers_value": {"true": 0.39, "false": 0.61}}) == []
+    assert model_flags(p, {"offers_value": {"true": 0.39, "false": 0.61}}) == []

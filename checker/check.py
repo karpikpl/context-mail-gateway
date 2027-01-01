@@ -30,7 +30,7 @@ from pathlib import Path
 
 import yaml
 
-from . import approved, redact, rules
+from . import approved, quoted, redact, rules
 from .extract import Extracted, extract
 from .fingerprint import sentence_hashes
 from .model import DecisionClient, ModelUnavailable, ask_with_meta, client_from_env
@@ -328,10 +328,15 @@ class Checker:
     def _medicines(self, ap: approved.ApprovedResult, blocks: list[approved.Block], ex: Extracted | None) -> dict:
         """Medicine to {claims, safety_included, pi_link}, from the approved blocks in the sender's own
         text (code, not the model). pi_link: the pack's `pi_links` URL for that medicine is a visible link
-        or in the visible text; None when the pack names no link for it."""
+        or in the visible text of the sender's own words; a link only in a quoted earlier message doesn't
+        count. None when the pack names no link for it."""
         info = self._kinds_and_drugs(blocks)
         pi = {str(k): str(v).rstrip("/").lower() for k, v in (self.pack.get("pi_links") or {}).items()}
-        seen = " ".join([(ex.text if ex else "")] + [u for u in (ex.link_urls if ex else [])]).lower()
+        seen = ""
+        if ex:
+            own = "\n".join(s.text for s in quoted.split(ex.text, ex.subject) if not s.quoted)
+            links = ex.link_urls if ex.own_link_urls is None else ex.own_link_urls
+            seen = " ".join([own, *links]).lower()
         out: dict = {}
         for i in ap.own:
             kind, drug = info.get(i, ("", ""))

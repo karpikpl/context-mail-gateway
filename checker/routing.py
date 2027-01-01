@@ -95,7 +95,7 @@ def model_reasons(pack: dict, answers: dict) -> list[Reason]:
             else:
                 out.append(Reason("model", q["id"], opt["route"], f"email type {top} at {p:.2f}",
                                   opt.get("flagged", ""), opt.get("why", ""), opt.get("fix", "")))
-        elif q["type"] == "noul" and q.get("flag_if_true"):
+        elif q["type"] == "noul" and q.get("flag_if_true") and not q.get("route_if_true"):
             continue   # a flag, not a route: see model_flags
         elif q["type"] == "noul":
             p = a["true"]
@@ -136,8 +136,10 @@ def send_if_reason(pack: dict, q: dict, a: dict[str, float]) -> Reason | None:
 
 
 def model_flags(pack: dict, answers: dict) -> list[dict]:
-    """Non-blocking flags: a yes-or-no question with `flag_if_true: <queue>` sends the email and
-    lists it for that queue when P(yes) >= hold_at. One line: flag if P(yes) >= hold_at."""
+    """Flags: a yes-or-no question with `flag_if_true: <queue>` lists the email for that queue when
+    P(yes) >= hold_at. One line: flag if P(yes) >= hold_at. Alone it stops nothing (the email is sent);
+    with `route_if_true` as well, the email also takes that route at the same cut-off, and the flag
+    stays in the check record."""
     out = []
     for q in pack["questions"]:
         if q["type"] == "noul" and q.get("flag_if_true") and q["id"] in answers:
