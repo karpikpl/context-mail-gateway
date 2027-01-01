@@ -31,6 +31,11 @@ param officerApiClientId string = ''
 param officerImage string = ''
 @description('Officer API: the Entra tenant whose tokens it accepts. Empty: this subscription\'s tenant')
 param officerApiTenantId string = ''
+@description('Draft registration (docs/draft-registration.md): on stores registered drafts in the `drafts` container and lets the officer API register them; off: every email is checked whole.')
+@allowed([ 'on', 'off' ])
+param draftRegistration string = 'off'
+@description('Days a registered draft stays valid. Its blob is deleted a day later by a lifecycle rule.')
+param draftTtlDays int = 14
 @description('Name of the NAT gateway public IP. Change it to move outbound mail to a new IP, for example when the old one is listed on a DNS blocklist: allocate the new IP, add it to Exchange first, then deploy.')
 param natPublicIpName string = 'pip-cmg-nat'
 @description('true: a CanNotDelete lock on the storage account that holds held mail and the audit record. Remove the lock before azd down.')
@@ -288,6 +293,33 @@ resource auditImmutability 'Microsoft.Storage/storageAccounts/blobServices/conta
   }
 }
 
+// Registered drafts (gateway/drafts.py): hashes and scores, no email text. Deleted a day after they expire.
+resource draftsContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = if (draftRegistration == 'on') {
+  parent: blobService
+  name: 'drafts'
+  properties: { publicAccess: 'None' }
+}
+
+resource draftsLifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05-01' = if (draftRegistration == 'on') {
+  parent: storage
+  name: 'default'
+  properties: {
+    policy: {
+      rules: [
+        {
+          name: 'expire-registered-drafts'
+          enabled: true
+          type: 'Lifecycle'
+          definition: {
+            filters: { blobTypes: [ 'blockBlob' ], prefixMatch: [ 'drafts/' ] }
+            actions: { baseBlob: { delete: { daysAfterCreationGreaterThan: draftTtlDays + 1 } } }
+          }
+        }
+      ]
+    }
+  }
+}
+
 resource tableService 'Microsoft.Storage/storageAccounts/tableServices@2023-05-01' = {
   parent: storage
   name: 'default'
@@ -421,7 +453,10 @@ var settings = concat([
   // (Key Vault Secrets User on this vault), never in the app's settings.
   { name: 'APPROVED_TOKEN_SECRET_URI', value: '${vault.properties.vaultUri}secrets/cmg-approved-token' }
   { name: 'EXO_CLIENT_CERT', value: exoClientCert }
-], empty(allowedTenantId) ? [] : [
+], draftRegistration == 'on' ? [
+  { name: 'DRAFT_STORE', value: 'azure' }
+  { name: 'DRAFT_TTL_DAYS', value: string(draftTtlDays) }
+] : [], empty(allowedTenantId) ? [] : [
   { name: 'ALLOWED_TENANT_ID', value: allowedTenantId }
 ], empty(approvedSetUrl) ? [] : [
   // Read with the app's identity (Storage Blob Data Reader on that container, approved-set-access.bicep).

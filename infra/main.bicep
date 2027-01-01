@@ -90,6 +90,9 @@ param workloadTag string = ''
 param officerApiClientId string = ''
 @description('Set by azd for the officer service. Empty: the gateway image')
 param officerImage string = ''
+@description('Draft registration (docs/draft-registration.md): on or off.')
+@allowed([ 'on', 'off' ])
+param draftRegistration string = 'off'
 
 @description('How a returned email reaches the rep: notice (a branded email from NOTICE_FROM) or ndr (550 and an Exchange bounce)')
 @allowed([ 'notice', 'ndr' ])
@@ -144,6 +147,7 @@ module gateway 'modules/gateway.bicep' = {
     storageDeleteLock: storageDeleteLock
     officerApiClientId: officerApiClientId
     officerImage: officerImage
+    draftRegistration: draftRegistration
   }
 }
 

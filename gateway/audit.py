@@ -1,7 +1,8 @@
 """An append-only audit record for every checked email, and for every reviewer decision.
 
 One JSON document per event: `checked` (the gateway's decision: send, return or
-hold), `released`, `returned`, `rejected`, `return_confirmed` (a reviewer's
+hold), `registered_send` (a registered draft sent unchanged, with no model call:
+gateway/drafts.py), `registered` (the check of a draft before it was sent), `released`, `returned`, `rejected`, `return_confirmed` (a reviewer's
 decision on a hold or an appeal) and `appealed` (a rep's appeal of a return).
 No email text and no full addresses: the Message-ID is hashed, senders and
 recipients are kept as domains, and the sender's address also as a hash, so
@@ -106,8 +107,10 @@ def _scores(scores):
     return {k: round(float(v), 6) for k, v in scores.items()} if isinstance(scores, dict) else scores
 
 
-def checked_record(rec: dict, verdict: Verdict, pack: dict, client: DecisionClient, mail_from: str, rcpt_tos: list[str]) -> dict:
-    """The gateway's decision on one email. `rec` is the check record (check_id, message_id, verdict.record())."""
+def checked_record(rec: dict, verdict: Verdict, pack: dict, client: DecisionClient, mail_from: str, rcpt_tos: list[str],
+                   event: str = "checked") -> dict:
+    """The gateway's decision on one email. `rec` is the check record (check_id, message_id, verdict.record()).
+    `event`: `checked`, `registered_send` or `registered` (gateway/drafts.py)."""
     answers = rec.get("answers") or {}
     questions = []
     for q in pack.get("questions", []):
@@ -120,7 +123,7 @@ def checked_record(rec: dict, verdict: Verdict, pack: dict, client: DecisionClie
                for r in rec.get("reasons", [])]
     changed = sorted({r["id"] for r in reasons if r["source"] == "approved" and r["id"] != "required-text"})
     return {
-        "schema": SCHEMA, "event": "checked", "at": now(),
+        "schema": SCHEMA, "event": event, "at": now(),
         "message_id_sha256": message_hash(rec.get("message_id")), "check_id": rec.get("check_id"),
         "sender_domain": domain(mail_from), "sender_sha256": address_hash(mail_from),
         "recipient_domains": sorted({domain(r) for r in rcpt_tos if domain(r)}), "recipient_count": len(rcpt_tos),
@@ -142,6 +145,9 @@ def checked_record(rec: dict, verdict: Verdict, pack: dict, client: DecisionClie
         # Only when a flag question (`flag_if_true`) passed its cut-off: the email's route is unchanged
         # (a flagged email can be a sent one) and each flag names the queue that reviews it afterwards.
         **({"flags": rec["flags"]} if rec.get("flags") else {}),
+        # Only when the email carried a draft reference: the reference, how the email compared with its
+        # registration (unchanged, added, changed, expired, other_sender, ...) and the registration's check_id.
+        **({"registration": rec["registration"]} if rec.get("registration") else {}),
         "outcome": rec.get("outcome"), "route": rec.get("route"),
         "decided_by": {"type": "gateway"},
     }
@@ -165,7 +171,8 @@ def decision_record(event: str, hold: Held, actor: dict | str) -> dict:
 # ---------------------------------------------------------------- stores
 
 def _name(event: dict) -> str:
-    key = event.get("message_id_sha256") or "no-message-id"
+    ref = (event.get("registration") or {}).get("ref")
+    key = event.get("message_id_sha256") or (f"ref-{ref}" if ref else "no-message-id")
     stamp = event["at"].replace("-", "").replace(":", "")
     return f"{key}/{stamp}-{event['event']}-{(event.get('check_id') or '')[:8]}-{uuid.uuid4().hex[:8]}.json"
 

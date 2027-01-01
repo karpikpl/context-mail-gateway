@@ -14,6 +14,10 @@ the check and answer in the same SMTP session:
           If the write fails, 451
 - any failure in the check or the relay: 451 4.3.0. Exchange keeps the
   message queued and retries, so nothing goes out unchecked
+
+An email with a draft reference ("Ref D-...") that matches its registration
+unchanged is sent with no model call; the code checks still run. Anything
+else about a reference means the whole check (gateway/drafts.py).
 """
 from __future__ import annotations
 
@@ -34,6 +38,7 @@ from aiosmtpd.controller import Controller
 from aiosmtpd.smtp import TLSSetupException
 
 from checker.check import Checker, Verdict
+from checker.fingerprint import strip_ref
 from checker.model import ModelUnavailable
 from checker.notice import reject_line
 
@@ -41,6 +46,7 @@ from . import exo_cert, telemetry
 from .delivery import DeliveryError, GraphRelay, MockDelivery, SecretToken, SmtpRelay, key_vault_secret
 from .approved_set import source_from_env as approved_source_from_env
 from .audit import AuditWriteError, audit_from_env, checked_record
+from .drafts import drafts_from_env, resolve
 from .holds import HoldStore, HoldWriteError, MemoryHoldStore, returned_findings, store_from_env
 from .loopguard import AUDIT_HEADER
 from .notices import NoticeWriteError, service_from_env
@@ -53,8 +59,9 @@ TEMPFAIL = "451 4.3.0 Compliance check unavailable, try again later"
 class GatewayHandler:
     def __init__(self, checker: Checker, delivery, holds: HoldStore | None = None,
                  check_timeout: float = 30.0, allowed_tenant: str | None = None, notices=None,
-                 exo_cert_mode: str = "off", audit=None):
+                 exo_cert_mode: str = "off", audit=None, drafts=None):
         self.checker = checker
+        self.drafts = drafts   # registered drafts (gateway/drafts.py); None: every email is checked whole
         self.audit = audit
         self.exo_cert_mode = exo_cert_mode
         self.notices = notices
@@ -120,7 +127,7 @@ class GatewayHandler:
         check_id = str(uuid.uuid4())
         span.set(check_id=check_id)
         try:
-            verdict = await asyncio.wait_for(asyncio.to_thread(self.checker.check_message, msg),
+            verdict = await asyncio.wait_for(asyncio.to_thread(self._check, msg, envelope.mail_from, envelope.rcpt_tos),
                                              timeout=self.check_timeout)
         except (ModelUnavailable, asyncio.TimeoutError) as e:
             log.warning("check %s unavailable: %s", check_id, type(e).__name__)
@@ -135,14 +142,16 @@ class GatewayHandler:
         self.records.append(rec)
         log.info("check %s", json.dumps({k: rec[k] for k in
                                          ("check_id", "message_id", "outcome", "route", "model",
-                                          "latency_ms", "model_ms", "signals")}))
+                                          "latency_ms", "model_ms", "signals", "registration")}))
         span.set(**{k: rec[k] for k in ("outcome", "route", "model", "latency_ms", "model_ms", "signals")})
 
         # The audit record comes before any action: no record, no send, return or hold (451, Exchange retries).
         if self.audit is not None:
             try:
+                unchanged = (verdict.registration or {}).get("match") == "unchanged" and not verdict.model_called
                 event = checked_record(rec, verdict, self.checker.pack, self.checker.client,
-                                       envelope.mail_from, envelope.rcpt_tos)
+                                       envelope.mail_from, envelope.rcpt_tos,
+                                       event="registered_send" if unchanged and verdict.outcome == "send" else "checked")
                 await asyncio.to_thread(self.audit.append, event)
             except AuditWriteError as e:
                 log.warning("audit write failed for %s: %s", check_id, e)
@@ -154,6 +163,20 @@ class GatewayHandler:
         if verdict.outcome == "return":
             return await self._return(envelope, msg, verdict, rec)
         return await self._hold(envelope, msg, verdict, rec)
+
+    def _check(self, msg: EmailMessage, mail_from: str, rcpt_tos: list[str]) -> Verdict:
+        """The check, with a registered draft's answers when the email matches its registration.
+        The reference line is taken out first, so the check reads the email as it was registered."""
+        if self.drafts is None and not hasattr(self.checker, "check_extracted"):
+            return self.checker.check_message(msg)
+        ex = self.checker.extract(msg)
+        ref, ex = strip_ref(ex)
+        if ref is None:
+            return self.checker.check_extracted(ex)
+        prior, note = resolve(self.drafts, ref, ex, self.checker.pack, mail_from, rcpt_tos)
+        verdict = self.checker.check_extracted(ex, prior)
+        verdict.registration = {**note, **(verdict.registration or {})}
+        return verdict
 
     async def _send(self, envelope, msg: EmailMessage, check_id: str) -> str:
         """Relay the checked email. 250 only when Exchange took it."""
@@ -407,17 +430,18 @@ def main() -> None:
     handler = GatewayHandler(checker, delivery, store_from_env(),
                              check_timeout=float(os.environ.get("CHECK_TIMEOUT", "30")),
                              allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None, notices=notices,
-                             exo_cert_mode=exo_mode, audit=audit_from_env())
+                             exo_cert_mode=exo_mode, audit=audit_from_env(), drafts=drafts_from_env())
     ctl = Controller(handler, hostname="0.0.0.0", port=int(os.environ.get("LISTEN_PORT", "2525")),   # noqa: S104 (in a container)
                      server_hostname=os.environ.get("GATEWAY_HOSTNAME"),
                      tls_context=tls, require_starttls=tls is not None)
     ctl.start()
     log.info("listening on %s:%s, STARTTLS %s, Exchange client certificate %s, delivery %s, holds %s, model %s, pack %s, "
-             "return %s, approved text %s", ctl.hostname,
+             "return %s, approved text %s, draft registration %s", ctl.hostname,
              ctl.port, "on" if tls else "off", exo_mode if tls else "off", type(handler.delivery).__name__, type(handler.holds).__name__,
              handler.checker.client.name, handler.checker.pack.get("pack"),
              f"notice by {type(notices.sender).__name__}" if notices else "ndr",
-             "from the approved set service" if approved_source is not None else "from the pack")
+             "from the approved set service" if approved_source is not None else "from the pack",
+             type(handler.drafts).__name__ if handler.drafts is not None else "off")
     try:
         asyncio.get_event_loop().run_forever()
     except KeyboardInterrupt:

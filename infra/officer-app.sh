@@ -3,19 +3,22 @@
 #
 #   infra/officer-app.sh [--name "Compliance holds API"] [--assign-group <group object id>]...
 #                        [--assign-app <client app id>]... [--assign-appeal-group <group object id>]...
-#                        [--dry-run]
+#                        [--assign-drafts-group <group object id>]... [--dry-run]
 #
 # Creates or updates, in the tenant of the signed-in Azure CLI:
 # - an app registration with app ID URI api://<client id>, v2 tokens, the app
 #   role Holds.Review (users and applications) and the delegated scope
 #   Holds.Access, which a review screen asks for on behalf of the signed-in officer
 #   (Entra refuses a scope and a role with the same value), and the app role
-#   Holds.Appeal (users only), with which a rep appeals their own returned email;
+#   Holds.Appeal (users only), with which a rep appeals their own returned email, and the
+#   app role Drafts.Register (users only), with which a CRM registers the signed-in rep's
+#   draft before it is sent (docs/draft-registration.md);
 # - its service principal, with assignment required, so only people and apps
 #   given the role can get a token for it;
 # - role assignments for each --assign-group (the compliance officers), each
 #   --assign-app (for example a test runner) and each --assign-appeal-group (the
-#   reps who may appeal, Holds.Appeal), skipped when they exist.
+#   reps who may appeal, Holds.Appeal) and each --assign-drafts-group (the people
+#   whose CRM drafts are registered, Drafts.Register), skipped when they exist.
 # Then sets OFFICER_API_CLIENT_ID in the current azd environment, so the next
 # `azd provision` creates the officer API app.
 #
@@ -27,6 +30,7 @@ NAME="Compliance holds API"
 ASSIGN_GROUPS=()
 APPS=()
 APPEAL_GROUPS=()
+DRAFTS_GROUPS=()
 DRY=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -34,6 +38,7 @@ while [ $# -gt 0 ]; do
     --assign-group) ASSIGN_GROUPS+=("$2"); shift 2 ;;
     --assign-app) APPS+=("$2"); shift 2 ;;
     --assign-appeal-group) APPEAL_GROUPS+=("$2"); shift 2 ;;
+    --assign-drafts-group) DRAFTS_GROUPS+=("$2"); shift 2 ;;
     --dry-run) DRY=1; shift ;;
     *) echo "unknown argument $1" >&2; exit 2 ;;
   esac
@@ -42,6 +47,8 @@ done
 G=https://graph.microsoft.com/v1.0
 ROLE=Holds.Review
 APPEAL_ROLE=Holds.Appeal
+DRAFTS_ROLE=Drafts.Register
+DRAFTS_DESC='Can have their own draft checked and registered before it is sent; the gateway then sends it unchanged without asking the model again.'
 SCOPE=Holds.Access   # Entra refuses a scope and an app role with the same value
 run() { if [ "$DRY" = 1 ]; then echo "would: $*"; else "$@"; fi; }
 
@@ -51,6 +58,7 @@ count=$(echo "$app_json" | python3 -c 'import json,sys; print(len(json.load(sys.
 if [ "$count" = 0 ]; then
   role_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
   appeal_role_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
+  drafts_role_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
   scope_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
   body=$(cat <<EOF
 {"displayName": "$NAME", "signInAudience": "AzureADMyOrg",
@@ -65,7 +73,9 @@ if [ "$count" = 0 ]; then
    "description": "Can list held email, read its redacted text, release it or return it to the sender."},
   {"id": "$appeal_role_id", "value": "$APPEAL_ROLE", "isEnabled": true, "allowedMemberTypes": ["User"],
    "displayName": "Appeal a returned email",
-   "description": "Can ask for a review of their own returned email; a compliance reviewer releases it or confirms the return."}]}
+   "description": "Can ask for a review of their own returned email; a compliance reviewer releases it or confirms the return."},
+  {"id": "$drafts_role_id", "value": "$DRAFTS_ROLE", "isEnabled": true, "allowedMemberTypes": ["User"],
+   "displayName": "Register a draft before sending", "description": "$DRAFTS_DESC"}]}
 EOF
 )
   if [ "$DRY" = 1 ]; then echo "would create app registration '$NAME'"; exit 0; fi
@@ -90,6 +100,19 @@ roles.append({'id': '$appeal_role_id', 'value': '$APPEAL_ROLE', 'isEnabled': Tru
 print(json.dumps({'appRoles': roles}))")
     run az rest --method PATCH --url "$G/applications/$obj" --headers Content-Type=application/json --body "$roles" -o none
     echo "added app role $APPEAL_ROLE"
+    app_json=$(az rest --method GET --url "$G/applications?\$filter=displayName eq '$NAME'&\$select=id,appId,appRoles,api,identifierUris" -o json)
+  fi
+  drafts_role_id=$(echo "$app_json" | python3 -c "import json,sys; print(next((r['id'] for r in json.load(sys.stdin)['value'][0]['appRoles'] if r['value']=='$DRAFTS_ROLE'), ''))")
+  if [ -z "$drafts_role_id" ]; then
+    drafts_role_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
+    roles=$(echo "$app_json" | DESC="$DRAFTS_DESC" python3 -c "
+import json, os, sys
+roles = json.load(sys.stdin)['value'][0]['appRoles']
+roles.append({'id': '$drafts_role_id', 'value': '$DRAFTS_ROLE', 'isEnabled': True, 'allowedMemberTypes': ['User'],
+              'displayName': 'Register a draft before sending', 'description': os.environ['DESC']})
+print(json.dumps({'appRoles': roles}))")
+    run az rest --method PATCH --url "$G/applications/$obj" --headers Content-Type=application/json --body "$roles" -o none
+    echo "added app role $DRAFTS_ROLE"
   fi
 fi
 
@@ -141,6 +164,14 @@ for g in "${APPEAL_GROUPS[@]:-}"; do
   run az rest --method POST --url "$G/servicePrincipals/$sp/appRoleAssignedTo" --headers Content-Type=application/json \
     --body "{\"principalId\": \"$g\", \"resourceId\": \"$sp\", \"appRoleId\": \"$appeal_role_id\"}" -o none
   echo "assigned $APPEAL_ROLE to group $g"
+done
+
+for g in "${DRAFTS_GROUPS[@]:-}"; do
+  [ -z "$g" ] && continue
+  if [ "$(has "$g" "$drafts_role_id")" = True ]; then echo "group $g already has $DRAFTS_ROLE"; continue; fi
+  run az rest --method POST --url "$G/servicePrincipals/$sp/appRoleAssignedTo" --headers Content-Type=application/json \
+    --body "{\"principalId\": \"$g\", \"resourceId\": \"$sp\", \"appRoleId\": \"$drafts_role_id\"}" -o none
+  echo "assigned $DRAFTS_ROLE to group $g"
 done
 
 if command -v azd >/dev/null && [ "$DRY" = 0 ]; then

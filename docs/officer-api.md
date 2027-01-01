@@ -22,6 +22,7 @@ Every call except `GET /healthz` needs `Authorization: Bearer <Entra access toke
 | A signed-in compliance officer, through the review screen (recommended) | Delegated: the screen asks for scope `api://<officer-api-client-id>/Holds.Access` for the signed-in user (authorization code or on-behalf-of flow) | `scp` includes `Holds.Access` and `roles` includes `Holds.Review`. Assign the app role to the compliance officers' group | `{"type": "user", "oid", "upn", "name"}` from the token |
 | An app or managed identity, for example a test runner | App-only (client credentials) | `roles` includes `Holds.Review` and no `scp`. Assign the app role to the app's service principal | `{"type": "app", "oid", "app_id"}` from the token. If the body names an `officer`, it is stored as `asserted_officer`, marked as not authenticated |
 
+| A CRM registering the signed-in sender's draft before send | Delegated, scope `Holds.Access` (on-behalf-of) | `roles` includes `Drafts.Register`. Allows only `POST /api/drafts`. App-only tokens are refused | The draft's `From` must be the token's `preferred_username` or `email` |
 | A rep reading the results of their own email, or appealing a return, through a CRM | Delegated, scope `Holds.Access` for the signed-in rep (on-behalf-of) | `roles` includes `Holds.Appeal`. Assign it to the reps' groups. It allows only `GET /api/mine` and `POST /api/appeals`; `Holds.Review` allows neither | `{"type": "user", "oid", "upn", "name"}`. The token's `preferred_username` or `email` must be the email's sender |
 
 No role, or a delegated token without the scope: `403`. Entra refuses a scope and an app role with the same value, hence two names. No token, a bad one or one for another tenant: `401`. The app role `Holds.Review` allows both users and applications (`allowedMemberTypes: ["User", "Application"]`); `Holds.Appeal` allows users only, so in production an appeal always names its rep from the token. An app-only token with `Holds.Appeal` (a test runner, if the role is widened) must name the rep in `rep`; it is kept as `asserted_rep`, marked as not authenticated.
@@ -164,7 +165,7 @@ What happened to the caller's own emails, for a rep's sent-email screen. Needs `
 
 | `status` | Meaning | From |
 | --- | --- | --- |
-| `sent` | Checked and relayed to Exchange | The audit record's `checked` event, matched on `sender_sha256` |
+| `sent` | Checked and relayed to Exchange | The audit record's `checked` or `registered_send` event, matched on `sender_sha256` |
 | `held` | Waiting for a reviewer | The hold store |
 | `deciding` | A reviewer's release or return is under way | The hold store |
 | `returned` | Not sent; the rep has a notice. `returned_by`: `check` or `reviewer` | The hold store |
@@ -203,6 +204,10 @@ The gateway keeps every email it returns in notice mode in the hold store, alrea
 | `400 question_required`, `400 bad_request` | No question, or no `message_id` |
 
 An email returned with `RETURN_MODE=ndr`, or whose copy for appeal couldn't be stored (the return itself is not affected; the log says `not kept for appeal`), is `404`: the rep asks Compliance some other way.
+
+### `POST /api/drafts`
+
+A CRM checks a draft before its sender sends it and, if it would be sent, registers it. Needs `Drafts.Register` in a delegated token; the draft's `From` must be the signed-in caller. Request, responses, errors and what the gateway does with the reference on transport: [draft-registration.md](draft-registration.md).
 
 ### `GET /api/audit?message_id=...` and `GET /api/audit/{sha256}`
 

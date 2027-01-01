@@ -40,6 +40,7 @@ Related pages: [user guide](user-guide.md), [sample scenarios](scenarios.md), [e
 | Exchange admin | Creates the connectors and the rule | `azd` never touches Exchange |
 | Reviewers | The app role `Holds.Review` on the officer API's app registration (`infra/officer-app.sh --assign-group <reviewers>`), used through a review screen; or the admin command as a job in the gateway's environment | The hold store is reachable only from the gateway's VNet. The API records the reviewer from their Entra token ([officer-api.md](officer-api.md)) |
 | Review screen (for example a CRM) | Delegated permission to scope `Holds.Access` of the officer API, with admin consent | Asks for a token for the signed-in reviewer |
+| Senders whose CRM registers drafts | The app role `Drafts.Register` (`infra/officer-app.sh --assign-drafts-group <group>`), through the CRM on their behalf; `DRAFT_REGISTRATION=on` in the azd environment | The officer API runs the same check as the gateway, so it uses the same identity, model and pack ([draft-registration.md](draft-registration.md)) |
 
 ## Day-to-day
 

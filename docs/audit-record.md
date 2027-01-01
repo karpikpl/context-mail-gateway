@@ -9,13 +9,15 @@ Code: `gateway/audit.py`. Tests: `tests/test_audit.py`, and the officer API test
 | Event | Written by | When | If the write fails |
 | --- | --- | --- | --- |
 | `checked` | The gateway | After the check, before the email is sent, returned or held | The gateway answers `451` and does nothing else. Exchange keeps the email and tries again, so nothing leaves or is held without a record. A retry is checked again and writes another `checked` record with the same Message-ID hash |
+| `registered_send` | The gateway | As `checked`, for a registered draft sent unchanged: the code checks ran, the registered model answers were used and no model was called ([draft-registration.md](draft-registration.md)) | As `checked` |
+| `registered` | The officer API | After it checked a draft before send (`POST /api/drafts`), before it answers | Nothing is registered; the API answers `503` |
 | `appealed` | The officer API | After the sender's appeal of a returned email | The appeal stands; the response says `"audit": {"written": false}` and the log has an error. The appeal is also on the hold itself |
 | `released`, `returned`, `return_confirmed` | The officer API | After the reviewer's decision | The decision stands (the email may already be delivered). The response says `"audit": {"written": false}` and the log has an error. The decision is also on the hold itself |
 | `released`, `rejected` | `python gateway/admin.py release` or `reject` | After the decision | As above; the command prints `"audit": false` |
 
 ## What a record holds
 
-`checked`:
+`checked`, `registered_send` and `registered`:
 
 | Field | What |
 | --- | --- |
@@ -33,6 +35,7 @@ Code: `gateway/audit.py`. Tests: `tests/test_audit.py`, and the officer API test
 | `approved_blocks` | `matched`: the approved texts found word for word; `changed`: approved texts found edited; `withdrawn`: withdrawn claims found in the sender's own text, word for word or edited (the email is held); `set`: which approved text the check used, the pack's (`source: pack` and its hash) or a versioned store's (`sha256`, `data_version`, `checked_seconds_ago`, `reached_seconds_ago`, `fresh`; [approved-set.md](approved-set.md)). Only when the email quotes an earlier message, `quoted`: `spans`, each with its `kind` (`angle`, `wrote` or `header`) and its `start` and `end` as character positions in the checked text (the subject, then the body, with whitespace collapsed); `matched`, the approved texts found word for word only inside a quote; `near`, the approved texts a quoted sentence is close to, which is not a finding ([decision-model.md](decision-model.md#order-of-the-checks)) |
 | `reasons` | Each finding that set or affected the route: `source` (`model`, `approved`, `rules`, `signal`), `id`, `route`, `soft` |
 | `flags` | Only when a flag question (`flag_if_true`) passed its cut-off: the question, the queue that reviews the email afterwards and the score. The route is unchanged, so a flagged email can be a sent one |
+| `registration` | Only when the email carried a draft reference: `ref`, `match` (`unchanged`, `added`, `changed`, `not_found`, `expired`, `other_sender`, `other_recipient`, `other_pack`, `store_unavailable`, `not_configured`) and `registered_check_id`, the `check_id` of its `registered` record. On a `registered` record: `ref` (null when the draft wasn't sendable) and `draft_id_sha256`. `registered` records have no Message-ID; they are kept under `ref-<ref>/` ([draft-registration.md](draft-registration.md)) |
 | `outcome`, `route` | `send`, `return` or `hold`, and the queue for a hold |
 | `decided_by` | `{"type": "gateway"}` |
 

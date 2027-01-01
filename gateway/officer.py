@@ -9,13 +9,15 @@
     POST /api/holds/{id}/confirm-return {"reason": "...", "officer": "..."}   an appeal answered no
     POST /api/appeals                 {"message_id": "...", "question": "...", "rep": "..."}   Holds.Appeal
     GET  /api/mine?message_id=<id>[&message_id=<id>...]   the caller's own emails' results   Holds.Appeal
+    POST /api/drafts                  {"draft_id": "...", "mime": "<base64>"}   check and register a draft   Drafts.Register
     GET  /api/audit?message_id=<Message-ID>   or   GET /api/audit/{sha256 of the Message-ID}
     GET  /healthz
 
 Contract: docs/officer-api.md. Every call but /healthz needs an Entra access
 token for the API's app registration with the app role OFFICER_API_ROLE
 (Holds.Review), except POST /api/appeals and GET /api/mine, which need
-OFFICER_API_APPEAL_ROLE (Holds.Appeal); a delegated token must also carry the scope OFFICER_API_SCOPE
+OFFICER_API_APPEAL_ROLE (Holds.Appeal), and POST /api/drafts, which needs OFFICER_API_DRAFTS_ROLE
+(Drafts.Register) in a delegated token whose signed-in user is the draft's sender; a delegated token must also carry the scope OFFICER_API_SCOPE
 (Holds.Access). The decision maker is taken from the token: a signed-in user
 (delegated token) or an app (app-only token). An `officer` named in the body
 by an app is kept as asserted_officer and marked as not authenticated.
@@ -44,6 +46,8 @@ MAX_REASON = 1000
 HOLD_PATH = re.compile(r"^/api/holds/([0-9a-fA-F-]{36})(?:/(release|return|confirm-return))?$")
 MAX_MESSAGE_ID = 998
 MAX_MINE = 50   # Message-IDs in one GET /api/mine
+# POST /api/drafts carries a whole message (inline images included) in base64.
+MAX_DRAFT_BODY = int(os.environ.get("DRAFT_MAX_BYTES", str(4 * 1024 * 1024))) * 4 // 3 + 4096
 AUDIT_PATH = re.compile(r"^/api/audit/([0-9a-f]{64})$")
 
 
@@ -61,11 +65,11 @@ class EntraTokens:
     Returns who called, for the decision record."""
 
     def __init__(self, tenant: str, audiences: list[str], role: str = "Holds.Review", key_for=None,
-                 scope: str = "Holds.Access", appeal_role: str = "Holds.Appeal"):
+                 scope: str = "Holds.Access", appeal_role: str = "Holds.Appeal", drafts_role: str = "Drafts.Register"):
         if not tenant or not audiences:
             raise SystemExit("OFFICER_API_TENANT_ID and OFFICER_API_AUDIENCE are required")
         self.tenant, self.audiences, self.role, self.scope = tenant.lower(), audiences, role, scope
-        self.appeal_role = appeal_role
+        self.appeal_role, self.drafts_role = appeal_role, drafts_role
         self.issuers = {f"https://login.microsoftonline.com/{self.tenant}/v2.0", f"https://sts.windows.net/{self.tenant}/"}
         self._key_for = key_for or self._jwks_key
 
@@ -76,8 +80,9 @@ class EntraTokens:
                 f"https://login.microsoftonline.com/{self.tenant}/discovery/v2.0/keys", cache_keys=True, lifespan=3600)
         return self._jwks.get_signing_key_from_jwt(token).key
 
-    def actor(self, authorization: str | None, appeal: bool = False) -> dict:
-        """Who called. `appeal`: the call is a rep's appeal, which needs the appeal role, not the reviewer role."""
+    def actor(self, authorization: str | None, appeal: bool = False, drafts: bool = False) -> dict:
+        """Who called. `appeal`: the call is a rep's appeal, which needs the appeal role, not the reviewer role.
+        `drafts`: a draft registration, which needs the drafts role."""
         import jwt
         if not authorization or not authorization.lower().startswith("bearer "):
             raise AuthError(401, "unauthenticated", "A bearer token is required")
@@ -91,7 +96,7 @@ class EntraTokens:
             raise AuthError(401, "unauthenticated", "The token is from another tenant")
         roles = claims.get("roles") or []
         scopes = (claims.get("scp") or "").split()
-        need = self.appeal_role if appeal else self.role
+        need = self.drafts_role if drafts else self.appeal_role if appeal else self.role
         if need not in roles:
             raise AuthError(403, "forbidden", f"The caller does not have the {need} role")
         if scopes:   # delegated: a signed-in person, through an app that asked for the scope
@@ -107,7 +112,10 @@ class EntraTokens:
 class NoAuth:
     """Local development only."""
 
-    def actor(self, authorization, appeal: bool = False):
+    def actor(self, authorization, appeal: bool = False, drafts: bool = False):
+        # A local draft's sender is its From address.
+        if drafts:
+            return {"type": "local", "oid": "local"}
         # A local appeal names its rep in the body, as an app caller does.
         if appeal:
             return {"type": "app", "oid": "local", "app_id": "local"}
@@ -318,8 +326,10 @@ def _is_not_found(e: Exception) -> bool:
 class OfficerApi:
     """The operations, without HTTP. Each returns (status, body)."""
 
-    def __init__(self, store, delivery, notices, auth, audit=None):
+    def __init__(self, store, delivery, notices, auth, audit=None, checker=None, drafts=None):
         self.store, self.delivery, self.notices, self.auth, self.audit = store, delivery, notices, auth, audit
+        # Draft registration (gateway/drafts.py): the gateway's checker and the registration store.
+        self.checker, self.drafts = checker, drafts
 
     def _audit(self, event: str, h: Held, actor: dict, detail: dict) -> dict:
         """Append the reviewer's decision to the audit record. The decision has already happened and
@@ -361,6 +371,8 @@ class OfficerApi:
             return self.health()
         appeal = url.path == "/api/appeals"
         own = url.path == "/api/mine"
+        if url.path == "/api/drafts":
+            return self.draft(method, authorization, body)
         try:
             actor = self.auth.actor(authorization, appeal=True) if appeal or own else self.auth.actor(authorization)
         except AuthError as e:
@@ -398,6 +410,30 @@ class OfficerApi:
         if action == "release":
             return self.release(actor, hold_id, data)
         return self.return_(actor, hold_id, data, confirm=action == "confirm-return")
+
+    def draft(self, method: str, authorization: str | None, body: bytes) -> tuple[int, dict]:
+        """POST /api/drafts: check a draft before it is sent and, if it would be sent, register it.
+        Only a signed-in sender registers their own draft; an app-only token is refused."""
+        try:
+            actor = self.auth.actor(authorization, drafts=True)
+        except AuthError as e:
+            return e.status, {"error": e.code, "message": str(e)}
+        if method != "POST":
+            return 405, {"error": "bad_request", "message": "Method not allowed"}
+        if actor["type"] == "app":
+            return 403, {"error": "forbidden", "message": "A draft is registered on behalf of its signed-in sender"}
+        data = _json_object(body)
+        if data is None:
+            return 400, {"error": "bad_request", "message": "The body must be a JSON object"}
+        if self.checker is None:
+            return 503, {"error": "not_configured", "message": "Draft registration is off at this gateway (DRAFT_STORE)"}
+        from .drafts import register
+        caller = self._caller(actor, "") if actor["type"] == "user" else None
+        status, out = register(self.checker, self.drafts, data, caller, self.audit)
+        log.info("officer draft %s", json.dumps({"by": actor_label(actor) if actor["type"] != "local" else "local",
+                                                 "status": status, "outcome": out.get("outcome"),
+                                                 "registered": bool(out.get("ref"))}))
+        return status, out
 
     def health(self) -> tuple[int, dict]:
         try:
@@ -516,7 +552,7 @@ class OfficerApi:
             if self.audit is None:
                 continue
             try:
-                checked = [r for r in self.audit.find(message_hash(mid)) if r.get("event") == "checked"
+                checked = [r for r in self.audit.find(message_hash(mid)) if r.get("event") in ("checked", "registered_send")
                            and r.get("sender_sha256") in hashes]
             except Exception as e:   # the hold store answered; a missing audit read only leaves sent emails out
                 log.warning("audit read for mine failed: %s", type(e).__name__)
@@ -584,7 +620,7 @@ def make_handler(api: OfficerApi):
 
         def _run(self, method):
             n = int(self.headers.get("Content-Length") or 0)
-            if n > MAX_BODY:
+            if n > (MAX_DRAFT_BODY if urlparse(self.path).path == "/api/drafts" else MAX_BODY):
                 status, body = 400, {"error": "bad_request", "message": "Body too large"}
             else:
                 raw = self.rfile.read(n) if n else b""
@@ -627,7 +663,8 @@ def api_from_env() -> OfficerApi:
                            [a.strip() for a in os.environ.get("OFFICER_API_AUDIENCE", "").split(",") if a.strip()],
                            os.environ.get("OFFICER_API_ROLE", "Holds.Review"),
                            scope=os.environ.get("OFFICER_API_SCOPE", "Holds.Access"),
-                           appeal_role=os.environ.get("OFFICER_API_APPEAL_ROLE", "Holds.Appeal"))
+                           appeal_role=os.environ.get("OFFICER_API_APPEAL_ROLE", "Holds.Appeal"),
+                           drafts_role=os.environ.get("OFFICER_API_DRAFTS_ROLE", "Drafts.Register"))
     if not os.environ.get("DELIVERY"):
         raise SystemExit("the officer API needs DELIVERY (smtp, or mock to test); use the gateway's settings")
     cert, key, _ = _cert_files()
@@ -637,7 +674,22 @@ def api_from_env() -> OfficerApi:
     except Exception as e:   # the API still works; reasons fall back to the stored words
         log.warning("pack not loaded for reason titles: %s", type(e).__name__)
     from .audit import audit_from_env
-    return OfficerApi(store_from_env(), build_delivery(cert, key), notice_store_from_env(), auth, audit_from_env())
+    from .drafts import drafts_from_env
+    drafts = drafts_from_env()
+    checker = None
+    if drafts is not None:
+        # The gateway's check, with the same settings (PACK, MODEL, approved set), for POST /api/drafts.
+        from checker.check import Checker
+
+        from .approved_set import source_from_env as approved_source_from_env
+        checker = Checker()
+        source = approved_source_from_env()
+        if source is not None:
+            source.refresh()
+            source.start()
+            checker.approved_source = source
+    return OfficerApi(store_from_env(), build_delivery(cert, key), notice_store_from_env(), auth, audit_from_env(),
+                      checker=checker, drafts=drafts)
 
 
 def main() -> None:

@@ -11,6 +11,11 @@
 6. Decision model: probabilities per question. An email longer than the
    model can read is asked in overlapping pieces.
 7. Routing in code: strictest route wins.
+
+A registered draft (gateway/drafts.py) comes with a `Prior`. Steps 1 to 5 run as always, on the
+whole email. Step 6 changes: unchanged since registration, the registered answers are reused and
+no model is called; with sentences only added, the model judges the added sentences and reads the
+rest as context; any other change, the whole email as usual.
 """
 from __future__ import annotations
 
@@ -27,6 +32,7 @@ import yaml
 
 from . import approved, redact, rules
 from .extract import Extracted, extract
+from .fingerprint import sentence_hashes
 from .model import DecisionClient, ModelUnavailable, ask_with_meta, client_from_env
 from .normalise import TEXT_DEFENCES, english_ratio, reveal, sentences
 from .routing import Reason, final_route, model_flags, model_reasons, outcome, strictest, urgency
@@ -78,6 +84,11 @@ def event_date(text: str) -> str:
     m = _EVENT_DATE.search(text or "")
     return m.group(1).lower() if m else ""
 
+
+# Added to the reading guide when the model judges only what a sender added to a registered draft.
+CHECKED_GUIDE = ("context_checked_text is the rest of the rep's email, already checked before it was sent: "
+                 "context only, never judge it; judge rep_own_words, the sentences the rep added.")
+_CHECKED_SEP = "\n\u241eCHECKED\u241e\n"
 
 CONTEXT_NOTE = "context only, do not judge"
 PREVIOUS_CHARS = int(os.environ.get("PREVIOUS_CHARS", "1500"))
@@ -196,12 +207,18 @@ class Verdict:
     # and the first date or day the sender's own words name.
     urgency: str = ""
     event_date: str = ""
+    # A registered draft: its reference and how the email compared with it ("unchanged", "added",
+    # "changed"). None: no registration was used.
+    registration: dict | None = None
+    # The sender's own words the model would judge, before redaction: what a registration hashes
+    # by sentence (checker/fingerprint.py). Not part of the check record.
+    own_text: str = field(default="", repr=False)
 
     def record(self) -> dict:
         """What the check record keeps: IDs, routes and scores. Never email text."""
         d = asdict(self)
-        d.pop("review_text", None)
-        d.pop("model_state", None)
+        for k in ("review_text", "model_state", "own_text"):
+            d.pop(k, None)
         return d
 
     def rep_reasons(self) -> list[Reason]:
@@ -210,6 +227,20 @@ class Verdict:
 
     def rep_notice(self) -> str:
         return "; ".join(r.flagged or r.text for r in self.rep_reasons()) or self.route
+
+
+@dataclass
+class Prior:
+    """A registered draft's check, for the same draft on its way out (gateway/drafts.py).
+
+    mode "unchanged": the content fingerprint matches, so the registered answers stand for the
+    model's. mode "added": the content differs; `sentences` are the registered sentence hashes
+    (salted with `salt`), so the check can find what the sender added."""
+    mode: str
+    ref: str = ""
+    answers: dict = field(default_factory=dict)
+    sentences: frozenset[str] = frozenset()
+    salt: str = ""
 
 
 class ApprovedSetStale(ModelUnavailable):
@@ -246,11 +277,17 @@ class Checker:
 
     # -- entry points
 
-    def check_message(self, msg: EmailMessage) -> Verdict:
+    def check_message(self, msg: EmailMessage, prior: Prior | None = None) -> Verdict:
         """Check a whole MIME message. Raises model.ModelUnavailable; the caller must not send."""
-        ex = extract(msg, visible_html="visible_html" in self.defences,
-                     read_attachments="attachments" in self.defences)
-        return self._check(ex)
+        return self._check(self.extract(msg), prior)
+
+    def extract(self, msg: EmailMessage) -> Extracted:
+        return extract(msg, visible_html="visible_html" in self.defences,
+                       read_attachments="attachments" in self.defences)
+
+    def check_extracted(self, ex: Extracted, prior: Prior | None = None) -> Verdict:
+        """Check an email already extracted (a registered draft's reference line taken out)."""
+        return self._check(ex, prior)
 
     def check(self, subject: str, body: str) -> Verdict:
         """Check plain text. Raises model.ModelUnavailable; the caller must not send."""
@@ -324,15 +361,19 @@ class Checker:
             return _MARK.sub(lambda m: approved.marker(m.group(1), *info.get(m.group(1), ("", ""))), text)
 
         own, _, quoted_text = redacted.partition(_QUOTE_SEP.strip("\n"))
-        own = rich(own.strip())
+        own, _, checked = own.partition(_CHECKED_SEP.strip("\n"))
+        own, checked = rich(own.strip()), rich(checked.strip())
         previous = previous_message(rich(quoted_text.strip()), self.pack.get("context_messages") == "all")
         medicines = self._medicines(ap, blocks, ex)
-        review = own + (f"\n\nPrevious message (context only):\n{previous}" if previous else "")
+        review = own + (f"\n\nAlready checked when it was registered (context only):\n{checked}" if checked else "") + \
+            (f"\n\nPrevious message (context only):\n{previous}" if previous else "")
+        guide = " ".join(str(self.pack.get("state_guide") or STATE_GUIDE).split()) + (f" {CHECKED_GUIDE}" if checked else "")
 
         def state(text: str) -> str:
-            d: dict = {"how_to_read": " ".join(str(self.pack.get("state_guide") or STATE_GUIDE).split()),
-                       "recipient": self.pack.get("recipient", "external"),
+            d: dict = {"how_to_read": guide, "recipient": self.pack.get("recipient", "external"),
                        "medicines": medicines, "rep_own_words": text}
+            if checked:
+                d["context_checked_text"] = checked
             if previous:
                 d["context_previous_message"] = previous
             return json.dumps(d, ensure_ascii=False)
@@ -357,11 +398,24 @@ class Checker:
                 out[drug] = what
         return out
 
-    def _redact(self, ap: approved.ApprovedResult, state: str) -> str:
+    def _redact(self, ap: approved.ApprovedResult, state: str, checked: str = "") -> str:
         if not self.structured:
             return redact.redact(state)[0]
-        joined = ap.own_text + (_QUOTE_SEP + ap.quoted_text if ap.quoted_text else "")
+        joined = ap.own_text + (_CHECKED_SEP + checked if checked else "") + \
+            (_QUOTE_SEP + ap.quoted_text if ap.quoted_text else "")
         return redact.redact(joined)[0]
+
+    def _added_only(self, own: str, prior: Prior) -> tuple[str, str] | None:
+        """(the sentences the sender added, the registered rest) when the registered sentences are all
+        still there and at least one was added. None otherwise: the whole email is judged."""
+        sents = sentences(own)
+        hashes = sentence_hashes(own, prior.salt)
+        if len(sents) != len(hashes) or not prior.sentences or prior.sentences - set(hashes):
+            return None
+        added = [s for s, h in zip(sents, hashes, strict=True) if h not in prior.sentences]
+        if not added:
+            return None   # same sentences, yet a different email: order, subject, a link or a file changed
+        return " ".join(added), " ".join(s for s, h in zip(sents, hashes, strict=True) if h in prior.sentences)
 
     def _blocks(self) -> tuple[list[approved.Block], list[approved.Withdrawn], dict | None]:
         """The approved blocks and withdrawn texts for this check: the live set's when there is one (the
@@ -386,7 +440,7 @@ class Checker:
         _review, pieces = self._model_state(ap, self._redact(ap, state), blocks, ex)
         return pieces[0] if len(pieces) == 1 else "\n".join(pieces), mapping, signals
 
-    def _check(self, ex: Extracted) -> Verdict:
+    def _check(self, ex: Extracted, prior: Prior | None = None) -> Verdict:
         t0 = time.monotonic()
         d = self.defences
         reasons: list[Reason] = []
@@ -481,12 +535,31 @@ class Checker:
                                            "write in English, or ask Compliance to review the translation"))
         reasons += stage0
 
-        review_text, pieces = self._model_state(ap, self._redact(ap, state), blocks, ex)
+        whole_own = ap.own_text if self.structured else state
+        registration = None
+        checked = ""
+        if prior is not None:
+            registration = {"ref": prior.ref, "match": prior.mode}
+            if prior.mode == "added":
+                split = self._added_only(ap.own_text, prior) if self.structured else None
+                if split is None:
+                    registration["match"] = "changed"
+                else:
+                    ap.own_text, checked = split
+        review_text, pieces = self._model_state(ap, self._redact(ap, state, checked), blocks, ex)
         v = Verdict(outcome="send", route="send", approved_ids=ap.exact, signals=signals, approved_set=ap.source, quoted=ap.quoted,
                     withdrawn_ids=[h.block_id for h in ap.withdrawn],
                     pack=self.pack.get("pack", ""), pack_version=str(self.pack.get("version", "")),
-                    review_text=review_text, model_state=pieces[0] if len(pieces) == 1 else "\n".join(pieces))
-        if not stage0:
+                    review_text=review_text, model_state=pieces[0] if len(pieces) == 1 else "\n".join(pieces),
+                    registration=registration, own_text=whole_own)
+        if not stage0 and registration is not None and registration["match"] == "unchanged":
+            # The model's answers for this exact content, from the registration check under the same pack.
+            # The code checks above ran again, so a claim withdrawn since registration still holds it.
+            reasons += model_reasons(self.pack, prior.answers)
+            v.answers = dict(prior.answers)
+            v.flags = model_flags(self.pack, v.answers)
+            v.urgency = urgency(self.pack, v.answers)
+        elif not stage0:
             m0 = time.monotonic()
             chunks = pieces
             usage: dict = {}
@@ -509,7 +582,7 @@ class Checker:
             v.urgency = urgency(self.pack, v.answers)
             v.model_ms = int((time.monotonic() - m0) * 1000)
         if self.structured:
-            v.event_date = event_date(ap.own_text)
+            v.event_date = event_date(whole_own)
             if any(r.route == self.pack.get("safety_route") for r in reasons):
                 v.urgency = "safety"
 

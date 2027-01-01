@@ -72,6 +72,7 @@ The whole design in five sentences:
 - [`listener_tls`](../gateway/server.py#L317): builds the TLS context or stops the process.
 - [`_cert_files`](../gateway/server.py#L275) and [`_watch_certificate`](../gateway/server.py#L295): load the certificate from Key Vault and restart when a new version appears.
 - [`build_delivery`](../gateway/server.py#L351) and [`main`](../gateway/server.py#L379): wire the parts from environment variables.
+- [`GatewayHandler._check`](../gateway/server.py#L167): takes a draft reference line ("Ref D-...") out of the email and, when the draft is registered, asks [`drafts.resolve`](../gateway/drafts.py#L231) how the email compares with its registration ([draft-registration.md](draft-registration.md)).
 
 **Design choices.**
 
@@ -92,6 +93,7 @@ The whole design in five sentences:
 | Return notice not stored | [except NoticeWriteError](../gateway/server.py#L147) | `451` |
 | Hold not stored | [except HoldWriteError](../gateway/server.py#L159) | `451` |
 | Mail from another tenant | [tenant check](../gateway/server.py#L98) | `550` |
+| Draft registration store unreadable, or the reference doesn't hold | [`drafts.resolve`](../gateway/drafts.py#L231) | The whole check, as for an email with no reference |
 | No certificate could be loaded | [`listener_tls`](../gateway/server.py#L317) | The process exits; Exchange queues |
 
 One failure is deliberately not fatal: if the optional "held for review" notice can't be stored, the hold itself is already stored, so the gateway still answers `250` ([hold notice](../gateway/server.py#L169)).
@@ -121,6 +123,7 @@ One failure is deliberately not fatal: if the optional "held for review" notice 
 - [Stage 0](../checker/check.py#L200): pack rules, injection rules and the signals (hidden text, unreadable attachment, remote image, encoding trick, another language).
 - [The model call](../checker/check.py#L244): only when stage 0 found nothing.
 - [`Checker._chunks`](../checker/check.py#L271): splits an email only when it is longer than the model can read (60,000 characters), with one sentence of overlap.
+- [`Prior`](../checker/check.py#L233) and [the registered answers](../checker/check.py#L555): a registered draft unchanged since registration reuses its model answers after the code checks; [`_added_only`](../checker/check.py#L408) finds the sentences a sender added to one ([draft-registration.md](draft-registration.md)).
 - [`load_pack`](../checker/check.py#L54): a pack by name, folder, frozen YAML file or `oci://` reference.
 - [`Verdict.record`](../checker/check.py#L114): the check record. It drops `review_text`, so it never holds email text.
 
@@ -493,6 +496,9 @@ Every setting is an environment variable. In Azure, [`infra/modules/gateway.bice
 | `AUDIT_BLOB_URL` | `HOLD_BLOB_URL` | Blob endpoint for the audit container | Default |
 | `AUDIT_CONTAINER` | `audit` | Container name; Bicep gives it an immutability policy | Default, and lock the policy |
 | `AUDIT_DIR` | `audit` | Folder for the file store | Unused |
+| `DRAFT_STORE` | `off` | Registered drafts: `off`, `azure`, `file` or `memory` ([draft-registration.md](draft-registration.md)) | `azure` with `draftRegistration=on`, else `off` |
+| `DRAFT_BLOB_URL`, `DRAFT_CONTAINER`, `DRAFT_DIR` | `HOLD_BLOB_URL`, `drafts`, `drafts` | Where registrations are kept | Defaults |
+| `DRAFT_TTL_DAYS`, `DRAFT_MAX_BYTES` | `14`, `4194304` | How long a registration is valid; the largest draft `POST /api/drafts` takes | Defaults |
 
 ### Return leg and notices
 
@@ -516,6 +522,7 @@ Every setting is an environment variable. In Azure, [`infra/modules/gateway.bice
 | `OFFICER_API_AUTH` | `entra` | `off` gives a fixed local reviewer; refused with `HOLD_STORE=azure` | `entra` |
 | `OFFICER_API_TENANT_ID`, `OFFICER_API_AUDIENCE` | none, required | The tenant and the API's app registration that tokens must be for | Set |
 | `OFFICER_API_ROLE`, `OFFICER_API_SCOPE`, `OFFICER_API_APPEAL_ROLE` | `Holds.Review`, `Holds.Access`, `Holds.Appeal` | The app role a reviewer needs, the scope a user token needs, and the app role a rep needs to appeal | Defaults |
+| `OFFICER_API_DRAFTS_ROLE` | `Drafts.Register` | The app role a sender needs to register a draft (`POST /api/drafts`) | Default |
 | `OFFICER_API_PORT` | `8080` | Port the API listens on | `8080` |
 
 The officer API also needs `DELIVERY` set, and reads the store, relay, notice and certificate settings above. The eval scripts read their own variables (`EVAL_*`, `LOAD_*`, `SMOKE_TLS_NAME`); each script's docstring lists them. Operator view of the same settings: [`docs/operator-guide.md`](../docs/operator-guide.md#L16).
