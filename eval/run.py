@@ -93,8 +93,14 @@ def pct(values: list[float], q: float) -> float | None:
     return round(v[lo] + (v[hi] - v[lo]) * (k - lo), 1)
 
 
+def price_key(kind: str) -> str:
+    """`chat-<deployment>` when prices.yaml lists that deployment, else the kind."""
+    key = f"{kind}-{os.environ.get('CHAT_DEPLOYMENT', '')}"
+    return key if kind == "chat" and key in PRICES else kind
+
+
 def cost_per_1000(kind: str, usages: list[dict], n_emails: int) -> float | None:
-    p = PRICES.get(kind)
+    p = PRICES.get(price_key(kind))
     if not p or not usages or not n_emails:
         return None
     total = 0.0
@@ -237,6 +243,7 @@ def main() -> None:
     ap.add_argument("--data", type=Path, help="a jsonl file; default is the pack's emails.jsonl")
     ap.add_argument("--save", action="store_true", help="write a result file to eval/results/")
     ap.add_argument("--json-line", action="store_true", help="print the summary as one JSON line (for container logs)")
+    ap.add_argument("--tag", default="", help="added to the result file name, e.g. run1")
     a = ap.parse_args()
     kind = {"foundry": "decision"}.get(a.model, a.model)
 
@@ -255,7 +262,9 @@ def main() -> None:
         stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H%MZ")
         label = Path(a.pack).stem if a.pack.endswith(".yaml") else a.pack
         data = f"-{a.data.stem}" if a.data and a.data.stem != "emails" else ""
-        out = ROOT / "eval" / "results" / f"{stamp}-{label}{data}-{kind}.json"
+        dep = f"-{os.environ['CHAT_DEPLOYMENT']}" if kind == "chat" and os.environ.get("CHAT_DEPLOYMENT") else ""
+        tag = f"-{a.tag}" if a.tag else ""
+        out = ROOT / "eval" / "results" / f"{stamp}-{label}{data}-{kind}{dep}{tag}.json"
         model_name = next((p.get("model") for p in preds if p.get("model")), kind)
         out.write_text(json.dumps({"run_at": stamp, "pack": a.pack, "kind": kind, "model": model_name,
                                    "reasoning_effort": os.environ.get("CHAT_REASONING_EFFORT") if kind == "chat" else None,

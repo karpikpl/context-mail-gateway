@@ -18,3 +18,17 @@ openai-decisions:
   input: 0.11
   cached_input: 0.011
   output: 0.55
+# Other chat deployments, for the model comparison (eval/compare_models.sh). Same source, read 2027-01-02.
+# run.py uses chat-<CHAT_DEPLOYMENT> when it is listed here, else `chat`.
+chat-gpt-6-sol:
+  model: gpt-6-sol, Data Zone Standard, short context
+  meter: 6-sol ShortCo Inp / Opt / Cd Inp Std DZ 1M Tokens
+  input: 2.2
+  cached_input: 0.22
+  output: 11.0
+chat-eval-gpt-5-nano:
+  model: gpt-5-nano (2025-08-07), Data Zone Standard
+  meter: GPT 5 Nano Inpt / outpt / cchd Inpt DZone 1M Tokens
+  input: 0.055
+  cached_input: 0.0055
+  output: 0.44
