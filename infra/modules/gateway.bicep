@@ -48,6 +48,14 @@ param natPublicIpName string = 'pip-cmg-nat'
 @description('true: a CanNotDelete lock on the storage account that holds held mail and the audit record. Remove the lock before azd down.')
 @allowed([ 'true', 'false' ])
 param storageDeleteLock string = 'true'
+@description('Optional (docs/agent-identity.md). Client ID of the check\'s Entra agent identity. With agentBlueprintId, the gateway calls Foundry as that agent through the Auth SDK sidecar. Empty: as the app\'s managed identity.')
+param checkAgentId string = ''
+@description('With checkAgentId: a short name for the agent in telemetry.')
+param checkAgentName string = 'check-agent'
+@description('With checkAgentId: client ID of the agent identity blueprint that the app\'s managed identity is federated to.')
+param agentBlueprintId string = ''
+@description('With checkAgentId: the Microsoft Entra SDK for Agent ID (Auth SDK sidecar) image.')
+param agentSidecarImage string = 'mcr.microsoft.com/entra-sdk/auth-sidecar:1.1.3-azurelinux3.0-distroless'
 
 param vnetPrefix string = '10.40.0.0/16'
 param appSubnetPrefix string = '10.40.0.0/23'
@@ -80,6 +88,17 @@ resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' 
   tags: tags
 }
 
+// The officer API's own identity. It never shares the gateway's: with an agent identity
+// (docs/agent-identity.md) the gateway's identity is the blueprint's credential, and the officer
+// API must not be able to act as the check's agent. Its roles are below, each next to the gateway's.
+var officerOn = !empty(officerApiClientId)
+resource officerIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = if (officerOn) {
+  name: 'id-cmg-officer'
+  location: location
+  tags: tags
+}
+var officerPrincipalId = officerOn ? officerIdentity!.properties.principalId : ''
+
 // Traces, metrics and logs from both apps (gateway/telemetry.py, docs/observability.md), stored in
 // the same workspace. Local authentication is off: the apps ingest with their identity, which has
 // Monitoring Metrics Publisher on this resource only.
@@ -101,6 +120,16 @@ resource appInsightsPublisher 'Microsoft.Authorization/roleAssignments@2022-04-0
   name: guid(appInsights.id, identity.id, monitoringMetricsPublisher)
   properties: {
     principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', monitoringMetricsPublisher)
+  }
+}
+
+resource officerAppInsightsPublisher 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (officerOn) {
+  scope: appInsights
+  name: guid(appInsights.id, 'id-cmg-officer', monitoringMetricsPublisher)
+  properties: {
+    principalId: officerPrincipalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', monitoringMetricsPublisher)
   }
@@ -180,6 +209,7 @@ module eventsOut 'events.bicep' = if (events == 'on') {
     tags: tags
     suffix: suffix
     gatewayPrincipalId: identity.properties.principalId
+    officerPrincipalId: officerPrincipalId
     endpointSubnetId: vnet.properties.subnets[1].id
     vaultDnsZoneId: dns[0].id
     vnetId: vnet.id
@@ -202,6 +232,16 @@ resource registryPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(registry.id, identity.id, acrPull)
   properties: {
     principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPull)
+  }
+}
+
+resource officerRegistryPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (officerOn) {
+  scope: registry
+  name: guid(registry.id, 'id-cmg-officer', acrPull)
+  properties: {
+    principalId: officerPrincipalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPull)
   }
@@ -254,6 +294,19 @@ resource vaultSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' =
   name: guid(vault.id, identity.id, kvSecretsUser)
   properties: {
     principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', kvSecretsUser)
+  }
+}
+
+// The officer API reads this vault only for what a release needs: the self-signed certificate (no
+// certificate of your own) or the approval token (Graph relay). Your own certificate: main.bicep.
+var officerNeedsVault = officerOn && (!(!empty(certificateVaultId) && !empty(certificateSecretName)) || relayTransport == 'graph')
+resource officerVaultSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (officerNeedsVault) {
+  scope: vault
+  name: guid(vault.id, 'id-cmg-officer', kvSecretsUser)
+  properties: {
+    principalId: officerPrincipalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', kvSecretsUser)
   }
@@ -400,6 +453,28 @@ resource holdsTableRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
+// The officer API lists, releases and returns held mail, writes reviewer decisions to the audit
+// record, writes notices for the gateway's notice worker, and registers drafts: the same store.
+resource officerBlobRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (officerOn) {
+  scope: storage
+  name: guid(storage.id, 'id-cmg-officer', blobDataContributor)
+  properties: {
+    principalId: officerPrincipalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', blobDataContributor)
+  }
+}
+
+resource officerTableRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (officerOn) {
+  scope: storage
+  name: guid(storage.id, 'id-cmg-officer', tableDataContributor)
+  properties: {
+    principalId: officerPrincipalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', tableDataContributor)
+  }
+}
+
 // ------------------------------------------------------------ Container Apps
 
 resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
@@ -484,7 +559,6 @@ resource approvedSetEndpointDns 'Microsoft.Network/privateEndpoints/privateDnsZo
 var settings = concat([
   { name: 'LISTEN_PORT', value: '2525' }
   { name: 'GATEWAY_HOSTNAME', value: hostName }
-  { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
   { name: 'MODEL', value: 'decision' }
   { name: 'FOUNDRY_ENDPOINT', value: foundryEndpoint }
   { name: 'DECISION_DEPLOYMENT', value: decisionDeployment }
@@ -521,6 +595,37 @@ var settings = concat([
   { name: 'ASPNETCORE_HTTP_PORTS', value: '2525' }
 ] : [])
 
+// The check as its own agent identity (docs/agent-identity.md): the Auth SDK sidecar in the same
+// replica, on 127.0.0.1:5000 only, signed in as the blueprint with this app's managed identity (the
+// blueprint's federated credential; no secret). It hands the gateway an app-only header for the one
+// agent, for Foundry only; every other sidecar endpoint keeps overrides off.
+var agentOn = !empty(checkAgentId) && !empty(agentBlueprintId)
+var agentSettings = agentOn ? [
+  { name: 'AGENT_ID_SIDECAR_URL', value: 'http://127.0.0.1:5000' }
+  { name: 'CHECK_AGENT_ID', value: checkAgentId }
+  { name: 'CHECK_AGENT_NAME', value: checkAgentName }
+] : []
+var sidecar = {
+  name: 'entra-sidecar'
+  image: agentSidecarImage
+  env: [
+    { name: 'ASPNETCORE_URLS', value: 'http://127.0.0.1:5000' }
+    { name: 'AzureAd__Instance', value: environment().authentication.loginEndpoint }
+    { name: 'AzureAd__TenantId', value: subscription().tenantId }
+    { name: 'AzureAd__ClientId', value: agentBlueprintId }
+    { name: 'AzureAd__ClientCredentials__0__SourceType', value: 'SignedAssertionFromManagedIdentity' }
+    { name: 'AzureAd__ClientCredentials__0__ManagedIdentityClientId', value: identity.properties.clientId }
+    { name: 'DownstreamApis__foundry__BaseUrl', value: foundryEndpoint }
+    { name: 'DownstreamApis__foundry__Scopes__0', value: 'https://cognitiveservices.azure.com/.default' }
+    { name: 'DownstreamApis__foundry__RequestAppToken', value: 'true' }
+    { name: 'Sidecar__AllowOverrides__GetAuthorizationHeaderUnauthenticated', value: 'true' }
+    { name: 'Sidecar__AllowOverrides__GetAuthorizationHeader', value: 'false' }
+    { name: 'Sidecar__AllowOverrides__CallDownstreamApi', value: 'false' }
+    { name: 'Sidecar__AllowOverrides__CallDownstreamApiUnauthenticated', value: 'false' }
+  ]
+  resources: { cpu: json('0.25'), memory: '0.5Gi' }
+}
+
 resource app 'Microsoft.App/containerApps@2024-03-01' = {
   name: appName
   location: location
@@ -551,11 +656,14 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
       registries: [ { server: registry.properties.loginServer, identity: identity.id } ]
     }
     template: {
-      containers: [
+      containers: concat([
         {
           name: 'gateway'
           image: usePlaceholder ? placeholderImage : gatewayImage
-          env: concat(settings, [ { name: 'OTEL_SERVICE_NAME', value: appName } ])
+          env: concat(settings, [
+            { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
+            { name: 'OTEL_SERVICE_NAME', value: appName }
+          ], usePlaceholder ? [] : agentSettings)
           probes: [
             { type: 'Startup', tcpSocket: { port: 2525 }, periodSeconds: 2, failureThreshold: 60 }
             { type: 'Liveness', tcpSocket: { port: 2525 }, periodSeconds: 10 }
@@ -563,7 +671,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           ]
           resources: { cpu: json('1.0'), memory: '2Gi' }
         }
-      ]
+      ], agentOn && !usePlaceholder ? [ sidecar ] : [])
       scale: { minReplicas: 1, maxReplicas: 2 }
     }
   }
@@ -572,11 +680,11 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
 
 // ------------------------------------------------------------ officer API
 
-// The review screen's API over the same hold store. Same image, settings and
-// identity as the gateway, on the same Dedicated profile: a release relays to
-// Exchange, so it must leave by the fixed egress IP like approved mail.
-var officerOn = !empty(officerApiClientId)
+// The review screen's API over the same hold store. Same image and settings as
+// the gateway, its own identity (id-cmg-officer), on the same Dedicated profile: a
+// release relays to Exchange, so it must leave by the fixed egress IP like approved mail.
 var officerSettings = concat(settings, [
+  { name: 'AZURE_CLIENT_ID', value: officerOn ? officerIdentity!.properties.clientId : '' }
   { name: 'OFFICER_API_PORT', value: '8080' }
   { name: 'OFFICER_API_TENANT_ID', value: empty(officerApiTenantId) ? subscription().tenantId : officerApiTenantId }
   { name: 'OFFICER_API_AUDIENCE', value: 'api://${officerApiClientId},${officerApiClientId}' }
@@ -589,7 +697,7 @@ resource officer 'Microsoft.App/containerApps@2024-03-01' = if (officerOn) {
   tags: union(tags, { 'azd-service-name': 'officer' })
   identity: {
     type: 'UserAssigned'
-    userAssignedIdentities: { '${identity.id}': {} }
+    userAssignedIdentities: { '${officerIdentity.id}': {} }
   }
   properties: {
     environmentId: env.id
@@ -602,7 +710,7 @@ resource officer 'Microsoft.App/containerApps@2024-03-01' = if (officerOn) {
         targetPort: 8080
         allowInsecure: false
       }
-      registries: [ { server: registry.properties.loginServer, identity: identity.id } ]
+      registries: [ { server: registry.properties.loginServer, identity: officerIdentity.id } ]
     }
     template: {
       containers: [
@@ -626,7 +734,7 @@ resource officer 'Microsoft.App/containerApps@2024-03-01' = if (officerOn) {
       scale: { minReplicas: 1, maxReplicas: 1 }
     }
   }
-  dependsOn: [ app ]
+  dependsOn: [ app, officerRegistryPull, officerAppInsightsPublisher, officerVaultSecretsUser, officerBlobRole, officerTableRole ]
 }
 
 output appName string = app.name
@@ -648,3 +756,5 @@ output holdBlobUrl string = storage.properties.primaryEndpoints.blob
 output environmentName string = env.name
 output smtpHostname string = hostName
 output identityClientId string = identity.properties.clientId
+output officerIdentityPrincipalId string = officerPrincipalId
+output officerIdentityClientId string = officerOn ? officerIdentity!.properties.clientId : ''

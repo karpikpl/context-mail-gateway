@@ -5,12 +5,15 @@
 //   with its identity (Storage Queue Data Message Sender on the events queue only).
 // - A Key Vault Premium vault with one oct-HSM 256-bit key, for sign and verify (HS256) only. The key
 //   never leaves the vault. The gateway may sign with it (Key Vault Crypto User on that key only).
+// - The officer API's own identity, when given: the same two roles as the gateway.
 // - The CRM's identity, when given: Message Processor on the events queue, Message Sender on the poison
 //   queue, Crypto User on the key. The CRM makes its own private endpoints into its network.
 param location string
 param tags object
 param suffix string
 param gatewayPrincipalId string
+@description('Optional. The officer API identity\'s principal ID: it sends events for reviewer decisions. Empty: no officer API')
+param officerPrincipalId string = ''
 @description('Subnet for the private endpoints')
 param endpointSubnetId string
 @description('The gateway network\'s privatelink.vaultcore.azure.net zone')
@@ -137,6 +140,20 @@ resource gatewaySigns 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   scope: key
   name: guid(key.id, gatewayPrincipalId, cryptoUser)
   properties: { principalId: gatewayPrincipalId, principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', cryptoUser) }
+}
+
+resource officerSends 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(officerPrincipalId)) {
+  scope: eventsQueue
+  name: guid(eventsQueue.id, 'id-cmg-officer', queueSender)
+  properties: { principalId: officerPrincipalId, principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', queueSender) }
+}
+
+resource officerSigns 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(officerPrincipalId)) {
+  scope: key
+  name: guid(key.id, 'id-cmg-officer', cryptoUser)
+  properties: { principalId: officerPrincipalId, principalType: 'ServicePrincipal'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', cryptoUser) }
 }
 

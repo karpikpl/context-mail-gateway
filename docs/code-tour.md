@@ -479,6 +479,8 @@ Every setting is an environment variable. In Azure, [`infra/modules/gateway.bice
 | `FOUNDRY_ENDPOINT` | none, required | The Foundry resource's endpoint | Set |
 | `DECISION_DEPLOYMENT` | none, required for `decision` | The decision model's deployment name | Set |
 | `MODEL_TIMEOUT` | `20` (`60` for chat and Decisions API) | Seconds per model call, including waits for rate limits | `20` |
+| `AGENT_ID_SIDECAR_URL`, `CHECK_AGENT_ID` | none | Both set: the model clients call Foundry as the check's own Entra agent identity, with a token from the Auth SDK sidecar on loopback ([agent-identity.md](agent-identity.md)). Neither: the app's credential. One without the other stops the start | Both, or neither |
+| `CHECK_AGENT_NAME`, `AGENT_ID_TIMEOUT` | `check-agent`, `5` | The agent's name on the `agent_token` span; seconds to wait for the sidecar | Defaults |
 | `CHAT_DEPLOYMENT`, `CHAT_REASONING_EFFORT`, `OPENAI_DECISIONS_ENDPOINT`, `OPENAI_DECISIONS_DEPLOYMENT` | none | The comparison models in the eval | Unset |
 | `PACK` | `pharma` | A pack name, a folder, or `oci://<registry>/<repository>:<tag>` | Your pack, pinned: `oci://...@sha256:<digest>` |
 | `DEFENCES` | `all` | Which defences run; a list or `none` is for the adversarial eval | `all` |

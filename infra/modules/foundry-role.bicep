@@ -1,4 +1,4 @@
-// Cognitive Services User for the gateway's identity on the Foundry resource
+// Cognitive Services User for one principal (the gateway, the check's agent or the officer API) on the Foundry resource
 // that hosts the decision model. Scoped to that one resource.
 param accountName string
 param principalId string

@@ -35,6 +35,10 @@
     "officerImage": { "value": "${SERVICE_OFFICER_IMAGE_NAME=}" },
     "draftRegistration": { "value": "${DRAFT_REGISTRATION=off}" },
     "events": { "value": "${EVENTS=off}" },
-    "eventsConsumerPrincipalId": { "value": "${EVENTS_CONSUMER_PRINCIPAL_ID=}" }
+    "eventsConsumerPrincipalId": { "value": "${EVENTS_CONSUMER_PRINCIPAL_ID=}" },
+    "checkAgentId": { "value": "${CHECK_AGENT_ID=}" },
+    "checkAgentPrincipalId": { "value": "${CHECK_AGENT_PRINCIPAL_ID=}" },
+    "agentBlueprintId": { "value": "${AGENT_BLUEPRINT_ID=}" },
+    "checkAgentName": { "value": "${CHECK_AGENT_NAME=check-agent}" }
   }
 }

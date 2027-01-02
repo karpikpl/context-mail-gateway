@@ -8,12 +8,14 @@
 //   gateway, with a Dedicated D4 workload profile. In tests, Consumption and an
 //   environment that got its NAT gateway later both gave changing source IPs;
 // - the gateway app with external TCP ingress on port 25;
-// - a user-assigned identity for the app, used for the registry, Key Vault,
-//   storage and Foundry. No keys anywhere;
+// - a user-assigned identity for the gateway, used for the registry, Key Vault,
+//   storage and Foundry, and another for the officer API. No keys anywhere;
+// - optionally, the check as its own Entra agent identity (docs/agent-identity.md):
+//   the Auth SDK sidecar in the gateway app, and the Foundry role on the agent;
 // - Key Vault for the SMTP certificate, storage for held mail (blob and table),
 //   a container registry and Log Analytics.
-// And outside it: Cognitive Services User for the app's identity on the
-// existing Foundry resource that hosts the decision model.
+// And outside it: Cognitive Services User on the existing Foundry resource that
+// hosts the decision model, for the gateway's identity or the check's agent.
 
 targetScope = 'subscription'
 
@@ -101,6 +103,15 @@ param events string = 'off'
 @description('With events on: the CRM identity\'s principal ID, which may read the queue and use the key. Empty: none.')
 param eventsConsumerPrincipalId string = ''
 
+@description('Optional (docs/agent-identity.md). Client ID of the check\'s Entra agent identity: with the two below, the gateway calls Foundry as that agent through the Auth SDK sidecar, and the role on Foundry goes to the agent, not the gateway\'s identity. Empty: the gateway\'s managed identity.')
+param checkAgentId string = ''
+@description('With checkAgentId: the agent identity\'s object ID, for its role on the Foundry resource.')
+param checkAgentPrincipalId string = ''
+@description('With checkAgentId: client ID of the agent identity blueprint federated to the gateway\'s managed identity.')
+param agentBlueprintId string = ''
+@description('With checkAgentId: a short name for the agent in telemetry.')
+param checkAgentName string = 'check-agent'
+
 @description('How a returned email reaches the rep: notice (a branded email from NOTICE_FROM) or ndr (550 and an Exchange bounce)')
 @allowed([ 'notice', 'ndr' ])
 param returnMode string = 'notice'
@@ -158,8 +169,15 @@ module gateway 'modules/gateway.bicep' = {
     draftRegistration: draftRegistration
     events: events
     eventsConsumerPrincipalId: eventsConsumerPrincipalId
+    checkAgentId: agentOn ? checkAgentId : ''
+    checkAgentName: checkAgentName
+    agentBlueprintId: agentOn ? agentBlueprintId : ''
   }
 }
+
+// The check as its own agent identity needs all three values; with any missing, the gateway's identity calls Foundry.
+var agentOn = !empty(checkAgentId) && !empty(checkAgentPrincipalId) && !empty(agentBlueprintId)
+var officerOn = !empty(officerApiClientId)
 
 var byoCert = !empty(certificateVaultId) && !empty(certificateSecretName)
 
@@ -176,6 +194,18 @@ module approvedSetAccess 'modules/approved-set-access.bicep' = if (approvedSetSt
   }
 }
 
+// The officer API checks registered drafts with the same approved set.
+module officerApprovedSetAccess 'modules/approved-set-access.bicep' = if (approvedSetStore && officerOn && draftRegistration == 'on') {
+  scope: resourceGroup(approvedSetStore ? split(approvedSetStorageId, '/')[2] : subscription().subscriptionId,
+                       approvedSetStore ? split(approvedSetStorageId, '/')[4] : resourceGroupName)
+  name: 'officer-approved-set-access-${uniqueString(rg.id)}'
+  params: {
+    storageName: approvedSetStore ? last(split(approvedSetStorageId, '/')) : 'none'
+    containerName: approvedSetContainer
+    principalId: gateway.outputs.officerIdentityPrincipalId
+  }
+}
+
 module certAccess 'modules/cert-access.bicep' = if (byoCert) {
   scope: resourceGroup(byoCert ? split(certificateVaultId, '/')[2] : subscription().subscriptionId,
                        byoCert ? split(certificateVaultId, '/')[4] : resourceGroupName)
@@ -184,6 +214,18 @@ module certAccess 'modules/cert-access.bicep' = if (byoCert) {
     vaultName: byoCert ? last(split(certificateVaultId, '/')) : 'none'
     secretName: certificateSecretName
     principalId: gateway.outputs.identityPrincipalId
+  }
+}
+
+// A release relays with the same certificate as the client certificate.
+module officerCertAccess 'modules/cert-access.bicep' = if (byoCert && officerOn) {
+  scope: resourceGroup(byoCert ? split(certificateVaultId, '/')[2] : subscription().subscriptionId,
+                       byoCert ? split(certificateVaultId, '/')[4] : resourceGroupName)
+  name: 'officer-cert-access-${uniqueString(rg.id)}'
+  params: {
+    vaultName: byoCert ? last(split(certificateVaultId, '/')) : 'none'
+    secretName: certificateSecretName
+    principalId: gateway.outputs.officerIdentityPrincipalId
   }
 }
 
@@ -213,12 +255,25 @@ module foundryAlert 'modules/foundry-alert.bicep' = if (alertsOn) {
   }
 }
 
+// Who calls the decision model: the check's agent identity when set (docs/agent-identity.md), else
+// the gateway's managed identity. Never both: the gateway's identity is then only the blueprint's
+// credential and can't call Foundry as itself.
 module foundryRole 'modules/foundry-role.bicep' = {
   scope: resourceGroup(foundryResourceGroup)
   name: 'foundry-role-${uniqueString(rg.id)}'
   params: {
     accountName: foundry.name
-    principalId: gateway.outputs.identityPrincipalId
+    principalId: agentOn ? checkAgentPrincipalId : gateway.outputs.identityPrincipalId
+  }
+}
+
+// The officer API checks registered drafts (POST /api/drafts) with the model, as itself.
+module officerFoundryRole 'modules/foundry-role.bicep' = if (officerOn && draftRegistration == 'on') {
+  scope: resourceGroup(foundryResourceGroup)
+  name: 'officer-foundry-role-${uniqueString(rg.id)}'
+  params: {
+    accountName: foundry.name
+    principalId: gateway.outputs.officerIdentityPrincipalId
   }
 }
 
@@ -236,6 +291,9 @@ output CERT_IS_BYO bool = byoCert
 output SMTP_HOSTNAME_IN_USE string = gateway.outputs.smtpHostname
 output GATEWAY_IDENTITY_CLIENT_ID string = gateway.outputs.identityClientId
 output GATEWAY_IDENTITY_PRINCIPAL_ID string = gateway.outputs.identityPrincipalId
+output OFFICER_IDENTITY_PRINCIPAL_ID string = gateway.outputs.officerIdentityPrincipalId
+@description('true when the check calls Foundry as its own agent identity (docs/agent-identity.md)')
+output CHECK_AGENT_ON bool = agentOn
 output HOLD_BLOB_URL string = gateway.outputs.holdBlobUrl
 output WORKLOAD_PROFILE string = 'dedicated'
 output CONTAINER_ENV_NAME string = gateway.outputs.environmentName

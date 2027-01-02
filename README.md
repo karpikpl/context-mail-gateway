@@ -105,7 +105,7 @@ Each row has a test: `tests/test_gateway.py`, `tests/test_fail_closed.py`, `test
 | [Azure Developer CLI](https://aka.ms/azd) (`azd`) and Azure CLI, signed in | `azd up`; the postprovision hook uses `az` |
 | Docker | `azd` builds the gateway image locally |
 | A public CA certificate for `<gateway-host>`, a name that is an accepted domain in the tenant, as a Key Vault secret | Exchange validates it on the way out and identifies the gateway by it on the way back |
-| A Foundry resource with a Microsoft-Decision-1.1 deployment | The gateway's identity gets Cognitive Services User on it |
+| A Foundry resource with a Microsoft-Decision-1.1 deployment | The gateway's identity gets Cognitive Services User on it; or, optionally, the check's own Entra agent identity does ([docs/agent-identity.md](docs/agent-identity.md)) |
 | Quota for one Dedicated D4 Container Apps node in the region | The fixed egress IP needs a Dedicated profile |
 | A subscription type that allows outbound TCP 25 | The return leg sends to Exchange Online on 25. Most subscription types block it ([docs/exchange-setup.md](docs/exchange-setup.md#port-25)) |
 | An Exchange admin, later | Connectors and the transport rule are set separately, never by `azd` (and, only for Graph notices, `Mail.Send` scoped to one mailbox; only for the Graph relay, `Mail.Send` scoped to the field group and a header exception on the rule) |
@@ -283,6 +283,7 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 | [docs/audit-record.md](docs/audit-record.md) | The audit record of every checked email and every reviewer decision: what it holds, an example, where it is kept, how to read it |
 | [docs/exchange-setup.md](docs/exchange-setup.md) | Connectors, the transport rule, the loop guard, port 25, common pitfalls |
 | [docs/exchange-handoff.md](docs/exchange-handoff.md) | What a deployment hands to the Exchange administrator: values to collect, what to set, the smoke test, scale commands, cost |
+| [docs/agent-identity.md](docs/agent-identity.md) | Optional: the check calls Foundry as its own Entra agent identity, through the Auth SDK sidecar |
 | [docs/observability.md](docs/observability.md) | Traces, metrics and logs: every span and metric name, what is never sent, KQL for the alerts and the common questions |
 | [docs/high-availability.md](docs/high-availability.md) | Two-region blueprint: Traffic Manager on TCP 25, NAT IP per region, shared hold store, RTO and RPO |
 | [infra/README.md](infra/README.md) | What each infrastructure file makes |

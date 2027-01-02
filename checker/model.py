@@ -14,7 +14,9 @@ A yes or no question comes back as {"true": p, "false": 1 - p}.
   eval run without any model. Its answers mean nothing about any model.
 
 Both Foundry clients are keyless: the token comes from an Azure credential
-and is cached until shortly before it expires. Each thread keeps one HTTPS
+(the app's managed identity, or the check's own agent identity through the
+Auth SDK sidecar: checker/agent_identity.py) and is cached until shortly
+before it expires. Each thread keeps one HTTPS
 connection open, so a check pays for DNS and TLS once, not per email.
 """
 from __future__ import annotations
@@ -485,14 +487,19 @@ def client_from_env(kind: str | None = None) -> DecisionClient:
     if kind == "mock":
         return MockDecisionClient()
     timeout = _timeout(DECISION_TIMEOUT)
+    # The check's own agent identity when AGENT_ID_SIDECAR_URL and CHECK_AGENT_ID are set
+    # (checker/agent_identity.py); else the app's credential.
+    from .agent_identity import credential_from_env
+    credential = credential_from_env() if kind in ("foundry", "decision", "chat", "openai-decisions") else None
     if kind in ("foundry", "decision"):
-        return FoundryDecisionClient(os.environ["FOUNDRY_ENDPOINT"], os.environ["DECISION_DEPLOYMENT"], timeout)
+        return FoundryDecisionClient(os.environ["FOUNDRY_ENDPOINT"], os.environ["DECISION_DEPLOYMENT"], timeout,
+                                     credential=credential)
     if kind == "chat":
         return FoundryChatClient(os.environ["FOUNDRY_ENDPOINT"], os.environ["CHAT_DEPLOYMENT"],
-                                 _timeout(CHAT_TIMEOUT),
+                                 _timeout(CHAT_TIMEOUT), credential=credential,
                                  reasoning_effort=os.environ.get("CHAT_REASONING_EFFORT") or None)
     if kind == "openai-decisions":
         return FoundryOpenAIDecisionsClient(os.environ.get("OPENAI_DECISIONS_ENDPOINT") or os.environ["FOUNDRY_ENDPOINT"],
                                             os.environ.get("OPENAI_DECISIONS_DEPLOYMENT", "gpt-6-luna"),
-                                            _timeout(CHAT_TIMEOUT))
+                                            _timeout(CHAT_TIMEOUT), credential=credential)
     raise SystemExit(f"MODEL must be mock, decision (or foundry), chat or openai-decisions, not {kind!r}")

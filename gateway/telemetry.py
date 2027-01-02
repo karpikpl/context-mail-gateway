@@ -224,8 +224,9 @@ def _setup(exporter, metric_reader, log_exporter, service) -> bool:
         _log_handler = _LogBridge(logger_provider)
         logging.getLogger().addHandler(_log_handler)
     _tracer = tracer_provider.get_tracer(name)
-    from checker import model
+    from checker import agent_identity, model
     model.trace_call = model_call
+    agent_identity.trace_token = agent_token
     log.info("telemetry on: service %s", name)
     return True
 
@@ -242,8 +243,9 @@ def shutdown() -> None:
     _providers.clear()
     _instruments.clear()
     _tracer = _log_handler = None
-    from checker import model
+    from checker import agent_identity, model
     model.trace_call = None
+    agent_identity.trace_token = None
 
 
 # ---------------------------------------------------------------- metrics
@@ -438,6 +440,15 @@ def model_call(step: str, url: str, body: dict | None = None):
         finally:
             record("gateway.model.duration", (time.monotonic() - t0) * 1000, operation=op,
                    model=deployment, status_code=h.facts.get("status_code", 0))
+
+
+def agent_token(api: str, agent_id: str, agent_name: str):
+    """One span per token the check asks the Auth SDK sidecar for (checker/agent_identity.py): which
+    agent, for which API, and the outcome. Never the token."""
+    return _span(f"agent_token {api}", "CLIENT", {
+        "gen_ai.agent.id": agent_id if _ok_value(agent_id) else None,
+        "gen_ai.agent.name": agent_name if _ok_value(agent_name) else None,
+        PREFIX + "api": api, PREFIX + "token_source": "entra_sidecar"})
 
 
 @contextlib.contextmanager

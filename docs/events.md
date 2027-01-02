@@ -4,7 +4,7 @@ A CRM that keeps a record of its users' email with customers can ask the gateway
 
 The gateway writes each event to an Azure Storage queue. The CRM reads the queue. No app holds a key or a connection string, and the gateway never calls the CRM:
 
-- the gateway and the officer API write with their managed identity (Storage Queue Data Message Sender on the events queue);
+- the gateway and the officer API write, each with its own managed identity (Storage Queue Data Message Sender on the events queue);
 - the CRM reads with its own (Storage Queue Data Message Processor on the events queue, Message Sender on the poison queue);
 - the storage account has shared-key access and public network access off. Each side reaches it through a private endpoint in its own network.
 

@@ -11,7 +11,8 @@ Status: contract. The server is `gateway/officer.py`; it runs as a second contai
 | Process | `python -m gateway.officer`, same image and settings as the gateway (hold store, delivery, certificate, notices) |
 | Host | A second container app, `cmg-officer`, in the gateway's Container Apps environment, on the same Dedicated profile. Release relays to Exchange, so it must leave by the gateway's fixed egress IP, like approved mail |
 | Ingress | HTTPS, external, target port 8080. Base URL: `azd env get-value OFFICER_API_URL` |
-| Hold store | The same blob container and table as the gateway (private endpoints), read and written with the gateway's managed identity |
+| Identity | Its own user-assigned managed identity, `id-cmg-officer`, not the gateway's. Its roles: pull from the registry; the hold store's blob and table data; the events queue and the fingerprint key (events on); the certificate secret (a release relays with it); the approved set and the decision model (draft registration on); publishing telemetry. It can't act as the check's agent identity ([agent-identity.md](agent-identity.md)) |
+| Hold store | The same blob container and table as the gateway (private endpoints), read and written with the officer API's own managed identity |
 
 ## Who may call it
 

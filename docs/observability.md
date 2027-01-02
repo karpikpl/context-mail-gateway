@@ -40,6 +40,7 @@ One trace per email. The SMTP session has no incoming trace context, so each ema
 | `check` | Internal | gateway | The check itself; the model call and the draft lookup are its children |
 | `draft lookup` | Internal | gateway | `gateway.match`: how a draft reference matched its registration |
 | `decide <deployment>`, `chat <deployment>` | Client (dependency) | both | `gen_ai.operation.name`, `gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.response.model`, token counts, `http.response.status_code`, `gateway.step`, `gateway.rate_limit_retries`, `error.type` |
+| `agent_token foundry` | Client | gateway | Only with the check's agent identity ([agent-identity.md](agent-identity.md)): one per token the Auth SDK sidecar gives, a child of the model call that needed it. `gen_ai.agent.id`, `gen_ai.agent.name`, `gateway.api`, `gateway.token_source`, `http.response.status_code`, `error.type`. Never the token |
 | `audit write` | Internal | gateway | Fails the email with `451` when it fails |
 | `relay` | Client | gateway | `gateway.transport` (`SmtpRelay`, `GraphRelay`) |
 | `hold write`, `notice write` | Internal | gateway | |
