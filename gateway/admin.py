@@ -13,8 +13,7 @@ needs a reason. Redaction is pattern based: other names, and identifiers in
 other formats, get through.
 
 Uses the same settings as the gateway (HOLD_STORE, HOLD_BLOB_URL, and for
-release DELIVERY with RELAY_HOST and the certificate, or with
-RELAY_TRANSPORT=graph and APPROVED_TOKEN_SECRET_URI). Release refuses to run
+release DELIVERY with RELAY_HOST and the certificate). Release refuses to run
 without DELIVERY: unset, it would hand the message to the mock and mark the
 hold released with nothing sent. In Azure the hold store is
 reachable only from inside the VNet, so run it as a Container Apps job in the

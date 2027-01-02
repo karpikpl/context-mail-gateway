@@ -35,7 +35,6 @@ These are stated in the README and repeated here so a reviewer finds them in one
 - **Whoever can write the approved set's container decides what counts as approved text.** Give write access to the publishing system's identity only ([docs/approved-set.md](docs/approved-set.md#security)).
 - **The officer API has no network restriction of its own.** It is an external HTTPS endpoint protected by Entra tokens. Put it behind your own network controls if your policy asks for that.
 - **Logs name the reviewer.** Officer decisions are logged with the signed-in user's name, because a decision record needs it. Treat the Log Analytics workspace as holding personal data.
-- **The Graph relay uses a shared secret header.** With `RELAY_TRANSPORT=graph`, approved mail carries a header whose value is a Key Vault secret. Rotate it, and switch back to `smtp` when the certificate connector is enabled.
 - **Dependencies** are pinned with hashes in `uv.lock`; the container base images are pinned by tag, not by digest. Dependabot proposes updates for both and for the GitHub Actions.
 - **The model is a hosted service.** Check its data handling and abuse-monitoring terms before sending it real email, even redacted.
 

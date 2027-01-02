@@ -115,51 +115,6 @@ Tested 27 to 28 Dec 2026 in a test tenant, with rules that only stamped headers:
 | Does `SenderIpRanges` see the IP of a server sending on 25? | Yes. Mail sent on 25 from a NAT gateway's IP matched, 2 of 2 |
 | Alternative: a first rule that strips the header unless the IP is the gateway's | Also worked. Later rules saw the stripped message. Kept as a fallback |
 
-## Approved mail over Graph (`RELAY_TRANSPORT=graph`)
-
-A stopgap for one situation: **the relay's IP has no reputation and the certificate-based inbound connector isn't enabled yet.** Until Exchange recognises the gateway on the return leg, every approved message relayed on 25 is refused (`550 5.7.1 ... blocked using Spamhaus` in the test tenant), so nothing approved is delivered. With `RELAY_TRANSPORT=graph` the gateway submits approved mail through Microsoft Graph instead. Switch back to `smtp` (the default) once the inbound connector is enabled.
-
-**What it does.** For each message the check sends, and for each hold an officer releases, the gateway calls `POST /users/{sender}/sendMail` as the envelope sender, with its managed identity, with the original MIME base64-encoded and `Content-Type: text/plain`. It adds one header, `X-CMG-Approved: <token>`. The token is the Key Vault secret `cmg-approved-token` in the gateway's own vault (`APPROVED_TOKEN_SECRET_URI`, set by `azd provision`), read with the identity's existing Key Vault Secrets User role, re-read every 5 minutes (`APPROVED_TOKEN_TTL`) and never logged or put in the app's settings.
-
-**What the Exchange administrator sets** (not this repo):
-
-| Piece | Setting |
-| --- | --- |
-| Permission | `Application Mail.Send` for the gateway identity through Exchange RBAC for Applications, with a management scope holding only `<field-group>` (for example `New-ManagementScope -RecipientRestrictionFilter "MemberOfGroup -eq '<group DN>'"`). Nothing in Entra ID, as for the notice mailbox |
-| Routing rule | A second exception on the routing rule: header `X-CMG-Approved` matches `^<token>$`. Graph submissions don't come from the egress IP, so the IP exception doesn't match them |
-| Strip rule, recommended | A rule after the routing rule that removes `X-CMG-Approved` (`-RemoveHeader X-CMG-Approved`), so the token doesn't travel to recipients |
-
-**Headers.** The body is sent byte for byte. The header block is the original's, minus the headers below, plus `X-CMG-Approved` and a `Bcc` for envelope recipients that To and Cc don't name (Graph reads recipients from the headers; Exchange handed the gateway the recipients in the envelope). Everything else stays, including From, To, Cc, Subject, Date, Thread-Index and Thread-Topic, In-Reply-To, References, the Content headers and `X-Gateway-Check`.
-
-| Dropped | Why |
-| --- | --- |
-| `X-MS-Exchange-*` (Organization, CrossTenant, Transport and the rest) | Exchange's state from the first pass: authentication, tenant identity, spam confidence, routing marks. In a new submission they would claim state that submission doesn't have; Exchange stamps them again |
-| Other `X-MS-*`: `X-MS-Office365-Filtering-*`, `X-MS-Has-Attach`, `X-MS-TNEF-Correlator`, `X-MS-PublicTrafficType`, `X-MS-TrafficTypeDiagnostic` | First-pass stamps; restamped |
-| `X-Microsoft-Antispam*`, `X-Forefront-Antispam-Report*`, `X-EOP*` | Spam and attribution verdicts from the first pass |
-| `Received`, `Return-Path`, `Received-SPF`, `Authentication-Results`, `X-Originating-IP` | Trace and authentication results of the first hop. A new submission gets its own |
-| `ARC-*`, `DKIM-Signature` | Seals and signatures over the first pass. Exchange signs the new message on the way out |
-| `Bcc` | Rebuilt from the envelope |
-| `X-CMG-Approved` | Any copy that came in. Only the gateway sets it |
-
-`Message-ID` is kept. If Graph answers `400` with it, the gateway tries once more without it and logs `retried_without_message_id`. Each submission logs `relay graph {...}` with the status, Graph's `request-id`, the names of the dropped headers and the recipient counts; never the token or an address.
-
-**Errors.** `202` means sent. Anything else (`400`, `401`, `403`, `413`, `429`, `5xx`), a network error, or no token is a delivery failure: in the SMTP session the gateway answers `451` and Exchange keeps the message queued and retries, as with the SMTP relay; on release the hold stays pending and the release can be run again. A `403` usually means the sender is outside the `Mail.Send` scope.
-
-**Trade-offs.**
-
-- **The message is re-submitted, not relayed.** Exchange treats it as a new message from the sender's mailbox: it runs the transport rules and DLP again, and the transport headers and timestamps are new.
-- **A copy lands in the sender's Sent Items.** A MIME `sendMail` always saves one, so the rep sees the email twice there: Outlook's original and the gateway's submission.
-- **The header is a shared secret, and it must be rotated.** Anyone who has the value can send a message past the gateway; this is why the IP is the loop guard for `smtp` ([above](#the-loop-guard-has-to-be-the-ip-not-the-header)). The value can be read where the header survives: in recipients' copies unless the strip rule removes it, and possibly in the Sent Items copy. To rotate: make the rule's pattern accept the old and the new value, write the new value to `cmg-approved-token`, wait 5 minutes, then remove the old value from the pattern.
-- **It isn't the documented add-on pattern.** Microsoft documents the certificate-based inbound connector for this ([Learn](https://learn.microsoft.com/exchange/mail-flow-best-practices/use-connectors-to-configure-mail-flow/integrate-office-365-with-an-email-add-on-service)). Graph is a workaround with a wider permission (`Mail.Send` as every member of the field group) and a weaker loop guard.
-- **Recipients.** In To or Cc but not in the envelope, for example an internal recipient Exchange delivered directly, a recipient gets the message again; the log counts them (`header_only_recipients`). The kept Message-ID may let Exchange drop the duplicate.
-- **Size.** Graph limits a `sendMail` request to 4 MB, and base64 adds a third, so a message over about 3 MB gets `413` and stays queued or held.
-- **Send on behalf.** The submission is made as the envelope sender. A message whose From is another mailbox needs that permission too, or Graph answers `403`.
-
-```bash
-azd env set RELAY_TRANSPORT graph     # back to smtp when the inbound connector is enabled
-azd provision
-```
-
 ## The gateway needs a fixed egress IP
 
 The loop guard only works if the gateway's own mail always comes from the same address. On Azure Container Apps that took more than one try.
@@ -205,7 +160,7 @@ The outbound connector is the only intended client, and three checks stand betwe
 | A self-signed certificate on the gateway | The outbound connector's domain validation fails, and the inbound connector has no accepted-domain name to trust | A public CA certificate for a name that is an accepted domain (`CERT_VAULT_ID`, `CERT_SECRET_NAME`) |
 | `-SenderIPAddresses` on the inbound connector | Not the documented pattern for an add-on service; Microsoft allows only a unique certificate domain there | Certificate only; keep the IP for the transport rule's loop guard |
 | No inbound connector Exchange recognises on the return leg | Exchange treats the gateway as an anonymous sender and checks the Azure IP's reputation. In the test tenant, relayed mail and SMTP notices got `550 5.7.1 Service unavailable, Client host [<GATEWAY_EGRESS_IP>] blocked using Spamhaus ... AS(1440)` | The certificate-based inbound connector (may need Microsoft Support to enable). Until then, the test tenant used an IP-based OnPremises inbound connector for `<GATEWAY_EGRESS_IP>` |
-| Expecting the inbound connector to work as soon as it's created | An OnPremises inbound connector can be created disabled | Plan for a Microsoft Support request with a business justification. Meanwhile, approved mail can go through Graph (`RELAY_TRANSPORT=graph`, [above](#approved-mail-over-graph-relay_transportgraph)) |
+| Expecting the inbound connector to work as soon as it's created | An OnPremises inbound connector can be created disabled | Plan for a Microsoft Support request with a business justification. Meanwhile approved mail gets `451` and waits in Exchange's queue |
 | A first Container Apps environment that won't provision a TCP listener | `Failed to provision revision` with no detail, three times | Try a fresh environment with Azure Monitor logs before debugging the app |
 
 ## What passed in the test tenant

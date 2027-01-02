@@ -281,16 +281,15 @@ A company's own pack usually can't live in a public image. [`packsource.fetch`](
 
 ### 2.13 `gateway/delivery.py`: the return leg
 
-**What and why.** Where checked mail goes next. [`SmtpRelay.deliver`](../gateway/delivery.py#L54) sends it back to Exchange on port 25 with STARTTLS, presenting the gateway's certificate, which is what the inbound connector checks. [`GraphRelay`](../gateway/delivery.py#L209) is a stopgap that submits it through Microsoft Graph as the original sender. [`MockDelivery`](../gateway/delivery.py#L37) keeps messages in a list for tests.
+**What and why.** Where checked mail goes next. [`SmtpRelay.deliver`](../gateway/delivery.py#L64) sends it back to Exchange on port 25 with STARTTLS, presenting the gateway's certificate, which is what the inbound connector checks. [`MockDelivery`](../gateway/delivery.py#L37) keeps messages in a list for tests.
 
 **Design choices.**
 
 - The relay host is one fixed setting (`RELAY_HOST`), never an address taken from the message, so the gateway can't be used as an open relay.
-- The Graph path exists because a new cloud IP has no reputation and Exchange may refuse it until the certificate connector is enabled. It carries a shared-secret header (`X-CMG-Approved`) that the rule excepts, and [`prepare_for_graph`](../gateway/delivery.py#L141) drops first-pass transport headers. It is documented as a stopgap, with its trade-offs.
 
-**Failure behaviour.** Anything but success raises [`DeliveryError`](../gateway/delivery.py#L22). During a check that means `451`. During a release it means the hold goes back to pending. With no approval token at all, the Graph relay fails closed ([`SecretToken`](../gateway/delivery.py#L204)).
+**Failure behaviour.** Anything but success raises [`DeliveryError`](../gateway/delivery.py#L17). During a check that means `451`. During a release it means the hold goes back to pending.
 
-**Tests.** `tests/test_graph_relay.py`, `tests/test_gateway.py` (`test_relay_down_is_a_temporary_failure`).
+**Tests.** `tests/test_gateway.py` (`test_relay_down_is_a_temporary_failure`).
 
 ### 2.14 `gateway/notices.py`, `checker/notice.py` and `checker/explain.py`: telling the sender
 
@@ -510,11 +509,9 @@ Every setting is an environment variable. In Azure, [`infra/modules/gateway.bice
 | Variable | Default | Effect | Production |
 | --- | --- | --- | --- |
 | `DELIVERY` | `mock` | `mock` keeps sent mail in memory; anything else relays | `smtp` |
-| `RELAY_TRANSPORT` | `smtp` | `smtp` (port 25 with the certificate) or `graph` (stopgap) | `smtp` |
 | `RELAY_HOST` | none, required for `smtp` | The one host mail is relayed to: the tenant's `mail.protection.outlook.com` name | Set |
 | `RELAY_PORT` | `25` | Port on the relay host | `25` |
 | `RELAY_STARTTLS` | `on` | `off` only for a local catch-all mailbox | `on` |
-| `APPROVED_TOKEN_SECRET_URI`, `APPROVED_TOKEN_TTL` | none, `300` | The shared-secret header value for the Graph relay, and how long it is cached | Only with `graph`; rotate it |
 | `RETURN_MODE` | `notice` | `notice`: store and email the sender. `ndr`: answer `550` with the reason | `notice` |
 | `NOTICE_FROM` | none | The compliance address notices come from. Unset: returns fall back to `550` | Set |
 | `NOTICE_TRANSPORT` | `smtp` | `smtp` (the relay) or `graph` (as the `NOTICE_FROM` mailbox) | `smtp` once the relay is recognised |

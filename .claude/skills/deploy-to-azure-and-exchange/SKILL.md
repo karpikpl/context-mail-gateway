@@ -51,7 +51,7 @@ Two roles are involved. An Azure role runs `azd`. An Exchange administrator runs
    ./infra/exchange/3-transport-rule.ps1     -Group <field-group> -GatewayIp <gateway-egress-ip>   # starts in audit mode
    ```
 
-   Then enable the two connectors. Enabling the inbound connector can need Microsoft Support. Until it is enabled, Exchange may refuse the return leg for a new IP; the documented stopgaps are `NOTICE_TRANSPORT=graph` (with `infra/exchange/4-notice-mailbox.ps1`) and `RELAY_TRANSPORT=graph` (`docs/exchange-setup.md`).
+   Then enable the two connectors. Enabling the inbound connector can need Microsoft Support. Until it is enabled, Exchange may refuse the return leg for a new IP; for notices the documented stopgap is `NOTICE_TRANSPORT=graph` (with `infra/exchange/4-notice-mailbox.ps1`); approved mail waits in Exchange's queue (`451`).
 
 5. Start with one test mailbox in `<field-group>`. With the rule in audit mode, send one external email and confirm in message trace that the rule matched. Then switch the rule to enforce (`Set-TransportRule -Identity "Field mail to compliance gateway" -Mode Enforce`) and send three emails: a clean one, one with an edited approved block, one with an offer of value.
 
@@ -74,7 +74,7 @@ To remove: `./infra/exchange/remove-all.ps1` first (so no mail is routed to a ga
 ## Never
 
 - Never run `azd up`, `azd down` or any Exchange script unless a person asked for exactly that. Never run them from CI.
-- Never add a header exception such as "X-Gateway-Check exists" to the transport rule. A sender can set headers; the exception is the gateway's egress IP only. (The Graph relay's secret header is the one documented exception, and it is a stopgap.)
+- Never add a header exception such as "X-Gateway-Check exists" to the transport rule. A sender can set headers; the exception is the gateway's egress IP only.
 - Never create the rule without `-RuleErrorAction Defer`. The default lets mail out unchecked when the rule fails.
 - Never add `-SenderIPAddresses` to the inbound connector. It is identified by the certificate.
 - Never leave `ALLOWED_TENANT_ID` unset, and never set `TLS_MODE=off`, `MODEL=mock`, `DELIVERY=mock` or `AUDIT_STORE=off` in a deployment.

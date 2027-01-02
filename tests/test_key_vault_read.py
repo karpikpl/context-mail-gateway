@@ -31,12 +31,6 @@ def vault(monkeypatch):
     return calls
 
 
-def test_the_approval_token_is_read_with_the_identity_and_trimmed(vault):
-    from gateway.delivery import SecretToken
-    assert SecretToken("https://vault.example/secrets/x/")() == "s3cret"
-    assert vault == [("https://vault.example/secrets/x?api-version=7.4", {"Authorization": "Bearer tok"}, 15)]
-
-
 def test_the_certificate_read_returns_the_pem_and_its_version(vault, monkeypatch):
     from gateway import server
     monkeypatch.setattr(server, "secret_to_pem", lambda value, content_type: f"pem:{value.strip()}:{content_type}")

@@ -18,7 +18,6 @@ param smtpHostname string = ''
 param returnMode string = 'notice'
 param noticeFrom string = ''
 param noticeTransport string = 'smtp'
-param relayTransport string = 'smtp'
 param allowedSmtpSourceRanges array = []
 param exoClientCert string = 'log'
 @description('Days an audit record can\'t be changed or deleted. Created unlocked, which still blocks changes and deletes but can be shortened or removed; lock it once tested. Locking can\'t be undone, and the storage account then can\'t be deleted until the last record expires.')
@@ -300,8 +299,8 @@ resource vaultSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' =
 }
 
 // The officer API reads this vault only for what a release needs: the self-signed certificate (no
-// certificate of your own) or the approval token (Graph relay). Your own certificate: main.bicep.
-var officerNeedsVault = officerOn && (!(!empty(certificateVaultId) && !empty(certificateSecretName)) || relayTransport == 'graph')
+// certificate of your own). Your own certificate: main.bicep.
+var officerNeedsVault = officerOn && !(!empty(certificateVaultId) && !empty(certificateSecretName))
 resource officerVaultSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (officerNeedsVault) {
   scope: vault
   name: guid(vault.id, 'id-cmg-officer', kvSecretsUser)
@@ -572,10 +571,6 @@ var settings = concat([
   { name: 'RETURN_MODE', value: returnMode }
   { name: 'NOTICE_FROM', value: noticeFrom }
   { name: 'NOTICE_TRANSPORT', value: noticeTransport }
-  { name: 'RELAY_TRANSPORT', value: relayTransport }
-  // Graph relay only: the X-CMG-Approved value, read with the app's identity
-  // (Key Vault Secrets User on this vault), never in the app's settings.
-  { name: 'APPROVED_TOKEN_SECRET_URI', value: '${vault.properties.vaultUri}secrets/cmg-approved-token' }
   { name: 'EXO_CLIENT_CERT', value: exoClientCert }
   // Telemetry is on because this is set (TELEMETRY=off turns it off). Not a secret: local auth is off.
   { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsights.properties.ConnectionString }

@@ -42,7 +42,7 @@ One trace per email. The SMTP session has no incoming trace context, so each ema
 | `decide <deployment>`, `chat <deployment>` | Client (dependency) | both | `gen_ai.operation.name`, `gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.response.model`, token counts, `http.response.status_code`, `gateway.step`, `gateway.rate_limit_retries`, `error.type` |
 | `agent_token foundry` | Client | gateway | Only with the check's agent identity ([agent-identity.md](agent-identity.md)): one per token the Auth SDK sidecar gives, a child of the model call that needed it. `gen_ai.agent.id`, `gen_ai.agent.name`, `gateway.api`, `gateway.token_source`, `http.response.status_code`, `error.type`. Never the token |
 | `audit write` | Internal | gateway | Fails the email with `451` when it fails |
-| `relay` | Client | gateway | `gateway.transport` (`SmtpRelay`, `GraphRelay`) |
+| `relay` | Client | gateway | `gateway.transport` (`SmtpRelay`) |
 | `hold write`, `notice write` | Internal | gateway | |
 | `enqueue event` | Producer | both | `gateway.kind`, `gateway.event_id`, `gateway.check_id`, `http.response.status_code`. Written to the Storage queue later by the events worker, in the trace of the email or decision that queued it |
 | `fingerprint` | Client | both | `gateway.key` (`address-fingerprint`). Key Vault's HS256 sign of one address, a child of `enqueue event`; only when the address isn't in the worker's cache |
