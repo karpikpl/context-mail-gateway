@@ -14,7 +14,7 @@ The model answers questions. The code decides. This page covers the order of the
 | 6. Decision model | `checker/model.py` | Yes | Probabilities only |
 | 7. Routing | `checker/routing.py` | No | Send, return, or hold in one of the pack's queues. Strictest wins |
 
-Approved text goes first because the cheapest email to judge is one that's already approved. Exact blocks are masked as `[APPROVED:<id>]` (in a structured state, as `[APPROVED CLAIM <id> · <medicine>]`), so the model judges only the sender's own words. "Exact" means word for word after undoing what mail clients change on their own (smart quotes, dash types, non-breaking spaces, line wraps).
+Approved text goes first because the cheapest email to judge is one that's already approved. Exact blocks are masked as `[APPROVED:<id>]` (in a structured state, as `[APPROVED CLAIM <id> · <medicine>]`), so the model judges only the sender's own words. "Exact" means word for word after undoing what mail clients change on their own (smart quotes, dash types, non-breaking spaces, line wraps, list bullets).
 
 An earlier message quoted under a reply is not the sender's copy of approved text ([checker/quoted.py](../checker/quoted.py)). Three forms are recognised: lines that start with `>`, the line "On <date>, <name> wrote:", and Outlook's block of `From:`, `Sent:`, `To:` and `Subject:` lines with the earlier message under it. For quoted text:
 
