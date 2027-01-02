@@ -185,3 +185,16 @@ def test_an_address_in_the_body_is_left_whole_and_redacted_before_the_model():
 
 def test_an_address_alone_is_not_leetspeak():
     assert reveal("Send it to john@example.org today.", ALL_DEFENCES) == ("Send it to john@example.org today.", [])
+
+
+def test_codes_and_ref_tags_in_clean_email_are_not_leetspeak():
+    # Seen live (2 Jan): a clean email's subject tag "(ref 1A5E)" and label codes were folded and flagged.
+    text = ("Thursday follow-up (ref 1A5E). Avoid strong CYP3A4 inhibitors; ACR70 at week 24 in WA29767; "
+            "a 54-week study; IL-12/IL-23p40; S1P receptor; H1N1 vaccine; 10mg; the 10th; CrCl≤50; id 175d94f33b4e.")
+    assert reveal(text, ALL_DEFENCES) == (text, [])
+
+
+def test_leetspeak_in_capitals_or_as_a_short_word_is_still_caught():
+    out, sig = reveal("FR33 samples, S4FE for kids, B3TTER than the rest, GU4RANTEED.", ALL_DEFENCES)
+    low = out.lower()
+    assert "free" in low and "safe" in low and "better" in low and "guaranteed" in low and "leetspeak" in sig

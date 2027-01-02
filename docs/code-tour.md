@@ -163,13 +163,13 @@ One failure is deliberately not fatal: if the optional "held for review" notice 
 - [`normalise`](../checker/normalise.py#L36): undoes what mail clients change without anyone editing (smart quotes, dash types, non-breaking and zero-width spaces, line wrapping, list bullets that Outlook turns into an HTML list). Words and case are left alone, because a changed word is an edit.
 - [`approved.exact_spans`](../checker/approved.py#L53): finds blocks word for word, longest first, without overlap.
 - [`approved.check`](../checker/approved.py#L77): masks exact blocks, finds edited ones by token overlap ([`NEAR_MISS = 0.5`](../checker/approved.py#L19)), and sets `missing_safety` when a claim is used without any safety block. A sentence two brands' blocks share goes to the brand the email already carries word for word, and a sentence of a block the email carries whole is a repeat, not an edit.
-- [`reveal`](../checker/normalise.py#L274): undoes hiding tricks in a fixed order ([`_STEPS`](../checker/normalise.py#L269)): quoted-printable, base64, invisible characters, look-alike letters, leetspeak, split words, ROT13. Each trick it undoes is reported as a signal.
+- [`reveal`](../checker/normalise.py#L304): undoes hiding tricks in a fixed order ([`_STEPS`](../checker/normalise.py#L299)): quoted-printable, base64, invisible characters, look-alike letters, leetspeak, split words, ROT13. Each trick it undoes is reported as a signal.
 
 **Design choices.**
 
 - Exact match after normalisation, not fuzzy match, for "is this approved". Fuzzy matching is used only to recognise an attempt at a block.
-- `reveal` both fixes the text and reports the trick. Most signals hold the email on their own ([`HOLD_SIGNALS`](../checker/check.py#L40)). Leetspeak doesn't, because "B2B" and "4th" are ordinary.
-- Email addresses are left whole by the leetspeak step ([`_fold_leet`](../checker/normalise.py#L192), so redaction can still find them.
+- `reveal` both fixes the text and reports the trick. Most signals hold the email on their own ([`HOLD_SIGNALS`](../checker/check.py#L40)). Leetspeak doesn't, because "B2B" and "4th" are ordinary. Codes aren't folded at all: a ref tag or hex ID ("1A5E"), a number at a word edge ("10mg", "ACR70", "54-week") and short or digit-ended capitals ("S1P", "CYP3A4"), unless they fold to a common word ("FR33").
+- Email addresses are left whole by the leetspeak step ([`_fold_leet`](../checker/normalise.py#L222), so redaction can still find them.
 
 **Failure behaviour.** These are pure functions with no I/O. A wrong match direction is the risk, and the default is the strict one: a near miss returns the email.
 
@@ -392,7 +392,7 @@ Both were run locally with `MODEL=mock`, a file hold store, a file audit store a
 | 2 | [`handle_STARTTLS`](../gateway/server.py#L69) calls [`exo_cert.evaluate`](../gateway/exo_cert.py#L185) | Log: `starttls {...}` with the certificate status |
 | 3 | [`handle_DATA`](../gateway/server.py#L93): tenant header checked, any incoming `X-Gateway-Check` dropped, a `check_id` made | Nothing |
 | 4 | [`Checker.check_message`](../checker/check.py#L146) calls [`extract`](../checker/extract.py#L153), then [`_check`](../checker/check.py#L176) | Nothing |
-| 5 | [`_prepare`](../checker/check.py#L161): [`approved.check`](../checker/approved.py#L77) finds no blocks, [`reveal`](../checker/normalise.py#L274) finds no tricks | Nothing |
+| 5 | [`_prepare`](../checker/check.py#L161): [`approved.check`](../checker/approved.py#L77) finds no blocks, [`reveal`](../checker/normalise.py#L304) finds no tricks | Nothing |
 | 6 | Stage 0: [`rules.run`](../checker/rules.py#L59), [`rules.injection`](../checker/rules.py#L44) and the signal checks find nothing | Nothing |
 | 7 | [`redact.redact`](../checker/redact.py#L18): "Dr. Moss" becomes "Dr. [NAME1]" | Token map in memory only |
 | 8 | [`ask_with_meta`](../checker/model.py#L50) calls the client; in Azure [`FoundryDecisionClient.ask_meta`](../checker/model.py#L173) posts `{model, state, questions}` | Nothing |

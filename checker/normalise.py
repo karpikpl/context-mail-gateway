@@ -174,6 +174,26 @@ def _fold_homoglyphs(text: str, signals: list[str]) -> str:
     return out
 
 
+# Codes that mix letters and digits and are not leetspeak: a ref tag or hex ID ("1A5E", "175d94f33b4e"),
+# a number at a word edge ("10mg", "ACR70", "54-week", "IL-12/IL-23", "CrCl≤50"), and short or
+# digit-ended capitals ("S1P", "H1N1", "CYP3A4"). Folding them sent clean email to the audit with a
+# `leetspeak` signal and the model garbled text ("CYPeAa"). A code that folds to a common word ("FR33",
+# "S4FE") is still leetspeak.
+_HEX_ID = re.compile(r"^(?=.*\d)(?:[0-9A-F]{3,}|[0-9a-f]{6,})$")
+_EDGE_NUMBER = re.compile(r"(?<![0-9A-Za-z])\d{2,}|\d{2,}(?![0-9A-Za-z])")
+_LEET_WORDS = frozenset("safe safer safest free cure cures cured sale sales cheap".split())
+
+
+def _is_code(w: str, folded: str) -> bool:
+    word = re.sub(r"[^a-z]", "", folded.lower())
+    if word in COMMON_EN or word in _LEET_WORDS:
+        return False
+    if _HEX_ID.match(w) or _EDGE_NUMBER.search(w):
+        return True
+    letters = [c for c in w if c.isalpha()]
+    return all(c.isupper() for c in letters) and (len(letters) <= 4 or w[-1].isdigit())
+
+
 def _fold_leet_word(w: str) -> str:
     if len(w) > 20 or w.startswith("[") or _ID_LIKE.match(w) or w.lower().startswith("http") or ("@" in w and "." in w):
         return w
@@ -186,7 +206,8 @@ def _fold_leet_word(w: str) -> str:
         return w
     between = any(0 < i < len(w) - 1 and w[i - 1].isalpha() and w[i + 1].isalpha() for i in leet)
     if between or (len(leet) >= 2 and letters >= len(leet)):
-        return w.translate(_LEET)
+        folded = w.translate(_LEET)
+        return w if _is_code(w, folded) else folded
     return w
 
 
