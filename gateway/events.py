@@ -9,8 +9,8 @@ with its own. No app holds a key, and the gateway never calls the CRM:
 
 The event says what happened to the email and carries no text from it and no address:
 
-- `sender` and `recipients` are HMAC-SHA256 fingerprints of the addresses, computed by Key Vault with
-  an oct-HSM key (HS256) that never leaves the vault. The CRM asks the same key for its own contacts'
+- `sender` and `recipients` are HMAC-SHA256 fingerprints of the addresses' SHA-256 digests, computed by
+  Key Vault with an oct-HSM key (HS256) that never leaves the vault. The CRM asks the same key for its own contacts'
   fingerprints and keeps an event only when a recipient is one of them, so a person's private email
   never reaches the CRM in a form it can read.
 - `status`, `reasons`, `reviewer_note`, `appeal` and `follow_up` are what the sender may read
@@ -34,6 +34,7 @@ expire, so a CRM that is down reads them when it is back.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import logging
 import os
@@ -92,8 +93,8 @@ class _Tokens:
 
 
 class KeyVaultFingerprint:
-    """An address's fingerprint: HMAC-SHA256 by Key Vault's `sign` with an oct-HSM key (HS256), as hex.
-    The key stays in the vault. `sign` is for tests: (data) -> the 32-byte MAC."""
+    """An address's fingerprint: HMAC-SHA256, by Key Vault's `sign` with an oct-HSM key (HS256), of the
+    address's SHA-256 digest, as hex. The key stays in the vault. `sign` is for tests: (digest) -> the MAC."""
 
     def __init__(self, key_id: str, ttl: float = 900.0, sign=None, clock=time.monotonic, cache_max: int = 10_000):
         self.key_id, self.ttl, self.clock, self.cache_max = key_id.rstrip("/"), ttl, clock, cache_max
@@ -126,7 +127,8 @@ class KeyVaultFingerprint:
             return hit[1]
         with telemetry.child("fingerprint", "CLIENT", key="address-fingerprint") as span:
             try:
-                fp = self._sign(a.encode("utf-8")).hex()
+                # Key Vault's HS256 signs a 32-byte digest, so the MAC is over the address's SHA-256.
+                fp = self._sign(hashlib.sha256(a.encode("utf-8")).digest()).hex()
             except Exception as e:
                 span.error(type(e).__name__)
                 telemetry.count("gateway.events.fingerprints", result="failed")

@@ -18,7 +18,7 @@ No text from the email and no address.
 | --- | --- |
 | `v`, `event_id`, `at` | Version 3, a new ID per event, the time |
 | `kind` | `checked` (on transport), `decided` (release, return, confirmed return), `appealed`, `reviewed` (a flagged email read by a reviewer) |
-| `sender`, `recipients` | Fingerprints of the envelope sender and recipients, trimmed and lower-cased: HMAC-SHA256, as 64 hex characters |
+| `sender`, `recipients` | Fingerprints of the envelope sender and recipients, trimmed and lower-cased: HMAC-SHA256 of the address's SHA-256, as 64 hex characters |
 | `message_id`, `check_id`, `hold_id` | The email's Message-ID, the check, and the stored email when there is one |
 | `outcome`, `route`, `flags` | The check's outcome and route; each flag's question, queue and probability |
 | `status`, `reasons`, `returned_by`, `reviewer_note`, `appeal`, `follow_up`, `decided_at` | What the sender may read about their own email, the same view as the officer API's `GET /api/mine` |
@@ -30,7 +30,7 @@ The queue message is the event as JSON, base64-encoded.
 
 ## Fingerprints
 
-A fingerprint is Key Vault's `sign` with the HS256 algorithm over the address, using an `oct-HSM` 256-bit key in a Key Vault Premium vault. The key is made with `sign` and `verify` only, is not exportable, and never leaves the HSM. The gateway and the CRM each call `sign` with their managed identity (Key Vault Crypto User on that key only), through a private endpoint. HMAC is deterministic, so both sides get the same fingerprint for the same address.
+A fingerprint is Key Vault's `sign` with the HS256 algorithm over the SHA-256 digest of the address (Key Vault's HS256 takes a 32-byte value), using an `oct-HSM` 256-bit key in a Key Vault Premium vault. The key is made with `sign` and `verify` only, is not exportable, and never leaves the HSM. The gateway and the CRM each call `sign` with their managed identity (Key Vault Crypto User on that key only), through a private endpoint. HMAC is deterministic, so both sides get the same fingerprint for the same address.
 
 The CRM fingerprints its own contacts with the same key. It keeps an event only when the sender is one of its users and a recipient is one of that user's contacts, and discards the rest. An event about private email reaches the CRM only as fingerprints it can't match.
 

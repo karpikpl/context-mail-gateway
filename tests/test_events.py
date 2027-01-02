@@ -34,7 +34,7 @@ def hs256(data: bytes) -> bytes:
 
 
 def fp(address: str) -> str:
-    return hs256(address.strip().lower().encode()).hex()
+    return hs256(hashlib.sha256(address.strip().lower().encode()).digest()).hex()
 
 
 class Vault:
@@ -43,6 +43,7 @@ class Vault:
         self.calls, self.down = 0, False
 
     def __call__(self, data):
+        assert len(data) == 32   # Key Vault's HS256 takes a 32-byte digest
         self.calls += 1
         if self.down:
             raise ConnectionError("vault unreachable")
