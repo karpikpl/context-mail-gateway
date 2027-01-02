@@ -20,7 +20,7 @@ unchanged is sent with no model call; the code checks still run. Added or
 changed sentences are judged alone; anything else about a reference means
 the whole check (gateway/drafts.py).
 
-With EVENTS_URL set, every email's result goes to a CRM as an event, after
+With EVENTS_QUEUE_URL set, every email's result goes to a CRM's queue as an event, after
 the gateway has answered for it (gateway/events.py).
 """
 from __future__ import annotations

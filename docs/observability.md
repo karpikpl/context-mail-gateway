@@ -43,7 +43,8 @@ One trace per email. The SMTP session has no incoming trace context, so each ema
 | `audit write` | Internal | gateway | Fails the email with `451` when it fails |
 | `relay` | Client | gateway | `gateway.transport` (`SmtpRelay`, `GraphRelay`) |
 | `hold write`, `notice write` | Internal | gateway | |
-| `POST events` | Client | both | `gateway.kind`, `gateway.event_id`, `gateway.check_id`, `http.response.status_code`. Posted later by the events worker, in the trace of the email or decision that queued it |
+| `enqueue event` | Producer | both | `gateway.kind`, `gateway.event_id`, `gateway.check_id`, `http.response.status_code`. Written to the Storage queue later by the events worker, in the trace of the email or decision that queued it |
+| `fingerprint` | Client | both | `gateway.key` (`address-fingerprint`). Key Vault's HS256 sign of one address, a child of `enqueue event`; only when the address isn't in the worker's cache |
 | `<METHOD> <route>` | Server (request) | officer | `http.request.method`, `http.route` (a template such as `/api/holds/{id}/release`, never an ID), `http.response.status_code` |
 | `draft register` | Internal | officer | `gateway.check_id`, `outcome`, `registered`, `status_code`; the draft's check and model call are its children |
 | `release` | Client | officer | `gateway.hold_id`; the relay of a released email |
@@ -51,7 +52,7 @@ One trace per email. The SMTP session has no incoming trace context, so each ema
 W3C trace context goes both ways:
 
 - The model call sends `traceparent`, so Foundry's own telemetry can join the email's trace.
-- The event POST sends `traceparent`, so a CRM can join it.
+- Each event carries `traceparent` in the queue message, so a CRM can join it.
 - The officer API reads `traceparent` from the caller, so a review screen's or CRM's request and the gateway's work on it are one trace.
 
 The `check` log line in the console log carries `trace_id` when telemetry is on, so a console line leads to its trace.
@@ -66,8 +67,9 @@ The `check` log line in the console log carries `trace_id` when telemetry is on,
 | `gateway.model.duration` | histogram | ms | `operation` (`decide`, `chat`), `model` (the deployment), `status_code` | One model call, rate-limit waits included |
 | `gateway.holds.pending` | gauge | `{email}` | `queue` | Held emails waiting for a reviewer. Reported by the officer API, which reads the hold store once per export |
 | `gateway.notices` | counter | `{notice}` | `kind` (`returned`, `held`), `result` (`sent`, `retry`, `failed`) | Notices to senders |
-| `gateway.events` | counter | `{event}` | `kind` (`checked`, `decided`, ...), `result` (`queued`, `sent`, `refused`, `retry`, `dropped`) | Events to a CRM ([events.md](events.md)) |
-| `gateway.events.queued` | gauge | `{event}` | none | Events waiting in memory to be posted |
+| `gateway.events` | counter | `{event}` | `kind` (`checked`, `decided`, ...), `result` (`queued`, `sent`, `refused`, `retry`, `dropped`) | Events to a CRM's queue ([events.md](events.md)). `dropped` has an alert |
+| `gateway.events.queued` | gauge | `{event}` | none | Events waiting in memory to be written to the queue |
+| `gateway.events.fingerprints` | counter | `{address}` | `result` (`cached`, `signed`, `failed`) | Address fingerprints for events: from the worker's cache, or signed by Key Vault |
 | `gateway.approved_set.age` | gauge | s | none | Seconds since the approved set was last confirmed current ([approved-set.md](approved-set.md)); with `APPROVED_SET_URL` only |
 | `gateway.drafts.registered` | counter | `{draft}` | `outcome`, `status_code` | Draft registrations, `POST /api/drafts` |
 | `gateway.drafts.matched` | counter | `{email}` | `match` (`unchanged`, `added`, `not_found`, `expired`, `other_sender`, `other_recipient`, `other_pack`, `store_unavailable`, `not_configured`) | Emails with a draft reference, by how they matched ([draft-registration.md](draft-registration.md)) |

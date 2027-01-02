@@ -499,9 +499,9 @@ Every setting is an environment variable. In Azure, [`infra/modules/gateway.bice
 | `DRAFT_STORE` | `off` | Registered drafts: `off`, `azure`, `file` or `memory` ([draft-registration.md](draft-registration.md)) | `azure` with `draftRegistration=on`, else `off` |
 | `DRAFT_BLOB_URL`, `DRAFT_CONTAINER`, `DRAFT_DIR` | `HOLD_BLOB_URL`, `drafts`, `drafts` | Where registrations are kept | Defaults |
 | `DRAFT_TTL_DAYS`, `DRAFT_MAX_BYTES` | `14`, `4194304` | How long a registration is valid; the largest draft `POST /api/drafts` takes | Defaults |
-| `EVENTS_URL` | none (off) | A CRM's https URL for one event per checked email and per decision ([events.md](events.md)) | Set by `eventsUrl`, or unset |
-| `EVENTS_KEY`, `EVENTS_KEY_SECRET_URI` | none | The shared key for fingerprints and signatures, or its Key Vault secret | `EVENTS_KEY_SECRET_URI`, secret `cmg-events-key` |
-| `EVENTS_RETRY_HOURS`, `EVENTS_QUEUE_MAX` | `24`, `10000` | How long an event is retried; the most events queued | Defaults |
+| `EVENTS_QUEUE_URL` | none (off) | A CRM's Storage queue for one event per checked email and per decision, written with the app's identity ([events.md](events.md)) | Set by `events=on` |
+| `EVENTS_FINGERPRINT_KEY` | none | The Key Vault `oct-HSM` key, with its version, that fingerprints addresses (HS256 sign) | Set by `events=on` |
+| `EVENTS_FINGERPRINT_TTL`, `EVENTS_RETRY_HOURS`, `EVENTS_QUEUE_MAX` | `900`, `24`, `10000` | Seconds a fingerprint is cached; how long an event is retried; the most events in memory | Defaults |
 
 ### Return leg and notices
 

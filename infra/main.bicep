@@ -95,8 +95,11 @@ param officerImage string = ''
 @description('Draft registration (docs/draft-registration.md): on or off.')
 @allowed([ 'on', 'off' ])
 param draftRegistration string = 'off'
-@description('Events to a CRM (docs/events.md): its https URL. Empty: no events.')
-param eventsUrl string = ''
+@description('Events to a CRM (docs/events.md): on makes a queue and a Key Vault Premium fingerprint key for them.')
+@allowed([ 'on', 'off' ])
+param events string = 'off'
+@description('With events on: the CRM identity\'s principal ID, which may read the queue and use the key. Empty: none.')
+param eventsConsumerPrincipalId string = ''
 
 @description('How a returned email reaches the rep: notice (a branded email from NOTICE_FROM) or ndr (550 and an Exchange bounce)')
 @allowed([ 'notice', 'ndr' ])
@@ -153,7 +156,8 @@ module gateway 'modules/gateway.bicep' = {
     officerApiClientId: officerApiClientId
     officerImage: officerImage
     draftRegistration: draftRegistration
-    eventsUrl: eventsUrl
+    events: events
+    eventsConsumerPrincipalId: eventsConsumerPrincipalId
   }
 }
 
@@ -237,3 +241,9 @@ output WORKLOAD_PROFILE string = 'dedicated'
 output CONTAINER_ENV_NAME string = gateway.outputs.environmentName
 @description('The officer API base URL (docs/officer-api.md); empty without OFFICER_API_CLIENT_ID')
 output OFFICER_API_URL string = gateway.outputs.officerUrl
+// Events (docs/events.md): what a CRM needs for its private endpoints and its reader.
+output EVENTS_QUEUE_URL string = gateway.outputs.eventsQueueUrl
+output EVENTS_POISON_QUEUE_URL string = gateway.outputs.eventsPoisonQueueUrl
+output EVENTS_FINGERPRINT_KEY string = gateway.outputs.eventsKeyId
+output EVENTS_STORAGE_ID string = gateway.outputs.eventsStorageId
+output EVENTS_VAULT_ID string = gateway.outputs.eventsVaultId

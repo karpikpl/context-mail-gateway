@@ -36,8 +36,11 @@ param officerApiTenantId string = ''
 @description('Draft registration (docs/draft-registration.md): on stores registered drafts in the `drafts` container and lets the officer API register them; off: every email is checked whole.')
 @allowed([ 'on', 'off' ])
 param draftRegistration string = 'off'
-@description('Events to a CRM (docs/events.md): the CRM\'s https URL for POST. Empty: no events. The shared key is the Key Vault secret `cmg-events-key`, read with the app\'s identity.')
-param eventsUrl string = ''
+@description('Events to a CRM (docs/events.md): on makes this region\'s queue and the fingerprint key (modules/events.bicep).')
+@allowed([ 'on', 'off' ])
+param events string = 'off'
+@description('With events on: the CRM identity\'s principal ID, given read access to the queue and the key. Empty: none.')
+param eventsConsumerPrincipalId string = ''
 @description('Days a registered draft stays valid. Its blob is deleted a day later by a lifecycle rule.')
 param draftTtlDays int = 14
 @description('Name of the NAT gateway public IP. Change it to move outbound mail to a new IP, for example when the old one is listed on a DNS blocklist: allocate the new IP, add it to Exchange first, then deploy.')
@@ -167,6 +170,22 @@ resource dnsLinks 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2020-06
   location: 'global'
   properties: { virtualNetwork: { id: vnet.id }, registrationEnabled: false }
 }]
+
+// ------------------------------------------------------------ events to a CRM
+
+module eventsOut 'events.bicep' = if (events == 'on') {
+  name: 'events'
+  params: {
+    location: location
+    tags: tags
+    suffix: suffix
+    gatewayPrincipalId: identity.properties.principalId
+    endpointSubnetId: vnet.properties.subnets[1].id
+    vaultDnsZoneId: dns[0].id
+    vnetId: vnet.id
+    consumerPrincipalId: eventsConsumerPrincipalId
+  }
+}
 
 // ------------------------------------------------------------ registry, vault, storage
 
@@ -490,10 +509,10 @@ var settings = concat([
 ], draftRegistration == 'on' ? [
   { name: 'DRAFT_STORE', value: 'azure' }
   { name: 'DRAFT_TTL_DAYS', value: string(draftTtlDays) }
-] : [], empty(eventsUrl) ? [] : [
-  { name: 'EVENTS_URL', value: eventsUrl }
-  { name: 'EVENTS_KEY_SECRET_URI', value: '${vault.properties.vaultUri}secrets/cmg-events-key' }
-], empty(allowedTenantId) ? [] : [
+] : [], events == 'on' ? [
+  { name: 'EVENTS_QUEUE_URL', value: eventsOut!.outputs.queueUrl }
+  { name: 'EVENTS_FINGERPRINT_KEY', value: eventsOut!.outputs.keyId }
+] : [], empty(allowedTenantId) ? [] : [
   { name: 'ALLOWED_TENANT_ID', value: allowedTenantId }
 ], empty(approvedSetUrl) ? [] : [
   // Read with the app's identity (Storage Blob Data Reader on that container, approved-set-access.bicep).
@@ -620,6 +639,11 @@ output egressIp string = natIp.properties.ipAddress
 output identityPrincipalId string = identity.properties.principalId
 output registryLoginServer string = registry.properties.loginServer
 output keyVaultName string = vault.name
+output eventsQueueUrl string = events == 'on' ? eventsOut!.outputs.queueUrl : ''
+output eventsPoisonQueueUrl string = events == 'on' ? eventsOut!.outputs.poisonQueueUrl : ''
+output eventsKeyId string = events == 'on' ? eventsOut!.outputs.keyId : ''
+output eventsStorageId string = events == 'on' ? eventsOut!.outputs.storageId : ''
+output eventsVaultId string = events == 'on' ? eventsOut!.outputs.vaultId : ''
 output holdBlobUrl string = storage.properties.primaryEndpoints.blob
 output environmentName string = env.name
 output smtpHostname string = hostName

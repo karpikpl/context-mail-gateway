@@ -3,6 +3,8 @@ email with a span per step, officer API requests as spans, W3C context to the mo
 metrics by name, and log lines with their trace. Checked on what the exporters receive, so nothing
 written in the email, and no address, can leave the process."""
 import asyncio
+import base64
+import hashlib
 import json
 import logging
 import re
@@ -24,7 +26,7 @@ from checker.model import FailingClient, FoundryDecisionClient
 from gateway import telemetry
 from gateway.audit import MemoryAudit
 from gateway.delivery import MockDelivery
-from gateway.events import EventSink
+from gateway.events import EventSink, KeyVaultFingerprint, StorageQueue
 from gateway.holds import MemoryHoldStore
 from gateway.notices import MemoryNoticeStore, NoticeService, SmtpSender
 from gateway.officer import NoAuth, OfficerApi, make_handler, pending_by_queue, route_of
@@ -256,7 +258,8 @@ def mail(text, subject="Thursday"):
 
 def test_an_event_post_joins_the_emails_trace_and_nothing_leaks(otel):
     posted = []
-    sink = EventSink("https://crm.example/api/gateway/events", b"k", post=lambda u, b, h: posted.append(h) or 200,
+    sink = EventSink(StorageQueue("https://st.queue.example/cmg-events", put=lambda u, t, h: posted.append(t) or 201),
+                     KeyVaultFingerprint("https://kv.vault.example/keys/k/1", sign=lambda d: hashlib.sha256(d).digest()),
                      start=False)
     pack = load_pack(PACKS / "pharma")
     notices = NoticeService(MemoryNoticeStore(), SmtpSender(MockDelivery(), "notices@fernhill.example"), pack=pack)
@@ -270,15 +273,18 @@ def test_an_event_post_joins_the_emails_trace_and_nothing_leaks(otel):
     sink.drain()
     notices.run_once()
     roots = by_name(otel.spans, "check email")
-    posts = by_name(otel.spans, "POST events")
+    posts = by_name(otel.spans, "enqueue event")
     assert len(roots) == 3 and len(posts) == 3 and len(posted) == 3
     assert {p.context.trace_id for p in posts} == {r.context.trace_id for r in roots}
-    for h, p in zip(posted, posts, strict=True):
-        tp = TRACEPARENT.match(h["traceparent"])
+    for t, p in zip(posted, posts, strict=True):
+        tp = TRACEPARENT.match(json.loads(base64.b64decode(t))["traceparent"])
         assert int(tp.group(1), 16) == p.context.trace_id and int(tp.group(2), 16) == p.context.span_id
     assert {s.name for s in otel.spans} >= {"check", "audit write", "relay", "notice write"}
     m = metrics(otel.reader)
     assert {a["result"] for a, _ in m["gateway.events"]} == {"queued", "sent"}
+    signs = by_name(otel.spans, "fingerprint")
+    assert len(signs) == 2 and {s.context.trace_id for s in signs} <= {r.context.trace_id for r in roots}
+    assert {a["result"]: v for a, v in m["gateway.events.fingerprints"]} == {"signed": 2, "cached": 4}
     assert {a["outcome"] for a, _ in m["gateway.emails"]} == {"send", "return"}
     assert {(a["kind"], a["result"]) for a, _ in m["gateway.notices"]} == {("returned", "sent")}
     assert "gateway.email.duration" in m
