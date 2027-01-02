@@ -28,8 +28,9 @@ from typing import Protocol
 
 Answers = dict[str, dict[str, float]]
 
-# Set by gateway/telemetry.py when tracing is on: a context manager per model call that records
-# deployment, model version, tokens, status and error class (never the request or the answer).
+# Set by gateway/telemetry.py when telemetry is on: a context manager per model call that records
+# deployment, model version, tokens, status and error class (never the request or the answer), and
+# gives the request its traceparent header.
 trace_call = None
 
 
@@ -147,7 +148,7 @@ class _Http:
             t0 = time.monotonic()
             try:
                 r = s.post(url, json=body, timeout=self.timeout,
-                           headers={"Authorization": f"Bearer {self.token()}"})
+                           headers={"Authorization": f"Bearer {self.token()}", **(span.inject() if span is not None else {})})
             except requests.RequestException as e:
                 raise ModelUnavailable(f"{type(e).__name__}: {e}") from e
             except Exception as e:  # credential failures come in many types

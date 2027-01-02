@@ -528,6 +528,16 @@ Every setting is an environment variable. In Azure, [`infra/modules/gateway.bice
 | `OFFICER_API_DRAFTS_ROLE` | `Drafts.Register` | The app role a sender needs to register a draft (`POST /api/drafts`) | Default |
 | `OFFICER_API_PORT` | `8080` | Port the API listens on | `8080` |
 
+### Telemetry
+
+| Variable | Default | Effect | Production |
+| --- | --- | --- | --- |
+| `APPLICATIONINSIGHTS_CONNECTION_STRING` | none (off) | Traces, metrics and logs to this Application Insights resource, ingested with the managed identity ([observability.md](observability.md)) | Set by Bicep on both apps |
+| `TELEMETRY` | `on` | `off` turns telemetry off even with a connection string | `on` |
+| `TELEMETRY_SAMPLING` | `1.0` | Share of traces kept, from 0 to 1. Metrics and logs are not sampled | `1.0` at one brand team's volume |
+| `TELEMETRY_METRIC_SECONDS` | `60` | How often metrics are exported | Default |
+| `OTEL_SERVICE_NAME` | `context-mail-gateway`, or `context-mail-gateway-officer` | The role name in Application Insights | Set by Bicep: `cmg-gateway`, `cmg-officer` |
+
 The officer API also needs `DELIVERY` set, and reads the store, relay, notice and certificate settings above. The eval scripts read their own variables (`EVAL_*`, `LOAD_*`, `SMOKE_TLS_NAME`); each script's docstring lists them. Operator view of the same settings: [`docs/operator-guide.md`](../docs/operator-guide.md#L16).
 
 ## 6. Questions you'll be asked

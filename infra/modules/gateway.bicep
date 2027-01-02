@@ -5,6 +5,8 @@ param tags object
 @maxValue(730)
 param logRetentionDays int = 30
 param gatewayImage string
+@description('Share of traces kept, from 0 to 1. Metrics and logs are not sampled.')
+param telemetrySampling string = '1.0'
 param foundryEndpoint string
 param decisionDeployment string
 param pack string
@@ -60,6 +62,7 @@ var acrPull = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
 var kvSecretsUser = '4633458b-17de-408a-b874-0445c86b69e6'
 var blobDataContributor = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
 var tableDataContributor = '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
+var monitoringMetricsPublisher = '3913510d-42f4-4e42-8a64-420c390055eb'
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: 'log-cmg-${suffix}'
@@ -72,6 +75,32 @@ resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' 
   name: 'id-cmg-gateway'
   location: location
   tags: tags
+}
+
+// Traces, metrics and logs from both apps (gateway/telemetry.py, docs/observability.md), stored in
+// the same workspace. Local authentication is off: the apps ingest with their identity, which has
+// Monitoring Metrics Publisher on this resource only.
+resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
+  name: 'appi-cmg-${suffix}'
+  location: location
+  tags: tags
+  kind: 'web'
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: logs.id
+    IngestionMode: 'LogAnalytics'
+    DisableLocalAuth: true
+  }
+}
+
+resource appInsightsPublisher 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: appInsights
+  name: guid(appInsights.id, identity.id, monitoringMetricsPublisher)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', monitoringMetricsPublisher)
+  }
 }
 
 // ------------------------------------------------------------ network
@@ -455,6 +484,9 @@ var settings = concat([
   // (Key Vault Secrets User on this vault), never in the app's settings.
   { name: 'APPROVED_TOKEN_SECRET_URI', value: '${vault.properties.vaultUri}secrets/cmg-approved-token' }
   { name: 'EXO_CLIENT_CERT', value: exoClientCert }
+  // Telemetry is on because this is set (TELEMETRY=off turns it off). Not a secret: local auth is off.
+  { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsights.properties.ConnectionString }
+  { name: 'TELEMETRY_SAMPLING', value: telemetrySampling }
 ], draftRegistration == 'on' ? [
   { name: 'DRAFT_STORE', value: 'azure' }
   { name: 'DRAFT_TTL_DAYS', value: string(draftTtlDays) }
@@ -504,7 +536,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
         {
           name: 'gateway'
           image: usePlaceholder ? placeholderImage : gatewayImage
-          env: settings
+          env: concat(settings, [ { name: 'OTEL_SERVICE_NAME', value: appName } ])
           probes: [
             { type: 'Startup', tcpSocket: { port: 2525 }, periodSeconds: 2, failureThreshold: 60 }
             { type: 'Liveness', tcpSocket: { port: 2525 }, periodSeconds: 10 }
@@ -516,7 +548,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
       scale: { minReplicas: 1, maxReplicas: 2 }
     }
   }
-  dependsOn: [ envLogs, registryPull, vaultSecretsUser, holdsBlobRole, holdsTableRole, vaultEndpointDns, storageEndpointDns, dnsLinks ]
+  dependsOn: [ envLogs, appInsightsPublisher, registryPull, vaultSecretsUser, holdsBlobRole, holdsTableRole, vaultEndpointDns, storageEndpointDns, dnsLinks ]
 }
 
 // ------------------------------------------------------------ officer API
@@ -529,6 +561,7 @@ var officerSettings = concat(settings, [
   { name: 'OFFICER_API_PORT', value: '8080' }
   { name: 'OFFICER_API_TENANT_ID', value: empty(officerApiTenantId) ? subscription().tenantId : officerApiTenantId }
   { name: 'OFFICER_API_AUDIENCE', value: 'api://${officerApiClientId},${officerApiClientId}' }
+  { name: 'OTEL_SERVICE_NAME', value: 'cmg-officer' }
 ])
 
 resource officer 'Microsoft.App/containerApps@2024-03-01' = if (officerOn) {
@@ -579,6 +612,7 @@ resource officer 'Microsoft.App/containerApps@2024-03-01' = if (officerOn) {
 
 output appName string = app.name
 output logsId string = logs.id
+output appInsightsName string = appInsights.name
 output officerUrl string = officerOn ? 'https://${officer!.properties.configuration.ingress.fqdn}' : ''
 output officerAppName string = officerOn ? officer.name : ''
 output fqdn string = app.properties.configuration.ingress.fqdn

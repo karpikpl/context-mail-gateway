@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Protocol
 
 from checker.explain import full_sentence
+from gateway import telemetry
 from gateway.files import write_atomically
 
 log = logging.getLogger("gateway.notices")
@@ -502,7 +503,9 @@ class NoticeService:
                 if e.permanent:
                     self.ready = False
                     self.reason = n.last_error
-                if now - n.created > GIVE_UP_SECONDS:
+                failed = now - n.created > GIVE_UP_SECONDS
+                telemetry.count("gateway.notices", kind=n.kind, result="failed" if failed else "retry")
+                if failed:
                     n.state = "failed"
                     log.error("notice %s failed after %d attempts: %s", n.id, n.attempts, n.last_error)
                 else:
@@ -519,6 +522,7 @@ class NoticeService:
             n.attempts += 1
             self.store.save(n)
             sent += 1
+            telemetry.count("gateway.notices", kind=n.kind, result="sent")
             log.info("notice %s for check %s sent %s", n.id, n.record.get("check_id", "")[:8],
                      getattr(self.sender, "last_reply", "") or "")
         return sent

@@ -18,15 +18,15 @@ azure = [
     "azure-data-tables>=12.5",
     "cryptography>=42",
     "pyjwt[crypto]>=2.8",   # the officer API validates Entra tokens with it
-    # Optional tracing (gateway/telemetry.py), off unless TRACING=on and a connection string are set
-    "opentelemetry-sdk>=1.30",
+    # Traces, metrics and logs to Azure Monitor (gateway/telemetry.py), on when a connection string is set
+    "opentelemetry-sdk>=1.39",
     "azure-monitor-opentelemetry-exporter>=1.0.0b40",
 ]
 
 [dependency-groups]
 # The tests need no Azure, but they sign test tokens and certificates, and check what a
-# trace span may carry, so those libraries are here as well as in the azure extra.
-dev = ["pytest>=8", "pillow>=10", "ruff>=0.8", "pyjwt[crypto]>=2.8", "cryptography>=42", "opentelemetry-sdk>=1.30"]
+# span, metric or log may carry, so those libraries are here as well as in the azure extra.
+dev = ["pytest>=8", "pillow>=10", "ruff>=0.8", "pyjwt[crypto]>=2.8", "cryptography>=42", "opentelemetry-sdk>=1.39"]
 
 [tool.uv]
 package = false

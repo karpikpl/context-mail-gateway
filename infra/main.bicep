@@ -81,6 +81,8 @@ param alertEmail string = ''
 param alertFrequency string = 'PT15M'
 @description('With alertEmail: a monthly budget in USD on the gateway resource group, with notices at 80% spent and 100% forecast. 0: no budget.')
 param budgetUsd string = '0'
+@description('Share of traces the gateway and officer API keep, from 0 to 1 (docs/observability.md).')
+param telemetrySampling string = '1.0'
 @description('Days the Log Analytics workspace keeps the gateway logs (30 to 730).')
 param logRetentionDays string = '30'
 @description('Optional. A value for a workload tag on the resource group and every resource, for an inventory or cost report. Empty: no such tag.')
@@ -128,6 +130,7 @@ module gateway 'modules/gateway.bicep' = {
     location: location
     tags: tags
     logRetentionDays: int(logRetentionDays)
+    telemetrySampling: telemetrySampling
     gatewayImage: gatewayImage
     foundryEndpoint: 'https://${foundryAccountName}.services.ai.azure.com'
     decisionDeployment: decisionDeployment
@@ -222,6 +225,8 @@ output GATEWAY_FQDN string = gateway.outputs.fqdn
 @description('The fixed egress IP. Exchange: -ExceptIfSenderIpRanges on the transport rule, and the inbound connector')
 output GATEWAY_EGRESS_IP string = gateway.outputs.egressIp
 output KEY_VAULT_NAME string = gateway.outputs.keyVaultName
+@description('Application Insights: traces, metrics and logs of both apps (docs/observability.md)')
+output APPLICATION_INSIGHTS_NAME string = gateway.outputs.appInsightsName
 @description('true when the certificate comes from your own Key Vault secret; the postprovision hook then skips the self-signed one')
 output CERT_IS_BYO bool = byoCert
 output SMTP_HOSTNAME_IN_USE string = gateway.outputs.smtpHostname

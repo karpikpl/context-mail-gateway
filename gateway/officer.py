@@ -37,6 +37,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from . import telemetry
 from .holds import APPEAL_QUEUE, FLAGGED_QUEUE, AlreadyDecided, Held, NotAppealable, norm_message_id, returned_findings
 
 log = logging.getLogger("gateway.officer")
@@ -485,7 +486,11 @@ class OfficerApi:
             return 503, {"error": "not_configured", "message": "Draft registration is off at this gateway (DRAFT_STORE)"}
         from .drafts import register
         caller = self._caller(actor, "") if actor["type"] == "user" else None
-        status, out = register(self.checker, self.drafts, data, caller, self.audit)
+        with telemetry.child("draft register") as span:
+            status, out = register(self.checker, self.drafts, data, caller, self.audit)
+            span.set(check_id=out.get("check_id"), outcome=out.get("outcome"), registered=bool(out.get("ref")),
+                     status_code=status)
+        telemetry.count("gateway.drafts.registered", outcome=out.get("outcome") or out.get("error"), status_code=status)
         log.info("officer draft %s", json.dumps({"by": actor_label(actor) if actor["type"] != "local" else "local",
                                                  "status": status, "outcome": out.get("outcome"),
                                                  "registered": bool(out.get("ref"))}))
@@ -585,7 +590,8 @@ class OfficerApi:
         detail = self._detail(actor, "release", data, **({"note": note} if note else {}))
         from .delivery import DeliveryError
         try:
-            h = self.store.release(hold_id, actor_label(actor), self.delivery, detail)
+            with telemetry.child("release", "CLIENT", hold_id=hold_id):
+                h = self.store.release(hold_id, actor_label(actor), self.delivery, detail)
         except AlreadyDecided as e:
             return 409, {"error": "already_decided", "message": str(e), "hold": hold_view(e.held)}
         except DeliveryError as e:
@@ -721,22 +727,41 @@ def _json_object(body: bytes) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
+ROUTES = {"/healthz", "/api/drafts", "/api/mine", "/api/appeals", "/api/holds", "/api/audit", "/api/flagged"}
+
+
+def route_of(path: str) -> str:
+    """The path as a template for telemetry: IDs become {id} or {key}, anything unknown is "other"."""
+    if path in ROUTES:
+        return path
+    m = HOLD_PATH.match(path)
+    if m:
+        return "/api/holds/{id}" + (f"/{m.group(2)}" if m.group(2) else "")
+    m = FLAGGED_PATH.match(path)
+    if m:
+        return "/api/flagged/{id}" + (f"/{m.group(2)}" if m.group(2) else "")
+    if AUDIT_PATH.match(path):
+        return "/api/audit/{key}"
+    return "other"
+
+
+def pending_by_queue(store) -> list[tuple[int, dict]]:
+    """Held emails waiting for a reviewer, by queue, for the gateway.holds.pending gauge."""
+    counts: dict[str, int] = {}
+    for h in store.pending():
+        counts[h.queue] = counts.get(h.queue, 0) + 1
+    return [(n, {"queue": q}) for q, n in sorted(counts.items())]
+
+
 def make_handler(api: OfficerApi):
     class Handler(BaseHTTPRequestHandler):
         server_version = "officer-api"
         sys_version = ""
 
         def _run(self, method):
-            n = int(self.headers.get("Content-Length") or 0)
-            if n > (MAX_DRAFT_BODY if urlparse(self.path).path == "/api/drafts" else MAX_BODY):
-                status, body = 400, {"error": "bad_request", "message": "Body too large"}
-            else:
-                raw = self.rfile.read(n) if n else b""
-                try:
-                    status, body = api.handle(method, self.path, self.headers.get("Authorization"), raw)
-                except Exception:
-                    log.exception("officer api error")
-                    status, body = 503, {"error": "store_unavailable", "message": "Try again"}
+            with telemetry.request(method, route_of(urlparse(self.path).path), self.headers) as span:
+                status, body = self._answer(method)
+                span.status(status)
             data = json.dumps(body).encode()
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
@@ -744,6 +769,17 @@ def make_handler(api: OfficerApi):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
+
+        def _answer(self, method):
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > (MAX_DRAFT_BODY if urlparse(self.path).path == "/api/drafts" else MAX_BODY):
+                return 400, {"error": "bad_request", "message": "Body too large"}
+            raw = self.rfile.read(n) if n else b""
+            try:
+                return api.handle(method, self.path, self.headers.get("Authorization"), raw)
+            except Exception:
+                log.exception("officer api error")
+                return 503, {"error": "store_unavailable", "message": "Try again"}
 
         def do_GET(self):
             self._run("GET")
@@ -804,9 +840,13 @@ def api_from_env() -> OfficerApi:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("azure").setLevel(logging.WARNING)
+    telemetry.setup(service="context-mail-gateway-officer")  # on with APPLICATIONINSIGHTS_CONNECTION_STRING, unless TELEMETRY=off
     from .server import build_commit
     log.info("build %s", build_commit())
     api = api_from_env()
+    telemetry.observe("gateway.holds.pending", lambda: pending_by_queue(api.store))
+    if api.events is not None:
+        telemetry.observe("gateway.events.queued", lambda: len(api.events.queue))
     if os.environ.get("TLS_CERT_SECRET_URI"):
         from .server import _key_vault_secret, _watch_certificate
         try:
@@ -817,8 +857,8 @@ def main() -> None:
                            float(os.environ.get("CERT_CHECK_SECONDS", "300")))
     port = int(os.environ.get("OFFICER_API_PORT", "8080"))
     srv = ThreadingHTTPServer(("0.0.0.0", port), make_handler(api))   # noqa: S104 (in a container, behind the platform ingress)
-    log.info("officer api on %s, auth %s, delivery %s, holds %s", port, type(api.auth).__name__,
-             type(api.delivery).__name__, type(api.store).__name__)
+    log.info("officer api on %s, auth %s, delivery %s, holds %s, telemetry %s", port, type(api.auth).__name__,
+             type(api.delivery).__name__, type(api.store).__name__, "on" if telemetry.enabled() else "off")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

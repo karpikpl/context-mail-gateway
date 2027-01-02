@@ -417,7 +417,7 @@ requires-dist = [
     { name = "azure-monitor-opentelemetry-exporter", marker = "extra == 'azure'", specifier = ">=1.0.0b40" },
     { name = "azure-storage-blob", marker = "extra == 'azure'", specifier = ">=12.20" },
     { name = "cryptography", marker = "extra == 'azure'", specifier = ">=42" },
-    { name = "opentelemetry-sdk", marker = "extra == 'azure'", specifier = ">=1.30" },
+    { name = "opentelemetry-sdk", marker = "extra == 'azure'", specifier = ">=1.39" },
     { name = "pyjwt", extras = ["crypto"], marker = "extra == 'azure'", specifier = ">=2.8" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "requests", marker = "extra == 'azure'", specifier = ">=2.31" },
@@ -427,7 +427,7 @@ provides-extras = ["azure"]
 [package.metadata.requires-dev]
 dev = [
     { name = "cryptography", specifier = ">=42" },
-    { name = "opentelemetry-sdk", specifier = ">=1.30" },
+    { name = "opentelemetry-sdk", specifier = ">=1.39" },
     { name = "pillow", specifier = ">=10" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.8" },
     { name = "pytest", specifier = ">=8" },

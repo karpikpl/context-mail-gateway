@@ -25,6 +25,9 @@ EVENTS_RETRY_HOURS (default 24). Nothing about an email waits for an event: a CR
 never delays, stops or changes mail, and the audit record stays the durable record of every check.
 The queue holds at most EVENTS_QUEUE_MAX events (default 10,000); past that the oldest is dropped and
 logged. A restart loses events still in the queue.
+
+With telemetry on, each POST is a span in the trace of the email or decision that queued it, and
+carries that trace's `traceparent` header, so the CRM's own telemetry can join it.
 """
 from __future__ import annotations
 
@@ -39,6 +42,8 @@ import urllib.error
 import urllib.request
 import uuid
 from collections import deque
+
+from . import telemetry
 
 log = logging.getLogger("gateway.events")
 
@@ -116,8 +121,11 @@ class EventSink:
                 if len(self.queue) >= self.queue_max:
                     old = self.queue.popleft()
                     self.dropped += 1
-                    log.warning("event %s dropped: queue full", old.get("event_id"))
-                self.queue.append({"event": event, "first": self.clock(), "tries": 0, "next": 0.0})
+                    log.warning("event %s dropped: queue full", old["event"].get("event_id"))
+                    telemetry.count("gateway.events", kind=old["event"].get("kind"), result="dropped")
+                self.queue.append({"event": event, "first": self.clock(), "tries": 0, "next": 0.0,
+                                   "trace": telemetry.carrier()})
+            telemetry.count("gateway.events", kind=event.get("kind"), result="queued")
             self._wake.set()
         except Exception as e:   # noqa: BLE001
             log.warning("event not queued: %s", type(e).__name__)
@@ -132,12 +140,16 @@ class EventSink:
         except urllib.error.HTTPError as e:
             return e.code
 
-    def send_one(self, event: dict) -> int:
+    def send_one(self, event: dict, trace: dict | None = None) -> int:
         body = json.dumps(event, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         t = int(self.clock())
         headers = {"Content-Type": "application/json",
                    "X-Gateway-Signature": f"t={t},v1={signature(self.key, t, body)}"}
-        return self._post(self.url, body, headers)
+        with telemetry.linked("POST events", "CLIENT", trace, kind=event.get("kind"), event_id=event.get("event_id"),
+                              check_id=event.get("check_id")) as span:
+            status = self._post(self.url, body, {**headers, **span.inject()})
+            span.status(status)
+            return status
 
     def drain(self) -> int:
         """Send what is due, in order. Returns how many were sent. Called by the worker, and by tests."""
@@ -148,7 +160,7 @@ class EventSink:
                     return done
                 item = self.queue[0]
             try:
-                status = self.send_one(item["event"])
+                status = self.send_one(item["event"], item.get("trace"))
             except Exception as e:   # noqa: BLE001 (network errors come in many types)
                 status, why = 0, type(e).__name__
             else:
@@ -160,15 +172,19 @@ class EventSink:
                     if status < 300:
                         self.sent += 1
                         done += 1
+                        telemetry.count("gateway.events", kind=item["event"].get("kind"), result="sent")
                     else:
                         log.warning("event %s refused: %s", item["event"].get("event_id"), why)
+                        telemetry.count("gateway.events", kind=item["event"].get("kind"), result="refused")
                     continue
                 item["tries"] += 1
                 if self.clock() - item["first"] > self.retry_seconds:
                     self.queue.popleft()
                     self.dropped += 1
                     log.warning("event %s given up after %d tries: %s", item["event"].get("event_id"), item["tries"], why)
+                    telemetry.count("gateway.events", kind=item["event"].get("kind"), result="dropped")
                     continue
+                telemetry.count("gateway.events", kind=item["event"].get("kind"), result="retry")
                 item["next"] = self.clock() + min(300.0, 2.0 ** min(item["tries"], 9))
                 log.info("event %s not sent (%s); try %d", item["event"].get("event_id"), why, item["tries"])
                 return done

@@ -107,9 +107,9 @@ class GatewayHandler:
         """One email: check it, write the audit record, then send, return or hold it.
 
         Every path answers 250 only after the email is relayed or stored, and 451 when
-        anything on the way failed, so Exchange keeps the message and retries. With
-        TRACING=on, one span per email (gateway/telemetry.py): IDs, outcome, timings and
-        the cause of a 451; a tracing failure never changes the answer."""
+        anything on the way failed, so Exchange keeps the message and retries. With telemetry
+        on, one span per email with a child per step, and the email's metrics
+        (gateway/telemetry.py, docs/observability.md); a telemetry failure never changes the answer."""
         with telemetry.email_check() as span:
             reply = await self._check_and_act(envelope)
             span.set(reply_code=int(reply[:3]))
@@ -133,8 +133,9 @@ class GatewayHandler:
         check_id = str(uuid.uuid4())
         span.set(check_id=check_id)
         try:
-            verdict = await asyncio.wait_for(asyncio.to_thread(self._check, msg, envelope.mail_from, envelope.rcpt_tos),
-                                             timeout=self.check_timeout)
+            with telemetry.child("check"):
+                verdict = await asyncio.wait_for(asyncio.to_thread(self._check, msg, envelope.mail_from, envelope.rcpt_tos),
+                                                 timeout=self.check_timeout)
         except (ModelUnavailable, asyncio.TimeoutError) as e:
             log.warning("check %s unavailable: %s", check_id, type(e).__name__)
             span.error("check_unavailable")
@@ -146,10 +147,14 @@ class GatewayHandler:
 
         rec = {"check_id": check_id, "message_id": msg.get("Message-ID"), **verdict.record()}
         self.records.append(rec)
-        log.info("check %s", json.dumps({k: rec[k] for k in
-                                         ("check_id", "message_id", "outcome", "route", "model",
-                                          "latency_ms", "model_ms", "signals", "registration")}))
-        span.set(**{k: rec[k] for k in ("outcome", "route", "model", "latency_ms", "model_ms", "signals")})
+        tid = telemetry.trace_id()
+        log.info("check %s", json.dumps({**{k: rec[k] for k in
+                                            ("check_id", "message_id", "outcome", "route", "model",
+                                             "latency_ms", "model_ms", "signals", "registration")},
+                                         **({"trace_id": tid} if tid else {})}))
+        span.set(**{k: rec[k] for k in ("outcome", "route", "model", "latency_ms", "model_ms", "signals")},
+                 pack=verdict.pack, pack_version=verdict.pack_version, model_called=bool(verdict.model_called),
+                 flags=len(verdict.flags or []), registration=(verdict.registration or {}).get("match"))
 
         # The audit record comes before any action: no record, no send, return or hold (451, Exchange retries).
         if self.audit is not None:
@@ -158,7 +163,8 @@ class GatewayHandler:
                 event = checked_record(rec, verdict, self.checker.pack, self.checker.client,
                                        envelope.mail_from, envelope.rcpt_tos,
                                        event="registered_send" if unchanged and verdict.outcome == "send" else "checked")
-                await asyncio.to_thread(self.audit.append, event)
+                with telemetry.child("audit write"):
+                    await asyncio.to_thread(self.audit.append, event)
             except AuditWriteError as e:
                 log.warning("audit write failed for %s: %s", check_id, e)
                 span.error("audit_write_failed")
@@ -211,7 +217,10 @@ class GatewayHandler:
         ref, ex = strip_ref(ex)
         if ref is None:
             return self.checker.check_extracted(ex)
-        prior, note = resolve(self.drafts, ref, ex, self.checker.pack, mail_from, rcpt_tos)
+        with telemetry.child("draft lookup") as sp:
+            prior, note = resolve(self.drafts, ref, ex, self.checker.pack, mail_from, rcpt_tos)
+            sp.set(match=note.get("match"))
+        telemetry.count("gateway.drafts.matched", match=note.get("match"))
         verdict = self.checker.check_extracted(ex, prior)
         verdict.registration = {**note, **(verdict.registration or {})}
         return verdict
@@ -220,7 +229,8 @@ class GatewayHandler:
         """Relay the checked email. 250 only when Exchange took it."""
         msg[AUDIT_HEADER] = f"checked; id={check_id}; route=send"
         try:
-            await asyncio.to_thread(self.delivery.deliver, envelope.mail_from, envelope.rcpt_tos, msg.as_bytes())
+            with telemetry.child("relay", "CLIENT", transport=type(self.delivery).__name__):
+                await asyncio.to_thread(self.delivery.deliver, envelope.mail_from, envelope.rcpt_tos, msg.as_bytes())
         except DeliveryError as e:
             log.warning("relay failed for %s: %s", check_id, e)
             telemetry.current().error("relay_failed")
@@ -254,8 +264,9 @@ class GatewayHandler:
             return reject_line(verdict, check_id), None
         # Stored before 250: once Exchange hears 250 it forgets the message.
         try:
-            n = await asyncio.to_thread(self.notices.store.put, "returned", envelope.mail_from, envelope.rcpt_tos,
-                                        envelope.content, notice_record(rec, verdict, self._pack()))
+            with telemetry.child("notice write"):
+                n = await asyncio.to_thread(self.notices.store.put, "returned", envelope.mail_from, envelope.rcpt_tos,
+                                            envelope.content, notice_record(rec, verdict, self._pack()))
         except NoticeWriteError as e:
             log.warning("notice write failed for %s: %s", check_id, e)
             telemetry.current().error("notice_write_failed")
@@ -288,8 +299,9 @@ class GatewayHandler:
         # is stored for release, and shown only through a logged reveal.
         review = {**rec, "review_text": verdict.review_text}
         try:
-            held = await asyncio.to_thread(self.holds.put, verdict.route, envelope.mail_from,
-                                           envelope.rcpt_tos, msg.as_bytes(), review)
+            with telemetry.child("hold write"):
+                held = await asyncio.to_thread(self.holds.put, verdict.route, envelope.mail_from,
+                                               envelope.rcpt_tos, msg.as_bytes(), review)
         except HoldWriteError as e:
             # Not stored means not accepted. Exchange keeps it and retries.
             log.warning("hold write failed for %s: %s", check_id, e)
@@ -464,7 +476,7 @@ def main() -> None:
     logging.getLogger("mail.log").setLevel(logging.WARNING)
     # The Azure SDKs log every HTTP request at INFO; the notice worker polls storage.
     logging.getLogger("azure").setLevel(logging.WARNING)
-    telemetry.setup()  # off unless TRACING=on and APPLICATIONINSIGHTS_CONNECTION_STRING are set
+    telemetry.setup()  # on when APPLICATIONINSIGHTS_CONNECTION_STRING is set, unless TELEMETRY=off
     log.info("build %s", build_commit())
     cert, key, version = _cert_files()
     exo_mode = exo_cert.mode_from_env()
@@ -479,6 +491,7 @@ def main() -> None:
         approved_source.refresh()
         approved_source.start()
         checker.approved_source = approved_source
+        telemetry.observe("gateway.approved_set.age", lambda: approved_source.info()["checked_seconds_ago"])
     delivery = build_delivery(cert, key)
     notices = service_from_env(checker.pack, delivery)
     if notices is not None:
@@ -491,18 +504,20 @@ def main() -> None:
                              allowed_tenant=os.environ.get("ALLOWED_TENANT_ID") or None, notices=notices,
                              exo_cert_mode=exo_mode, audit=audit_from_env(), drafts=drafts_from_env(),
                              events=sink_from_env())
+    if handler.events is not None:
+        telemetry.observe("gateway.events.queued", lambda: len(handler.events.queue))
     ctl = Controller(handler, hostname="0.0.0.0", port=int(os.environ.get("LISTEN_PORT", "2525")),   # noqa: S104 (in a container)
                      server_hostname=os.environ.get("GATEWAY_HOSTNAME"),
                      tls_context=tls, require_starttls=tls is not None)
     ctl.start()
     log.info("listening on %s:%s, STARTTLS %s, Exchange client certificate %s, delivery %s, holds %s, model %s, pack %s, "
-             "return %s, approved text %s, draft registration %s, events %s", ctl.hostname,
+             "return %s, approved text %s, draft registration %s, events %s, telemetry %s", ctl.hostname,
              ctl.port, "on" if tls else "off", exo_mode if tls else "off", type(handler.delivery).__name__, type(handler.holds).__name__,
              handler.checker.client.name, handler.checker.pack.get("pack"),
              f"notice by {type(notices.sender).__name__}" if notices else "ndr",
              "from the approved set service" if approved_source is not None else "from the pack",
              type(handler.drafts).__name__ if handler.drafts is not None else "off",
-             "on" if handler.events is not None else "off")
+             "on" if handler.events is not None else "off", "on" if telemetry.enabled() else "off")
     try:
         asyncio.get_event_loop().run_forever()
     except KeyboardInterrupt:

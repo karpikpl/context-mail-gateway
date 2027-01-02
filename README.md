@@ -79,7 +79,8 @@ flowchart LR
 | Delivery | `gateway/delivery.py` | Relays approved mail back to Exchange over SMTP with the gateway's certificate, or through Graph |
 | Officer API | `gateway/officer.py` | Lists, reads, releases and returns held mail over HTTPS for a review screen, with Entra tokens, and lists flagged sent email for review afterwards ([docs/officer-api.md](docs/officer-api.md)); checks and registers a CRM's draft before send ([docs/draft-registration.md](docs/draft-registration.md)) |
 | Draft registration | `gateway/drafts.py`, `checker/fingerprint.py` | The registration store, the reference line and the content fingerprint; what the gateway does with a registered email on transport |
-| Infrastructure | `infra/`, `azure.yaml` | Bicep for `azd up`: network with a fixed egress IP, Container Apps, Key Vault, storage, registry, logs |
+| Telemetry | `gateway/telemetry.py` | OpenTelemetry traces, metrics and logs from both apps to Application Insights, on by default in Azure, with no email text or address ([docs/observability.md](docs/observability.md)) |
+| Infrastructure | `infra/`, `azure.yaml` | Bicep for `azd up`: network with a fixed egress IP, Container Apps, Key Vault, storage, registry, Log Analytics and Application Insights |
 
 What the gateway answers, and why nothing goes out unchecked:
 
@@ -282,6 +283,7 @@ More in [docs/rejected-email.md](docs/rejected-email.md).
 | [docs/audit-record.md](docs/audit-record.md) | The audit record of every checked email and every reviewer decision: what it holds, an example, where it is kept, how to read it |
 | [docs/exchange-setup.md](docs/exchange-setup.md) | Connectors, the transport rule, the loop guard, port 25, common pitfalls |
 | [docs/exchange-handoff.md](docs/exchange-handoff.md) | What a deployment hands to the Exchange administrator: values to collect, what to set, the smoke test, scale commands, cost |
+| [docs/observability.md](docs/observability.md) | Traces, metrics and logs: every span and metric name, what is never sent, KQL for the alerts and the common questions |
 | [docs/high-availability.md](docs/high-availability.md) | Two-region blueprint: Traffic Manager on TCP 25, NAT IP per region, shared hold store, RTO and RPO |
 | [infra/README.md](infra/README.md) | What each infrastructure file makes |
 | [SECURITY.md](SECURITY.md) | How to report a problem, what the design defends against, known limits |
