@@ -19,6 +19,7 @@
 | `exchange/2-inbound-connector.ps1` | Certificate-based inbound connector for the return leg (no sender IPs), disabled |
 | `exchange/3-transport-rule.ps1` | The routing rule, in audit mode, with `-RuleErrorAction Defer` |
 | `exchange/remove-all.ps1` | Removes all three |
+| `exchange/rule-watch.sh`, `exchange/rule-watch.ps1` | Optional, after the rule is on: a Container Apps job in the gateway's environment that reads the routing rule and the connector every 15 minutes, as its own managed identity federated to an app with `Exchange.ManageAsApp` and View-Only Configuration (no secret), and the log alert `cmg-routing-rule-changed`: it fires when the rule is disabled, changed, outranked, its connector is off, or the watch stops reporting. `--test-fire` makes a one-off run expect `Disabled`, so the alert fires without touching the rule |
 
 Before `azd down`, remove the storage account's delete lock (`keep-held-mail-and-audit`); the command is in [docs/operator-guide.md](../docs/operator-guide.md#reset-and-remove). `STORAGE_DELETE_LOCK=false` leaves the lock out of a throwaway deployment.
 
